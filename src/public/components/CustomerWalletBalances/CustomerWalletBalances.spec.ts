@@ -170,6 +170,16 @@ describe('CustomerWalletBalances', () => {
     });
 
     describe('automatic top-up', () => {
+        it('stays on for the wallets the customer has while a wallet not bought yet is listed', () => {
+            const newWallet = { ...walletBalance, wallet_id: '' };
+
+            expect(
+                rows(mountBlock({ walletBalances: [walletBalance, newWallet] })).props(
+                    'showAutoTopUp',
+                ),
+            ).toBe(true);
+        });
+
         it('opens the auto top-up modal for the top-up that asked', async () => {
             const wrapper = mountBlock();
 

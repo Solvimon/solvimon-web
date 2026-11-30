@@ -1,0 +1,55 @@
+{
+    "src/components/checkout/CheckoutNotAvailable.vue": ["text-primary-900"],
+    "src/components/checkout/EmptyStatePlaceholder.vue": ["text-gray-500"],
+    "src/components/checkout/PromotionCodeSection.vue": ["bg-white", "border-primary-900"],
+    "src/components/shared/Skeleton.vue": ["bg-gray-50/50", "border-gray-50"],
+    "src/components/subscriptions/OrderSummary.vue": ["border-primary-500"],
+    "src/components/subscriptions/OrderSummaryCollapsible.vue": ["bg-white"],
+    "src/components/subscriptions/OrderSummaryQuantity.vue": ["text-gray-300"],
+    "src/components/customer/CustomerPaymentMethodsBlock/CustomerPaymentMethodsBlock.vue": [
+        "focus-visible:outline-primary-600",
+        "text-primary-900"
+    ],
+    "src/components/customer/ShippingAddresses/ShippingAddressList.vue": ["divide-gray-100"],
+    "src/components/invoices/invoiceDetails/InvoiceBlock.vue": [
+        "bg-gray-50",
+        "border-gray-100",
+        "text-gray-800"
+    ],
+    "src/components/invoices/invoiceDetails/InvoiceCreditsBreakdown.vue": [
+        "bg-blue-100",
+        "bg-gray-50",
+        "text-blue-600",
+        "text-gray-600",
+        "text-slate-400"
+    ],
+    "src/components/payments/ExpressPaymentMethodButton/ExpressPaymentMethodButton.vue": [
+        "!bg-black"
+    ],
+    "src/components/payments/PaymentAcceptors/PaymentAcceptorsManageModal.vue": [
+        "focus-visible:outline-primary-600",
+        "text-primary-900"
+    ],
+    "src/components/payments/PaymentAcceptors/PaymentAcceptorsModal.vue": [
+        "focus-visible:outline-primary-600",
+        "text-primary-900"
+    ],
+    "src/components/payments/PaymentFeedbackCard/PaymentFeedbackCard.vue": [
+        "text-gray-500",
+        "text-green-400",
+        "text-red-600"
+    ],
+    "src/components/payments/PaymentMethodsModal/PaymentMethodsModal.vue": [
+        "focus-visible:outline-primary-600",
+        "text-primary-900"
+    ],
+    "src/components/shared/LimitedList/LimitedList.vue": ["text-primary-900"],
+    "src/components/shared/Section/Section.vue": ["before:bg-primary-600"],
+    "src/components/subscriptions/PlanCustomizationForm/AddonMultipleEditor.vue": ["!bg-white"],
+    "src/components/subscriptions/PlanCustomizationForm/AddonSingleEditor.vue": ["!bg-white"],
+    "src/components/subscriptions/PlanCustomizationForm/PricingGroupTitle.vue": [
+        "border-primary-600"
+    ],
+    "src/components/subscriptions/PlanCustomizationForm/SeatsEditorItem.vue": ["text-gray-400"],
+    "src/public/screens/Checkout/Checkout.vue": ["text-primary-900"]
+}

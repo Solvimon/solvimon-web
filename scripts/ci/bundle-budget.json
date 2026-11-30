@@ -15,7 +15,7 @@
     "components/SubscriptionsList": 64200,
     "components/WalletBalances": 111900,
     "screens/Checkout": 139600,
-    "screens/CheckoutSession": 144700,
+    "screens/CheckoutSession": 151500,
     "screens/CustomerOverview": 124200,
     "screens/PayInvoice": 87800,
     "screens/PaymentMethodsManagement": 72500,

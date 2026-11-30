@@ -22,6 +22,7 @@ const DESK_DIR = path.resolve(ROOT_DIR, process.env.SOLVIMON_DESK_PATH || '../so
 
 const PACKAGES = [
     { name: '@solvimon/design-tokens', directory: 'packages/design-tokens' },
+    { name: '@solvimon/tailwind-config', directory: 'packages/tailwind-config' },
     { name: '@solvimon/solvimon-ui', directory: 'packages/ui' },
     { name: '@solvimon/solvimon-types', directory: 'packages/types' },
 ];

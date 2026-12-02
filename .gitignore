@@ -9,6 +9,7 @@ node_modules
 # Playwright
 tests/app/.cert/
 tests/playwright/test-results/
+tests/playwright/e2e/*.local.spec.ts
 tests/playwright/report/
 tests/playwright/results.xml
 

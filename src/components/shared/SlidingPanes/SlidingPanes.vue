@@ -64,7 +64,12 @@ const paneRefSetters: Record<string, (element: unknown) => void> = {};
  */
 const setPaneElement = (pane: string) =>
     (paneRefSetters[pane] ??= (element: unknown) => {
-        paneElements.value[pane] = element instanceof HTMLElement ? element : undefined;
+        // A patch can still flush after a test's jsdom environment is gone, and a bare `instanceof`
+        // then throws on the missing global, failing the run from outside any test.
+        paneElements.value[pane] =
+            typeof HTMLElement !== 'undefined' && element instanceof HTMLElement
+                ? element
+                : undefined;
     });
 
 /**

@@ -6680,6 +6680,11 @@ export interface BrandProviderProps {
      */
     secondaryColor?: string;
     /**
+     * Design token values set on top of the defaults, e.g. `{ '--color-bg-chrome': '#eae5df' }`.
+     * They win over the palettes generated from the brand colours.
+     */
+    designTokens?: Record<string, string> | null;
+    /**
      * For shadow root it will use the selector :host instead of :root.
      *
      * @default false;

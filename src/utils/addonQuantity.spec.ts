@@ -8,11 +8,18 @@ import {
     type AddonSelection,
 } from './addonQuantity';
 
-type ConfigSpec = { id: string; pricingType: string; defaultNumber?: string; currency?: string };
+type ConfigSpec = {
+    id: string;
+    pricingType: string;
+    defaultNumber?: string;
+    currency?: string;
+    onDemand?: boolean;
+};
 
-const config = ({ id, pricingType, defaultNumber }: ConfigSpec) => ({
+const config = ({ id, pricingType, defaultNumber, onDemand }: ConfigSpec) => ({
     id,
     details: { pricing_type: pricingType },
+    ...(onDemand && { on_demand: true }),
     ...(defaultNumber && {
         default_seats_value: { number: defaultNumber },
         default_units: { number: defaultNumber },
@@ -159,6 +166,17 @@ describe('setAddonQuantity', () => {
         expect(next.unitsValues).toEqual([
             { pricing_item_config_id: 'pico_hardware', number: '1' },
         ]);
+    });
+
+    it('leaves the on-demand price of a one-off item without units', () => {
+        const terminal = addon('pric_pax', [
+            item('ONE_OFF', [{ id: 'pico_pax', pricingType: 'FLAT' }]),
+            item('ONE_OFF', [{ id: 'pico_pax_on_demand', pricingType: 'FLAT', onDemand: true }]),
+        ]);
+
+        const next = setAddonQuantity(terminal, 3, empty);
+
+        expect(next.unitsValues).toEqual([{ pricing_item_config_id: 'pico_pax', number: '3' }]);
     });
 
     it('changes the quantity without adding the add-on twice', () => {

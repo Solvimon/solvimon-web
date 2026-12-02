@@ -542,6 +542,7 @@
     "topup_modal.title": "Ricarica saldo",
     "units.label": "Unità",
     "units.price_per_unit_one_time": "{amount} per unità, una tantum",
+    "units.price_per_unit_one_time_on_demand": "{amount} per unità, una tantum, su richiesta",
     "units_editor.description": "Addebitato una volta",
     "units_editor.title": "Articoli una tantum",
     "wallet_balance.credit_type_fallback_label": "Crediti",

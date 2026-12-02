@@ -11,7 +11,7 @@ import {
     usePricingItem,
 } from '@solvimon/solvimon-ui';
 import type { Ref } from 'vue';
-import { getMeterKind } from '@/utils/addonQuantity';
+import { isOneOffFlat } from '@/utils/addonQuantity';
 
 /**
  * How a pricing reads in the plan editors: each of its items rendered for the currency and billing
@@ -36,8 +36,22 @@ export function usePricingDescription({
         });
         const amount = config?.details?.bands?.[0]?.amount;
 
-        return getMeterKind(pricingItem, config) === 'units' && amount
+        if (!isOneOffFlat(pricingItem, config) || !amount) {
+            return renderPricingForPricingItem({ pricingItem });
+        }
+
+        // An on-demand item is not bought here: it is charged later, when it is ordered.
+        return config?.on_demand
             ? $t(
+                  {
+                      defaultMessage: '{amount} per unit, one-time, on demand',
+                      id: 'units.price_per_unit_one_time_on_demand',
+                      description:
+                          'The price per unit label for a one-off flat item that is charged on demand rather than with the order',
+                  },
+                  { amount: formatAmount(amount) },
+              )
+            : $t(
                   {
                       defaultMessage: '{amount} per unit, one-time',
                       id: 'units.price_per_unit_one_time',
@@ -45,8 +59,7 @@ export function usePricingDescription({
                           'The price per unit label for a one-off flat item, which is charged once rather than every period',
                   },
                   { amount: formatAmount(amount) },
-              )
-            : renderPricingForPricingItem({ pricingItem });
+              );
     };
 
     const describePricing = (pricing: PricingExtended): string => {

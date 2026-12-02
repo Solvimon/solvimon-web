@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A one-off item priced on demand is no longer bought at checkout: it gets no quantity stepper and its units are left out of the invoice preview and the subscription, which the API rejects them on. An item priced both one-off and one-off on demand now sends units for the one-off price only.
+
 ### Changed
+
+- A one-off item priced on demand says so in its description: "€100.00 per unit, one-time, on demand".
 
 - Releases are published from GitHub Actions through npm trusted publishing (OIDC) instead of a stored npm token, and each version carries a provenance attestation linking it to the commit and workflow run that built it.
 

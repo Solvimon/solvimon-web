@@ -542,6 +542,7 @@
   "topup_modal.title": "Top up balance",
   "units.label": "Units",
   "units.price_per_unit_one_time": "{amount} per unit, one-time",
+  "units.price_per_unit_one_time_on_demand": "{amount} per unit, one-time, on demand",
   "units_editor.description": "Charged once",
   "units_editor.title": "One-time items",
   "wallet_balance.credit_type_fallback_label": "Credits",

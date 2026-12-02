@@ -20,9 +20,20 @@ customer's details or a token.
 git diff --name-only "$(git merge-base origin/main HEAD)" HEAD -- src
 ```
 
-Continue only if that lists `.css` files, Tailwind config, or `.vue` files whose `<template>` or
-`<style>` changed. A `.vue` change confined to `<script>` doesn't count. Changes that are only
-logic, types, translations or tests get no screenshots: skip the skill and say so in one line.
+Continue if the branch changes what a screen renders. That is:
+
+- a `.css` file or the Tailwind config;
+- a `.vue` file whose `<template>` or `<style>` changed;
+- logic — in a `.vue` `<script>`, a composable or a util — that decides what appears: the text of a
+  rendered string, or a control that now shows up, disappears or changes its bounds.
+
+The last one is easy to miss, because the diff lists only `.ts`. DD-4025 is the example: it changed
+one composable and one util, and on screen an item's price gained an "on demand" suffix and a
+quantity stepper stopped being rendered.
+
+Changes that no screen can show — types, services, test-only logic, a payload the API receives,
+translations of strings whose English is unchanged — get no screenshots: skip the skill and say so
+in one line.
 
 ## 2. Pick what to shoot
 

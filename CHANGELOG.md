@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-alpha.34] - 2026-12-02
+
 ### Added
 
 - A host can set design tokens on an embed: `designTokens` takes a map such as `{ '--color-bg-chrome': '#eae5df' }`, applied inside the shadow root on top of the defaults and the palettes generated from the brand colours.
@@ -15,11 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A one-off item priced on demand is no longer bought at checkout: it gets no quantity stepper and its units are left out of the invoice preview and the subscription, which the API rejects them on. An item priced both one-off and one-off on demand now sends units for the one-off price only.
 - The sliding panes a modal steps through no longer throw when a render flushes after the page's `HTMLElement` is gone. The error was raised from outside any test, which failed CI runs while every test passed.
+- Subscription details offers a top-up when the plan sells one with a choose-your-amount price, even if the customer has no wallet yet. Before, it offered one only on a wallet the customer already had. The new wallet is listed at zero, in the subscription's billing currency, and offers no automatic top-up until the first top-up creates it; the customer's other wallets keep theirs. A price set per currency or billing period counts too. This needs `@solvimon/solvimon-ui` 1.38.2, whose `WalletBalances` offers no auto top-up on a row without a `wallet_id`.
 
 ### Changed
 
 - A one-off item priced on demand says so in its description: "€100.00 per unit, one-time, on demand".
-
 - The components style themselves from Solvimon's shared design tokens and Tailwind preset (`@solvimon/design-tokens`, `@solvimon/tailwind-config`), by way of `@solvimon/solvimon-ui` 2, so an embed matches Solvimon Desk and the customer portal. An embed without a brand takes the shared Solvimon palette instead of the SDK's own blue, and a host's brand colours now win over the defaults inside the components, which they did not before. The public API and the `.sv-*` styling hooks are unchanged.
 - The components need a browser that supports `color-mix()` and `@layer` — Chrome 111, Safari 16.2 or Firefox 113 (Baseline 2023). An older browser drops the tinted surfaces and the default palette, falling back to inherited colours.
 - Releases are published from GitHub Actions through npm trusted publishing (OIDC) instead of a stored npm token, and each version carries a provenance attestation linking it to the commit and workflow run that built it.
@@ -156,7 +158,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Adyen form logs a refused payment or tokenization (`PAYMENT_AUTHORIZATION_FAILED`, `TOKENIZATION_FAILED`) without an `error`, with the payment's `paymentStatus` and `paymentResult` in its context. It passed the API's response as the error, which a host's error reporter took for a thrown exception.
 - A refused Adyen payment is logged once. The drop-in's own report of it (`ADYEN_PAYMENT_FAILED`) followed as a second error; it is now logged only for a failure the form has not logged yet, such as one after a 3-D Secure challenge, and without an `error`.
 - Adding a payment method shows each payment integration once. A customer whose billing entity has several payment acceptors on one integration saw its payment methods listed once per acceptor, with the same method selected in each list; the first acceptor now stores it. A payment, in the checkout or pay-invoice, still lists every acceptor it is offered.
-- Subscription details offers a top-up when the plan sells one with a choose-your-amount price, even if the customer has no wallet yet. Before, it offered one only on a wallet the customer already had. The new wallet is listed at zero, in the subscription's billing currency, and offers no automatic top-up until the first top-up creates it; the customer's other wallets keep theirs. A price set per currency or billing period counts too. This needs `@solvimon/solvimon-ui` 1.38.2, whose `WalletBalances` offers no auto top-up on a row without a `wallet_id`.
 - An element that cannot load says so instead of staying empty or showing a skeleton for good:
     - A portal link identity refuses shows the element's "no longer available" notice, as an expired or revoked one does. When identity does not answer, or answers with a 5xx, the element offers to try again, as it already did for a `SIGNED_TOKEN` link, and logs `PORTAL_TOKEN_UNAVAILABLE` instead of `INVALID_TOKEN`.
     - The checkout shows "Checkout not available" when its subscription cannot be loaded, and offers "Try again" in the order summary when its first price cannot be, instead of waiting for the customer to change a field.

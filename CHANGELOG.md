@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A one-off item priced on demand is no longer bought at checkout: it gets no quantity stepper and its units are left out of the invoice preview and the subscription, which the API rejects them on. An item priced both one-off and one-off on demand now sends units for the one-off price only.
+- The sliding panes a modal steps through no longer throw when a render flushes after the page's `HTMLElement` is gone. The error was raised from outside any test, which failed CI runs while every test passed.
 
 ### Changed
 

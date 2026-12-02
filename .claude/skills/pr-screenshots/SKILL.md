@@ -79,6 +79,19 @@ test('plan customization', async ({ page }) => {
 - The screens live in a shadow root, so a CSS selector only reaches in through the component's
   own classes (`.sv-*`) or a `data-testid`. The existing specs show which.
 
+The fixtures cover the plans the suite already tests, so a plan shape they don't build goes in the
+throwaway spec, on top of `aSubscription()`:
+
+- `aPricing` writes `model_type` on the item, while the SDK reads
+  `item.product_items[0].model_type`. A hand-built item needs `product_items`, as `aUsagePricing`
+  has it. There is no `ONE_OFF` or `on_demand` support to reuse.
+- Put each config under `billing_period_configs[].configs[]` keyed by `MONTHLY`: that is the branch
+  `getConfigFromPricingItem` takes once a currency config is absent.
+- `aSubscription` lists an add-on both on its category and in the `Add-ons` group, so the plan
+  editor renders it twice. Crop to `.sv-plan-customization__group` rather than trying to drop one —
+  emptying `pricing_categories[0].pricings` hides the whole block, which is what
+  `showPlanCustomizationEditor` reads.
+
 ## 4. Shoot after and before
 
 The test app loads the SDK from this checkout's `dist`, so **every run needs a fresh `npm run build`

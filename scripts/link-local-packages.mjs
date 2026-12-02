@@ -21,6 +21,8 @@ const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const DESK_DIR = path.resolve(ROOT_DIR, process.env.SOLVIMON_DESK_PATH || '../solvimon-desk');
 
 const PACKAGES = [
+    { name: '@solvimon/design-tokens', directory: 'packages/design-tokens' },
+    { name: '@solvimon/tailwind-config', directory: 'packages/tailwind-config' },
     { name: '@solvimon/solvimon-ui', directory: 'packages/ui' },
     { name: '@solvimon/solvimon-types', directory: 'packages/types' },
 ];
@@ -62,13 +64,19 @@ function link() {
         return packageDirectory;
     });
 
-    // One npm call for both: `npm link` reifies the whole tree, so linking them one at a
-    // time makes the second run replace the first link with the registry version again.
+    // One npm call for all packages: `npm link` reifies the whole tree, so separate calls
+    // can replace earlier links with registry versions.
     execFileSync('npm', ['link', ...packageDirectories], { cwd: ROOT_DIR, stdio: 'inherit' });
+
+    const tokensDirectory = path.relative(
+        ROOT_DIR,
+        path.resolve(DESK_DIR, 'packages/design-tokens'),
+    );
 
     console.log(
         '\nLinked. @solvimon/solvimon-ui is consumed from its dist, so keep a build running:\n' +
             `  npm --prefix ${path.relative(ROOT_DIR, path.resolve(DESK_DIR, 'packages/ui'))} run watch\n` +
+            `For token changes, run npm --prefix ${tokensDirectory} run build, then npm run build:css.\n` +
             'Then start the playground with `npm run playground:dev`.',
     );
 }

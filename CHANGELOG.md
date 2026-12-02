@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A one-off item priced on demand says so in its description: "€100.00 per unit, one-time, on demand".
 
+- The components style themselves from Solvimon's shared design tokens and Tailwind preset (`@solvimon/design-tokens`, `@solvimon/tailwind-config`), by way of `@solvimon/solvimon-ui` 2, so an embed matches Solvimon Desk and the customer portal. An embed without a brand takes the shared Solvimon palette instead of the SDK's own blue, and a host's brand colours now win over the defaults inside the components, which they did not before. The public API and the `.sv-*` styling hooks are unchanged.
+- The components need a browser that supports `color-mix()` and `@layer` — Chrome 111, Safari 16.2 or Firefox 113 (Baseline 2023). An older browser drops the tinted surfaces and the default palette, falling back to inherited colours.
 - Releases are published from GitHub Actions through npm trusted publishing (OIDC) instead of a stored npm token, and each version carries a provenance attestation linking it to the commit and workflow run that built it.
 
 ## [0.1.0-alpha.33] - 2026-11-26

@@ -542,6 +542,7 @@
     "topup_modal.title": "Recharger le solde",
     "units.label": "Unités",
     "units.price_per_unit_one_time": "{amount} par unité, paiement unique",
+    "units.price_per_unit_one_time_on_demand": "{amount} par unité, paiement unique, à la demande",
     "units_editor.description": "Facturé une seule fois",
     "units_editor.title": "Articles uniques",
     "wallet_balance.credit_type_fallback_label": "Crédits",

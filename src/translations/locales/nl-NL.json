@@ -542,6 +542,7 @@
     "topup_modal.title": "Saldo opwaarderen",
     "units.label": "Eenheden",
     "units.price_per_unit_one_time": "{amount} per eenheid, eenmalig",
+    "units.price_per_unit_one_time_on_demand": "{amount} per eenheid, eenmalig, op aanvraag",
     "units_editor.description": "Eenmalig in rekening gebracht",
     "units_editor.title": "Eenmalige items",
     "wallet_balance.credit_type_fallback_label": "Tegoed",

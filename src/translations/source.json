@@ -2171,6 +2171,10 @@
     "defaultMessage": "{amount} per unit, one-time",
     "description": "The price per unit label for a one-off flat item, which is charged once rather than every period"
   },
+  "units.price_per_unit_one_time_on_demand": {
+    "defaultMessage": "{amount} per unit, one-time, on demand",
+    "description": "The price per unit label for a one-off flat item that is charged on demand rather than with the order"
+  },
   "units_editor.description": {
     "defaultMessage": "Charged once",
     "description": "The description of the one-off items in the plan customization form"

@@ -35,14 +35,28 @@ interface AddonConfig {
     defaultNumber: number;
 }
 
-/** Whether a config of the item is bought in seats, in units (a one-off flat item), or neither. */
+/** Whether the config prices the item as a one-off flat charge, on demand or not. */
+export function isOneOffFlat(
+    item: PricingItemExtended,
+    config: PricingItemConfig | undefined,
+): boolean {
+    return (
+        item.product_items?.[0]?.model_type === 'ONE_OFF' &&
+        config?.details?.pricing_type === 'FLAT'
+    );
+}
+
+/**
+ * Whether a config of the item is bought in seats, in units (a one-off flat item), or neither.
+ * An on-demand config is bought later, through a charge of its own, and the invoice preview
+ * rejects units on it.
+ */
 export function getMeterKind(
     item: PricingItemExtended,
     config: PricingItemConfig | undefined,
 ): MeterKind | undefined {
-    const modelType = item.product_items?.[0]?.model_type;
-    if (modelType === 'PER_SEAT') return 'seats';
-    if (modelType === 'ONE_OFF' && config?.details?.pricing_type === 'FLAT') return 'units';
+    if (item.product_items?.[0]?.model_type === 'PER_SEAT') return 'seats';
+    if (isOneOffFlat(item, config) && !config?.on_demand) return 'units';
     return undefined;
 }
 

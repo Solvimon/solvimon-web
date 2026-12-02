@@ -34,6 +34,7 @@ defineSlots<ProviderSlots>();
                     <BrandProvider
                         :primary-color="primaryColor"
                         :secondary-color="secondaryColor"
+                        :design-tokens="designTokens"
                         is-shadow-root
                     />
                     <LoggerProvider

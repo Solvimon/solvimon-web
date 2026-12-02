@@ -77,6 +77,12 @@ describe('Provider', () => {
         expect(wrapper.find('.probe').text()).toBe('TEST|cus_1|false');
     });
 
+    it('puts the design tokens a host passes on the shadow root', async () => {
+        const wrapper = await mountProvider({ designTokens: { '--color-bg-chrome': '#eae5df' } });
+
+        expect(wrapper.find('style').text()).toContain(':host { --color-bg-chrome: #eae5df; }');
+    });
+
     it('starts a new session for a portal object with another token', async () => {
         const wrapper = await mountProvider();
 

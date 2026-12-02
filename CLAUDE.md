@@ -93,6 +93,14 @@ snapshot, and say in the pull request what changed for hosts. See
 - Never put user-supplied data inside a translation string that is rendered with `v-html`.
 - See [docs/development/translations.md](docs/development/translations.md) for the full i18n workflow.
 
+## Pull requests
+
+- A pull request that changes what a screen looks like carries screenshots of it. Run the
+  `pr-screenshots` skill, which shoots the before and after against the mocked Playwright suite and
+  fills in the template's **Screenshots / examples** section.
+- This repository is public. A screenshot of DEV, TEST or LIVE publishes whatever is on the screen,
+  so only the mocked suite is ever shot.
+
 ## Releasing
 
 - Follow the steps in [docs/development/publish.md](docs/development/publish.md).

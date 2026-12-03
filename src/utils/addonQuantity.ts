@@ -49,14 +49,16 @@ export function isOneOffFlat(
 /**
  * Whether a config of the item is bought in seats, in units (a one-off flat item), or neither.
  * An on-demand config is bought later, through a charge of its own, and the invoice preview
- * rejects units on it.
+ * rejects units on it, as it does on a one-off priced as a fixed amount rather than per unit.
  */
 export function getMeterKind(
     item: PricingItemExtended,
     config: PricingItemConfig | undefined,
 ): MeterKind | undefined {
     if (item.product_items?.[0]?.model_type === 'PER_SEAT') return 'seats';
-    if (isOneOffFlat(item, config) && !config?.on_demand) return 'units';
+    if (isOneOffFlat(item, config) && !config?.on_demand && config?.details?.bands?.[0]?.amount) {
+        return 'units';
+    }
     return undefined;
 }
 

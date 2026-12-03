@@ -14,11 +14,20 @@ type ConfigSpec = {
     defaultNumber?: string;
     currency?: string;
     onDemand?: boolean;
+    /** Priced as one fixed charge instead of per unit. */
+    fixedAmount?: boolean;
 };
 
-const config = ({ id, pricingType, defaultNumber, onDemand }: ConfigSpec) => ({
+const config = ({ id, pricingType, defaultNumber, onDemand, fixedAmount }: ConfigSpec) => ({
     id,
-    details: { pricing_type: pricingType },
+    details: {
+        pricing_type: pricingType,
+        bands: [
+            fixedAmount
+                ? { fixed_amount: { quantity: '250', currency: 'EUR' } }
+                : { amount: { quantity: '25', currency: 'EUR' } },
+        ],
+    },
     ...(onDemand && { on_demand: true }),
     ...(defaultNumber && {
         default_seats_value: { number: defaultNumber },
@@ -111,6 +120,15 @@ describe('getQuantityAddons', () => {
         expect(getQuantityAddons(subscription).map(({ id }) => id)).toEqual(['pric_seats']);
     });
 
+    it('leaves out an add-on whose one-off item is priced as a fixed amount', () => {
+        const installation = addon('pric_installation', [
+            item('ONE_OFF', [{ id: 'pico_installation', pricingType: 'FLAT', fixedAmount: true }]),
+        ]);
+        const subscription = subscriptionWith({ pricings: [installation, terminalAddon] });
+
+        expect(getQuantityAddons(subscription).map(({ id }) => id)).toEqual(['pric_terminal']);
+    });
+
     it('leaves an add-on the order gives seats of its own to the plan steppers', () => {
         const subscription = subscriptionWith({ pricings: [seatAddon, terminalAddon] });
         const orderValues = [{ pricing_item_config_id: 'pico_seat_eur', number: '10' }];
@@ -177,6 +195,17 @@ describe('setAddonQuantity', () => {
         const next = setAddonQuantity(terminal, 3, empty);
 
         expect(next.unitsValues).toEqual([{ pricing_item_config_id: 'pico_pax', number: '3' }]);
+    });
+
+    it('leaves a one-off item priced as a fixed amount without units', () => {
+        const kiosk = addon('pric_kiosk', [
+            item('ONE_OFF', [{ id: 'pico_kiosk', pricingType: 'FLAT' }]),
+            item('ONE_OFF', [{ id: 'pico_setup', pricingType: 'FLAT', fixedAmount: true }]),
+        ]);
+
+        const next = setAddonQuantity(kiosk, 3, empty);
+
+        expect(next.unitsValues).toEqual([{ pricing_item_config_id: 'pico_kiosk', number: '3' }]);
     });
 
     it('changes the quantity without adding the add-on twice', () => {

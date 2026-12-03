@@ -7,14 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-alpha.35] - 2026-12-03
+
+### Added
+
+- Log code `INVOICE_NO_LONGER_PAYABLE`, a warning raised when an invoice is paid or no longer final by the time the customer pays.
+
 ### Fixed
 
 - An add-on whose one-off item is priced as a fixed amount rather than per unit no longer gets a quantity stepper, and no units are sent for it. The invoice preview rejects units on such a config, so picking the add-on left the checkout showing no price at all.
 - PayPal on an Adyen checkout no longer refuses the order with "Expected intent from order api call to be authorize, got capture". The form named the intent itself instead of leaving it to the payment method configuration Adyen returns, which is the one the merchant's capture settings create the order with. A zero-amount form still asks PayPal to tokenize.
+- The tiered price of a seat in the checkout opens with the keyboard and tells a screen reader whether it is open: it is a button with `aria-expanded`, where it was a focusable div only a click opened.
+- A payment's outcome is announced to a screen reader when it appears: the card that says a payment went through is a `status`, and one that says it failed an `alert`.
 
 ### Changed
 
-- An invoice that can no longer be paid — paid in the meantime, or no longer final — is reported as `INVOICE_NO_LONGER_PAYABLE`, a warning, instead of as a refused payment. Nothing was charged and no gateway was asked: the screen reloads the invoice and shows that it is paid, as it already did. Stored methods, Adyen and Stripe all report it the same way.
+- An invoice that can no longer be paid — paid in the meantime, or no longer final — is reported as `INVOICE_NO_LONGER_PAYABLE`, a warning, instead of as a refused payment. Nothing was charged and no gateway was asked: the screen reloads the invoice and shows that it is paid, as it already did. Stored methods, Adyen, Stripe and Apple Pay all report it the same way.
 - An error the Adyen drop-in reports now carries Adyen's own message, how long the drop-in had been up, which mount attempt it was and whether the page was in front of the customer. Adyen raises some of these on a timer of its own, and the context tells a drop-in that never finished starting from one the customer was using.
 - A request the API refuses, with a 401 or a 403, is reported as one issue per status however many calls a screen makes. A link the API refuses is refused for everything it asks, so a single customer overview filed an error per endpoint for one condition. A status the caller expects still groups by endpoint. The path stays in the context, and the screen still reports its own failure.
 - A request that never reaches the API — a dropped connection, a customer who went offline, a page navigated away mid-request — is reported as one issue however many calls a screen has open, instead of one per endpoint. It stays an error, and says so: "Request did not reach the API".
@@ -170,9 +178,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Adyen form logs a refused payment or tokenization (`PAYMENT_AUTHORIZATION_FAILED`, `TOKENIZATION_FAILED`) without an `error`, with the payment's `paymentStatus` and `paymentResult` in its context. It passed the API's response as the error, which a host's error reporter took for a thrown exception.
 - A refused Adyen payment is logged once. The drop-in's own report of it (`ADYEN_PAYMENT_FAILED`) followed as a second error; it is now logged only for a failure the form has not logged yet, such as one after a 3-D Secure challenge, and without an `error`.
 - Adding a payment method shows each payment integration once. A customer whose billing entity has several payment acceptors on one integration saw its payment methods listed once per acceptor, with the same method selected in each list; the first acceptor now stores it. A payment, in the checkout or pay-invoice, still lists every acceptor it is offered.
-- The tiered price of a seat in the checkout opens with the keyboard and tells a screen reader whether it is open: it is a button with `aria-expanded`, where it was a focusable div only a click opened.
-- A payment's outcome is announced to a screen reader when it appears: the card that says a payment went through is a `status`, and one that says it failed an `alert`.
-
 - An element that cannot load says so instead of staying empty or showing a skeleton for good:
     - A portal link identity refuses shows the element's "no longer available" notice, as an expired or revoked one does. When identity does not answer, or answers with a 5xx, the element offers to try again, as it already did for a `SIGNED_TOKEN` link, and logs `PORTAL_TOKEN_UNAVAILABLE` instead of `INVALID_TOKEN`.
     - The checkout shows "Checkout not available" when its subscription cannot be loaded, and offers "Try again" in the order summary when its first price cannot be, instead of waiting for the customer to change a field.

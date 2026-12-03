@@ -375,6 +375,25 @@ describe('createRequestService', () => {
             expect(context.path).toBe('/v1/portal/invoices/invo_CwDE5i0vwh6mRsDTju1w/pdf');
         });
 
+        it('groups every forbidden call of one screen into a single issue', async () => {
+            const request = createRequestService();
+            mockFetch.mockResolvedValueOnce(jsonErrorResponse(403, {}));
+            mockFetch.mockResolvedValueOnce(jsonErrorResponse(403, {}));
+
+            await expect(request({ url: 'https://api.test/v1/portal/invoices' })).rejects.toThrow();
+            await expect(
+                request({ url: 'https://api.test/v1/portal/payment-methods' }),
+            ).rejects.toThrow();
+
+            const fingerprints = loggerError.mock.calls.map(
+                ([, , context]) => (context as { fingerprint: string[] }).fingerprint,
+            );
+            expect(fingerprints).toEqual([['REQUEST_FORBIDDEN'], ['REQUEST_FORBIDDEN']]);
+
+            const [, , context] = loggerError.mock.calls[0] as [string, string, { path: string }];
+            expect(context.path).toBe('/v1/portal/invoices');
+        });
+
         it('drops to a warning for a status the caller said it expects', async () => {
             const request = createRequestService();
             mockFetch.mockResolvedValueOnce(jsonErrorResponse(401, {}));

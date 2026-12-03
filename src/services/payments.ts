@@ -11,6 +11,7 @@ import type {
 } from '@solvimon/solvimon-types';
 import { createRequestService } from './requests';
 import { buildUrl } from './requests.lib';
+import { isInvoiceNoLongerPayable } from '@/utils/paymentOutcome';
 import { useConfig } from '@/components/providers/ConfigProvider/composables/useConfig';
 import type { PaymentAuthorizationContext } from '@/components/payments/PaymentIntegrationForm/PaymentIntegrationForm.types';
 
@@ -74,7 +75,8 @@ export const createPaymentsService = () => {
     }
 
     /**
-     * Authorize a payment.
+     * Authorize a payment. An invoice that can no longer be paid is turned down before any gateway
+     * is asked, which the caller reports as the invoice's state, so the request is only a warning.
      */
     function authorizePayment(data: AuthorizePaymentRequestPayload) {
         const { amount: _amount, ...withoutAmount } = data;
@@ -82,6 +84,7 @@ export const createPaymentsService = () => {
             url: buildUrl(config.apiUrls.transaction, ...BASE_PATH, 'authorize'),
             options: {
                 method: 'POST',
+                isExpectedError: isInvoiceNoLongerPayable,
             },
             // A checkout session charges its own previewed total and refuses an amount sent along.
             data: data.context?.type === 'CHECKOUT_SESSION' ? withoutAmount : data,

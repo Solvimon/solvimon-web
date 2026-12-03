@@ -108,6 +108,11 @@ export function createRequestService({
                 ? SESSION_REFUSED_FINGERPRINTS[statusCode]
                 : undefined;
 
+        // No status at all: the request never got a response, because the connection dropped, the
+        // customer went offline, or the page navigated away while it was in flight. One dropped
+        // connection fails every call a screen has open, and none of it is the SDK's to put right.
+        const isUnreachable = !statusCode && !parseError;
+
         const context = {
             // Path only: a query string carries customer data.
             path: url.pathname,
@@ -116,13 +121,15 @@ export function createRequestService({
             ...(error instanceof ApiError && error.requestId ? { requestId: error.requestId } : {}),
             fingerprint: sessionRefusedFingerprint
                 ? [sessionRefusedFingerprint]
-                : [
-                      parseError ? 'REQUEST_PARSE_FAILED' : 'REQUEST_FAILED',
-                      options.method ?? 'GET',
-                      // One issue per endpoint, not per invoice or subscription in its path.
-                      url.pathname.replace(/\/[a-z]{4}_[A-Za-z0-9]+(?=\/|$)/g, '/:id'),
-                      `${statusCode}`,
-                  ],
+                : isUnreachable
+                  ? ['REQUEST_UNREACHABLE']
+                  : [
+                        parseError ? 'REQUEST_PARSE_FAILED' : 'REQUEST_FAILED',
+                        options.method ?? 'GET',
+                        // One issue per endpoint, not per invoice or subscription in its path.
+                        url.pathname.replace(/\/[a-z]{4}_[A-Za-z0-9]+(?=\/|$)/g, '/:id'),
+                        `${statusCode}`,
+                    ],
         };
 
         if (parseError) {
@@ -137,6 +144,11 @@ export function createRequestService({
 
         if (isExpected) {
             logger.warn('REQUEST_FAILED', 'Request failed with an expected status', context, error);
+            return;
+        }
+
+        if (isUnreachable) {
+            logger.warn('REQUEST_FAILED', 'Request did not reach the API', context, error);
             return;
         }
 

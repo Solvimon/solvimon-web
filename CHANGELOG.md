@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - An error the Adyen drop-in reports now carries Adyen's own message, how long the drop-in had been up, which mount attempt it was and whether the page was in front of the customer. Adyen raises some of these on a timer of its own, and the context tells a drop-in that never finished starting from one the customer was using.
 - A request the API refuses, with a 401 or a 403, is reported as one issue per status however many calls a screen makes. A link the API refuses is refused for everything it asks, so a single customer overview filed an error per endpoint for one condition. A status the caller expects still groups by endpoint. The path stays in the context, and the screen still reports its own failure.
+- A request that never reaches the API — a dropped connection, a customer who went offline, a page navigated away mid-request — is reported as one warning rather than an error per endpoint. The screen it belongs to still reports its own failure as an error, so an outage is as visible as before.
 
 ## [0.1.0-alpha.34] - 2026-12-02
 

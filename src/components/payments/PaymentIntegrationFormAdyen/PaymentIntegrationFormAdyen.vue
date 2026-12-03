@@ -303,7 +303,7 @@ async function mountDropIn() {
             // same in the report as one that offers nothing in this country or at this amount.
             countryCode: props.countryCode,
             currency: props.amount.currency,
-            isZeroAmount: toMinorUnitAmount(props.amount).value === 0,
+            isZeroAmount: Number(props.amount.quantity) === 0,
             ...(props.invoiceId ? { invoiceId: props.invoiceId } : {}),
         });
         return;

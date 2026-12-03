@@ -210,9 +210,9 @@ describe('createRequestService', () => {
         mockFetch.mockRejectedValueOnce(errorResponse);
 
         await expect(request({ url: CALLED_URL })).rejects.toThrow(errorResponse);
-        expect(loggerError).toHaveBeenCalledWith(
+        expect(loggerWarn).toHaveBeenCalledWith(
             'REQUEST_FAILED',
-            'Request failed',
+            'Request did not reach the API',
             expect.objectContaining({ path: '/test', method: 'GET' }),
             errorResponse,
         );
@@ -226,7 +226,7 @@ describe('createRequestService', () => {
             request({ url: CALLED_URL, query: { email: 'someone@example.com' } }),
         ).rejects.toThrow();
 
-        const [, , context] = loggerError.mock.calls[0] as [string, string, { path: string }];
+        const [, , context] = loggerWarn.mock.calls[0] as [string, string, { path: string }];
         expect(context.path).toBe('/test');
         expect(JSON.stringify(context)).not.toContain('someone@example.com');
     });
@@ -408,6 +408,27 @@ describe('createRequestService', () => {
                 ([, , context]) => (context as { fingerprint: string[] }).fingerprint,
             );
             expect(fingerprints).toEqual([['REQUEST_UNAUTHORIZED'], ['REQUEST_UNAUTHORIZED']]);
+        });
+
+        it('groups every call a dropped connection fails into one warning', async () => {
+            const request = createRequestService();
+            mockFetch.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+            mockFetch.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+            await expect(
+                request({ url: 'https://api.test/v1/portal/payment-acceptors' }),
+            ).rejects.toThrow();
+            await expect(request({ url: 'https://api.test/v1/portal/invoices' })).rejects.toThrow();
+
+            expect(loggerError).not.toHaveBeenCalled();
+            const contexts = loggerWarn.mock.calls.map(
+                ([, , context]) => context as { fingerprint: string[]; path: string },
+            );
+            expect(contexts.map(({ fingerprint }) => fingerprint)).toEqual([
+                ['REQUEST_UNREACHABLE'],
+                ['REQUEST_UNREACHABLE'],
+            ]);
+            expect(contexts[0]?.path).toBe('/v1/portal/payment-acceptors');
         });
 
         it('drops to a warning for a status the caller said it expects', async () => {

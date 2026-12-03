@@ -42,7 +42,7 @@ npm run test:e2e -- --project=chromium
 
 WebKit needs its browser installed once, with `npx playwright install webkit`. A test that cannot pass in one browser says why with `test.skip` or `test.fixme` on `browserName`, so the reason shows in the report.
 
-`accessibility.spec.ts` runs axe on every screen once it has loaded, for the WCAG 2.1 A and AA rules, inside the elements' shadow roots too. A violation that sits in `@solvimon/solvimon-ui` is listed in `KNOWN_IN_UI_LIBRARY` there, by rule and element, so the same rule still fails anywhere else; remove the entry once the library version that fixes it is installed.
+`accessibility.spec.ts` runs axe on the six screens the suite can mount, once each has loaded, for the WCAG 2.1 A and AA rules, inside the elements' shadow roots too. `CheckoutSession` has no mount helper, so it is not covered. Any violation fails the run, including one that sits in `@solvimon/solvimon-ui`: there is no allowance list, so a library bump that introduces one turns the suite red until the library is fixed.
 
 ### Port
 

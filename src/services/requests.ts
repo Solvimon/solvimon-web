@@ -96,13 +96,19 @@ export function createRequestService({
             method: options.method,
             ...(statusCode ? { statusCode } : {}),
             ...(error instanceof ApiError && error.requestId ? { requestId: error.requestId } : {}),
-            fingerprint: [
-                parseError ? 'REQUEST_PARSE_FAILED' : 'REQUEST_FAILED',
-                options.method ?? 'GET',
-                // One issue per endpoint, not per invoice or subscription named in its path.
-                url.pathname.replace(/\/[a-z]{4}_[A-Za-z0-9]+(?=\/|$)/g, '/:id'),
-                `${statusCode}`,
-            ],
+            fingerprint:
+                // A link the API forbids is forbidden for everything it asks, so one screen files
+                // an issue per endpoint for a single condition. Grouped as one, with the path kept
+                // in the context; the screen still reports its own failure as the error to act on.
+                statusCode === 403 && !parseError
+                    ? ['REQUEST_FORBIDDEN']
+                    : [
+                          parseError ? 'REQUEST_PARSE_FAILED' : 'REQUEST_FAILED',
+                          options.method ?? 'GET',
+                          // One issue per endpoint, not per invoice or subscription in its path.
+                          url.pathname.replace(/\/[a-z]{4}_[A-Za-z0-9]+(?=\/|$)/g, '/:id'),
+                          `${statusCode}`,
+                      ],
         };
 
         if (parseError) {

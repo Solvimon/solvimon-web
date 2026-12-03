@@ -36,6 +36,7 @@ import { useLogger } from '@/components/providers';
 import {
     getAuthorizeOutcome,
     getPaymentDetailsOutcome,
+    isInvoiceNoLongerPayable,
     isOutcomeUnknownAfterError,
 } from '@/utils/paymentOutcome';
 import {
@@ -657,16 +658,28 @@ function handleOnSubmit(
                         }),
                     )
                     .catch((error) => {
-                        logger.error(
-                            'PAYMENT_AUTHORIZATION_FAILED',
-                            `Failed payment authorization for payment acceptor with id ${paymentAcceptorId}`,
-                            failureContext({
-                                reason: 'PAYMENT_AUTHORIZATION_FAILED',
-                                paymentMethodType: state.data.paymentMethod.type,
-                                cause: error,
-                            }),
-                            error,
-                        );
+                        const context = failureContext({
+                            reason: 'PAYMENT_AUTHORIZATION_FAILED',
+                            paymentMethodType: state.data.paymentMethod.type,
+                            cause: error,
+                        });
+
+                        // Nothing was charged: the invoice itself can no longer be paid.
+                        if (isInvoiceNoLongerPayable(error)) {
+                            logger.warn(
+                                'INVOICE_NO_LONGER_PAYABLE',
+                                'The invoice can no longer be paid',
+                                context,
+                                error,
+                            );
+                        } else {
+                            logger.error(
+                                'PAYMENT_AUTHORIZATION_FAILED',
+                                `Failed payment authorization for payment acceptor with id ${paymentAcceptorId}`,
+                                context,
+                                error,
+                            );
+                        }
 
                         if (isOutcomeUnknownAfterError(error)) {
                             reportUnconfirmed(

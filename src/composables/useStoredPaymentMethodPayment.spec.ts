@@ -1,9 +1,10 @@
 import { useStoredPaymentMethodPayment } from './useStoredPaymentMethodPayment';
 import { ApiError } from '@/services/apiError';
 
-const { mockCharge, mockError } = vi.hoisted(() => ({
+const { mockCharge, mockError, mockWarn } = vi.hoisted(() => ({
     mockCharge: vi.fn(),
     mockError: vi.fn(),
+    mockWarn: vi.fn(),
 }));
 
 vi.mock('@/services/payments', () => ({
@@ -11,7 +12,7 @@ vi.mock('@/services/payments', () => ({
 }));
 
 vi.mock('@/components/providers', () => ({
-    useLogger: () => ({ error: mockError, warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
+    useLogger: () => ({ error: mockError, warn: mockWarn, info: vi.fn(), debug: vi.fn() }),
 }));
 
 const payload = {
@@ -64,6 +65,27 @@ describe('useStoredPaymentMethodPayment', () => {
                 offeredPaymentAcceptorIds: ['paya_1'],
             }),
             declined,
+        );
+    });
+
+    it('reports an invoice that can no longer be paid as its own outcome, not a failed payment', async () => {
+        const notPayable = new ApiError({
+            statusCode: 422,
+            errorCode: 'INVALID_OPERATION',
+            resourceType: 'INVOICE',
+            message: 'Invoice invo_1 has already been paid',
+        });
+        mockCharge.mockRejectedValue(notPayable);
+
+        const { charge } = useStoredPaymentMethodPayment();
+
+        expect(await charge(payload)).toBe('FAILED');
+        expect(mockError).not.toHaveBeenCalled();
+        expect(mockWarn).toHaveBeenCalledWith(
+            'INVOICE_NO_LONGER_PAYABLE',
+            expect.any(String),
+            expect.objectContaining({ invoiceId: 'invo_1' }),
+            notPayable,
         );
     });
 

@@ -3,6 +3,7 @@ import {
     getAuthorizeOutcome,
     getPaymentDetailsOutcome,
     getStripeIntentOutcome,
+    isInvoiceNoLongerPayable,
     isOutcomeUnknownAfterError,
 } from './paymentOutcome';
 import { ApiError } from '@/services/apiError';
@@ -78,5 +79,33 @@ describe('isOutcomeUnknownAfterError', () => {
 
     it.each([400, 402, 404, 422])('knows a %i was turned down', (statusCode) => {
         expect(isOutcomeUnknownAfterError(new ApiError({ statusCode }))).toBe(false);
+    });
+});
+
+describe('isInvoiceNoLongerPayable', () => {
+    const notPayable = {
+        statusCode: 422,
+        errorCode: 'INVALID_OPERATION',
+        resourceType: 'INVOICE',
+    };
+
+    it('knows the invoice itself was turned down, not the payment', () => {
+        expect(isInvoiceNoLongerPayable(new ApiError(notPayable))).toBe(true);
+    });
+
+    it('leaves a refused payment alone', () => {
+        expect(
+            isInvoiceNoLongerPayable(new ApiError({ statusCode: 422, errorCode: 'REFUSED' })),
+        ).toBe(false);
+    });
+
+    it('leaves the same refusal about another resource alone', () => {
+        expect(
+            isInvoiceNoLongerPayable(new ApiError({ ...notPayable, resourceType: 'SUBSCRIPTION' })),
+        ).toBe(false);
+    });
+
+    it('is not fooled by a dropped connection', () => {
+        expect(isInvoiceNoLongerPayable(new TypeError('Failed to fetch'))).toBe(false);
     });
 });

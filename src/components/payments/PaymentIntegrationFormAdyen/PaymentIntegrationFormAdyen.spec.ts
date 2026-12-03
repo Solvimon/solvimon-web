@@ -385,9 +385,10 @@ describe('PaymentIntegrationFormAdyen', () => {
         });
 
         it('says the methods were asked for at no amount, which offers none of its own', async () => {
-            vi.mocked(toMinorUnitAmount).mockReturnValueOnce({ value: 0, currency: 'EUR' });
-
-            await mountComponent({ countryCode: 'DE' });
+            await mountComponent({
+                countryCode: 'DE',
+                amount: { currency: 'EUR', quantity: '0.00' },
+            });
 
             expect(mockLogger.warn).toHaveBeenCalledWith(
                 'PAYMENT_INTEGRATION_NOT_RENDERABLE',

@@ -4,6 +4,7 @@ import PaymentIntegrationFormAdyen from './PaymentIntegrationFormAdyen.vue';
 import type { PaymentIntegrationFormAdyenProps } from './PaymentIntegrationFormAdyen.types';
 import { ApiError } from '@/services/apiError';
 import { getQueryParam } from '@/utils/url';
+import { toMinorUnitAmount } from '@/utils/amount';
 
 type SubmitActions = { resolve: (result: unknown) => void; reject: () => void };
 
@@ -89,7 +90,10 @@ const adyen = vi.hoisted(() => {
         };
         dropInConfig?: {
             paymentMethodComponents?: { name: string }[];
-            paymentMethodsConfiguration?: { card?: { enableStoreDetails?: boolean } };
+            paymentMethodsConfiguration?: {
+                card?: { enableStoreDetails?: boolean };
+                paypal?: { intent?: string };
+            };
             onSelect?: (component: { props: { type?: string } }) => void;
         };
     } = {};
@@ -509,6 +513,25 @@ describe('PaymentIntegrationFormAdyen', () => {
             expect(body).not.toHaveProperty('customer_id');
             expect(body).not.toHaveProperty('payment_method_id');
             expect(body).not.toHaveProperty('reference');
+        });
+
+        describe('the PayPal intent', () => {
+            const paypalConfig = () => captured.dropInConfig?.paymentMethodsConfiguration?.paypal;
+
+            it('is left to Adyen for a payment', async () => {
+                await mountComponent();
+
+                expect(paypalConfig()).toBeDefined();
+                expect(paypalConfig()).not.toHaveProperty('intent');
+            });
+
+            it('tokenizes when there is no amount to pay', async () => {
+                vi.mocked(toMinorUnitAmount).mockReturnValueOnce({ value: 0, currency: 'EUR' });
+
+                await mountComponent();
+
+                expect(paypalConfig()?.intent).toBe('tokenize');
+            });
         });
 
         describe('storing the payment method', () => {

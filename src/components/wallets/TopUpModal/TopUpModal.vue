@@ -7,6 +7,7 @@ import { TOP_UP_MODAL_STEPS } from './TopUpModal.types';
 import {
     getTopUpPricingItems,
     getTopUpSubscriptions,
+    isTopUpRefusal,
     withTopUpPricingItemsForSchedules,
 } from './TopUpModal.lib';
 import TopUpModalForm from './TopUpModalForm.vue';
@@ -170,6 +171,12 @@ const { title, subTitle, cancelButtonText, confirmButtonText } = useTopUpModalLa
 const topUpError = ref<string>();
 /** The charge may have gone through, so the modal offers no second top-up until it is reopened. */
 const isTopUpUnconfirmed = ref(false);
+/**
+ * A refused charge holds until the modal is reopened; a refused preview clears once another option
+ * previews priced.
+ */
+const isTopUpRefused = ref(false);
+const isTopUpBlocked = computed(() => isTopUpRefused.value || !!topUpFormRef.value?.isRefused);
 const hasAutoTopUpSaveFailed = ref(false);
 
 const autoTopUpSaveError = computed(() =>
@@ -190,7 +197,7 @@ const handleConfirm = () => {
         return;
     }
 
-    if (isTopUpUnconfirmed.value) {
+    if (isTopUpUnconfirmed.value || isTopUpBlocked.value) {
         return;
     }
 
@@ -209,6 +216,17 @@ const handleTopUpFailure = (error: unknown) => {
             description:
                 'Error shown in the top-up modal when charging the top-up got no clear answer, so the wallet may still have been topped up',
             id: 'topup_modal.error.charge_unconfirmed',
+        });
+        return;
+    }
+
+    if (isTopUpRefusal(error)) {
+        isTopUpRefused.value = true;
+        topUpError.value = $t({
+            defaultMessage: "This wallet isn't active, so it can't be topped up.",
+            description:
+                'Error shown in the top-up modal when charging the top-up was refused because the wallet is not active',
+            id: 'topup_modal.error.wallet_not_active',
         });
         return;
     }
@@ -314,6 +332,7 @@ watch(
         chargedInvoice.value = undefined;
         topUpError.value = undefined;
         isTopUpUnconfirmed.value = false;
+        isTopUpRefused.value = false;
         hasAutoTopUpSaveFailed.value = false;
         topUpFormKey.value += 1;
     },
@@ -412,7 +431,7 @@ watch(
             v-if="
                 step === 'SUCCESS' ||
                 isTopUpUnavailable ||
-                (step === 'TOP_UP' && isTopUpUnconfirmed)
+                (step === 'TOP_UP' && (isTopUpUnconfirmed || isTopUpBlocked))
             "
             #footer
         >

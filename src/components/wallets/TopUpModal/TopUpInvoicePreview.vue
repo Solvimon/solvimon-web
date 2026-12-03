@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { ErrorNotification, InvoicePreview, Label, Section, useIntl } from '@solvimon/solvimon-ui';
 import type { TopUpInvoicePreviewProps } from './TopUpInvoicePreview.types';
+import { isTopUpRefusal } from './TopUpModal.lib';
 import { useChargeOnDemandInvoicePreview } from '@/composables/useChargeOnDemandInvoicePreview';
 import Skeleton from '@/components/shared/Skeleton.vue';
 
@@ -17,27 +18,45 @@ const pricingItems = computed(() => props.pricingItems);
  * for the same reason, and a caller that only passes what it is charging cannot get the two out of
  * step with what is on screen.
  */
-const { invoicePreview, isPreviewPending, hasPreviewFailed } = useChargeOnDemandInvoicePreview({
-    pricingPlanScheduleId,
-    pricingItems,
-});
+const { invoicePreview, isPreviewPending, hasPreviewFailed, previewError } =
+    useChargeOnDemandInvoicePreview({
+        pricingPlanScheduleId,
+        pricingItems,
+    });
 
-const previewError = computed(() =>
-    hasPreviewFailed.value && !isPreviewPending.value
+/**
+ * Held while the next request is out, so it does not blink away on every keystroke. Clears once a
+ * preview comes back priced or there is nothing to preview.
+ */
+const isRefused = computed(() => isTopUpRefusal(previewError.value));
+
+const previewErrorMessage = computed(() => {
+    if (isRefused.value) {
+        return $t({
+            defaultMessage: "This wallet isn't active, so it can't be topped up.",
+            description:
+                'Shown in place of the top-up total when the wallet being topped up is not active',
+            id: 'topup_modal.invoice_preview.wallet_not_active',
+        });
+    }
+
+    return hasPreviewFailed.value && !isPreviewPending.value
         ? $t({
               defaultMessage: 'Unable to calculate the total. Please try again.',
               description: 'Shown in place of the top-up total when it failed to load',
               id: 'topup_modal.invoice_preview.error',
           })
-        : undefined,
-);
+        : undefined;
+});
+
+defineExpose({ isRefused });
 </script>
 
 <template>
     <ErrorNotification
-        v-if="previewError"
+        v-if="previewErrorMessage"
         class="sv-top-up-invoice-preview sv-top-up-invoice-preview--error sv-error"
-        :title="previewError"
+        :title="previewErrorMessage"
     />
     <!--
         Holds the height a preview comes back at until one has, so the modal neither jumps as the

@@ -266,4 +266,74 @@ describe('useChargeOnDemandInvoicePreview', () => {
 
         expect(hasPreviewFailed.value).toBe(false);
     });
+
+    describe('previewError', () => {
+        it('holds why the latest preview failed until one succeeds', async () => {
+            const { amount, previewError } = setup();
+            const first = new Error('first');
+            const second = new Error('second');
+            mockPreview.mockRejectedValueOnce(first);
+            mockPreview.mockResolvedValueOnce(invoice);
+            mockPreview.mockRejectedValueOnce(second);
+
+            amount.value = amountOf('25');
+            await vi.runAllTimersAsync();
+            expect(previewError.value).toBe(first);
+
+            amount.value = amountOf('30');
+            await vi.runAllTimersAsync();
+            expect(previewError.value).toBeUndefined();
+
+            amount.value = amountOf('35');
+            await vi.runAllTimersAsync();
+            expect(previewError.value).toBe(second);
+        });
+
+        it('keeps the failure while the next preview is out', async () => {
+            const { amount, previewError, loadPreview } = setup();
+            const failure = new Error('nope');
+            mockPreview.mockRejectedValueOnce(failure);
+            amount.value = amountOf('25');
+            await vi.runAllTimersAsync();
+
+            mockPreview.mockReturnValueOnce(new Promise(() => {}));
+            void loadPreview();
+
+            expect(previewError.value).toBe(failure);
+        });
+
+        it('clears the failure the moment there is nothing to preview', async () => {
+            const { amount, previewError } = setup();
+            mockPreview.mockRejectedValueOnce(new Error('nope'));
+            amount.value = amountOf('25');
+            await vi.runAllTimersAsync();
+            expect(previewError.value).toBeDefined();
+
+            amount.value = undefined;
+
+            expect(previewError.value).toBeUndefined();
+        });
+
+        it('is not set by an earlier request that fails after a later one succeeded', async () => {
+            const { amount, previewError, loadPreview } = setup();
+            let rejectStale: (error: unknown) => void = () => {};
+            mockPreview.mockImplementationOnce(
+                () =>
+                    new Promise<Invoice>((_, reject) => {
+                        rejectStale = reject;
+                    }),
+            );
+            mockPreview.mockResolvedValueOnce(invoice);
+
+            amount.value = amountOf('25');
+            const stalePromise = loadPreview();
+            amount.value = amountOf('50');
+            await loadPreview();
+
+            rejectStale(new Error('stale'));
+            await stalePromise;
+
+            expect(previewError.value).toBeUndefined();
+        });
+    });
 });

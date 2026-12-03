@@ -19,6 +19,7 @@ import type {
 } from '@/components/wallets/AutoTopUpConfig/AutoTopUpConfig.types';
 import type { FlexibleTopUpBounds } from '@/components/wallets/ConvertedAmountInput/ConvertedAmountInput.types';
 import { getMostRecentPricingPlan } from '@/utils/subscription';
+import { isApiError } from '@/services/apiError';
 
 /**
  * What `charge_on_demand_pricing_items` actually contains: an entry naming the pricing item and the
@@ -536,3 +537,16 @@ export const getAutoTopUpEditorConfig = (
         topUpBounds: getAutoTopUpBounds(items),
     };
 };
+
+const TOP_UP_PRICING_ITEM_FIELD = /^pricing_items\.\d+\.pricing_item_id$/;
+
+/**
+ * A 400 naming the top-up's pricing item, which is how the API refuses to top up a wallet that is not
+ * active. Other refusals of the item share the field, and the message is free text, so the field is
+ * all this reads.
+ */
+export const isTopUpRefusal = (error: unknown): boolean =>
+    isApiError(error) &&
+    error.statusCode === 400 &&
+    !!error.field &&
+    TOP_UP_PRICING_ITEM_FIELD.test(error.field);

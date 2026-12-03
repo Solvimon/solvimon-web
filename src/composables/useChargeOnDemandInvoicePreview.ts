@@ -32,6 +32,8 @@ export function useChargeOnDemandInvoicePreview({
     const isPreviewStale = ref(false);
     const isPreviewPending = computed(() => isRequestPending.value || isPreviewStale.value);
     const hasPreviewFailed = ref(false);
+    /** Why the latest finished preview failed, kept while the next one is out. */
+    const previewError = ref<unknown>();
 
     // Only the newest request may write the preview: a slower earlier one must not overwrite it.
     const latestGuard = createLatestGuard();
@@ -55,6 +57,7 @@ export function useChargeOnDemandInvoicePreview({
             invoicePreview.value = undefined;
             isRequestPending.value = false;
             hasPreviewFailed.value = false;
+            previewError.value = undefined;
             return;
         }
 
@@ -69,11 +72,13 @@ export function useChargeOnDemandInvoicePreview({
 
             if (isLatest()) {
                 invoicePreview.value = invoice;
+                previewError.value = undefined;
             }
         } catch (error) {
             if (isLatest()) {
                 invoicePreview.value = undefined;
                 hasPreviewFailed.value = true;
+                previewError.value = error;
             }
 
             logger.error(
@@ -111,6 +116,7 @@ export function useChargeOnDemandInvoicePreview({
                 latestGuard();
                 invoicePreview.value = undefined;
                 hasPreviewFailed.value = false;
+                previewError.value = undefined;
                 isRequestPending.value = false;
             }
         },
@@ -119,5 +125,5 @@ export function useChargeOnDemandInvoicePreview({
 
     void loadPreview();
 
-    return { invoicePreview, isPreviewPending, hasPreviewFailed, loadPreview };
+    return { invoicePreview, isPreviewPending, hasPreviewFailed, previewError, loadPreview };
 }

@@ -35,6 +35,10 @@ Changes that no screen can show — types, services, test-only logic, a payload 
 translations of strings whose English is unchanged — get no screenshots: skip the skill and say so
 in one line.
 
+A change that touches a template but is meant to leave the rendering alone — an added `role` or
+`aria-*`, a `div` swapped for a `button`, a class that only restores a default — still gets shot,
+because only the shots prove it. It may well end in step 4 with nothing to publish.
+
 ## 2. Pick what to shoot
 
 The suite mounts whole screens, named by `ScreenId` in `tests/playwright/support/screen.ts`:
@@ -124,6 +128,33 @@ runs are done, and leave `dist` rebuilt from the branch.
 **Look at every PNG (Read it) before publishing.** A spinner, an error state from a missing mock, or
 the wrong tab is worse than no screenshot. Fix the spec and shoot again. This is also the moment to
 check that nothing real slipped into the frame — see the warning at the top.
+
+### Stop here when nothing moved
+
+Compare each before/after pair before going further:
+
+```bash
+for f in "$SHOTS/after"/*.png; do
+  cmp -s "$f" "$SHOTS/before/$(basename "$f")" && echo "same: $(basename "$f")" || echo "DIFFERS: $(basename "$f")"
+done
+```
+
+Sub-pixel noise makes a pair differ by a few bytes while looking identical; trust your eyes on the
+two PNGs over `cmp` alone.
+
+If every pair is the same, publish nothing. The branch holds over a thousand images already, in a
+public repository that every clone carries, and a pair of identical pictures tells a reviewer less
+than a sentence does. Delete the shots, skip steps 5 and 6, and put one line under the pull
+request's **Screenshots / examples** heading instead, naming what was checked:
+
+```markdown
+## Screenshots / examples
+
+None: the seats row renders identically before and after. Checked the collapsed and open states of
+the checkout's plan customization against the mocked suite.
+```
+
+Publish the pairs that do differ, and cover the rest with that line.
 
 ## 5. Publish the images
 

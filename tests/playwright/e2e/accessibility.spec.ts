@@ -17,8 +17,6 @@ import {
 async function violations(page: Page) {
     const { violations: found } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-        // The card fields are Stripe's frame, and the stub standing in for it is not the SDK's.
-        .exclude('iframe')
         .analyze();
 
     return found.flatMap(({ id, impact, nodes }) =>

@@ -50,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- When the API refuses a top-up (a 400 on `pricing_items.<n>.pricing_item_id`, which it sends for a wallet that is not active), the top-up and automatic top-up modals say "This wallet isn't active, so it can't be topped up.": on the preview in place of the total, and in the top-up modal under a refused charge. Once a refusal has come back, the top-up modal's confirm button is disabled: after a refused preview until another option previews priced or the modal is reopened, after a refused charge until the modal is reopened.
 - An add-on whose one-off item is priced as a fixed amount rather than per unit no longer gets a quantity stepper, and no units are sent for it. The invoice preview rejects units on such a config, so picking the add-on left the checkout showing no price at all.
 - PayPal on an Adyen checkout no longer refuses the order with "Expected intent from order api call to be authorize, got capture". The form named the intent itself instead of leaving it to the payment method configuration Adyen returns, which is the one the merchant's capture settings create the order with. A zero-amount form still asks PayPal to tokenize.
 - The tiered price of a seat in the checkout opens with the keyboard and tells a screen reader whether it is open: it is a button with `aria-expanded`, where it was a focusable div only a click opened.

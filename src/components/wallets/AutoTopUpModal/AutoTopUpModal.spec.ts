@@ -2,6 +2,7 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, nextTick } from 'vue';
 import type { Customer, CustomerWalletBalanceItem, PaymentMethod } from '@solvimon/solvimon-types';
 import AutoTopUpModal from './AutoTopUpModal.vue';
+import { ApiError } from '@/services/apiError';
 
 const { mockCreate, mockPreview, mockAutoTopUp, mockSubmitPaymentMethod } = vi.hoisted(() => ({
     mockCreate: vi.fn(),
@@ -429,6 +430,23 @@ describe('AutoTopUpModal', () => {
             expect(wrapper.findComponent({ name: 'InvoicePreviewStub' }).props('invoice')).toEqual({
                 id: 'inv_preview',
             });
+        });
+
+        it('says the wallet cannot be topped up when the API refuses the preview', async () => {
+            mockPreview.mockRejectedValue(
+                new ApiError({
+                    statusCode: 400,
+                    errorCode: 'INVALID_FIELD',
+                    field: 'pricing_items.0.pricing_item_id',
+                    message:
+                        'pricing item prii_flexible funds BALANCE wallet wall_1 of customer cust_1, which is INACTIVE, not ACTIVE: activate the wallet first',
+                }),
+            );
+            const wrapper = await enterAmount(mountModal());
+
+            expect(wrapper.find('.sv-top-up-invoice-preview--error').text()).toBe(
+                "This wallet isn't active, so it can't be topped up.",
+            );
         });
     });
 

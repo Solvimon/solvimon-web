@@ -3,6 +3,7 @@ import { defineComponent, h, nextTick } from 'vue';
 import type { Amount } from '@solvimon/solvimon-types';
 import type { TopUpPricingItem } from './TopUpModal.lib';
 import TopUpModalForm from './TopUpModalForm.vue';
+import { ApiError } from '@/services/apiError';
 
 enableAutoUnmount(afterEach);
 
@@ -98,6 +99,12 @@ vi.mock('@solvimon/solvimon-ui', async () => {
             name: 'InvoicePreviewStub',
             props: ['invoice'],
             template: '<div data-testid="invoice-preview" />',
+        }),
+        // The real one reads solvimon-ui's own intl provider, which this mount does not have.
+        ErrorNotification: defineComponent({
+            name: 'ErrorNotificationStub',
+            props: { title: String },
+            template: '<div>{{ title }}</div>',
         }),
     });
 });
@@ -1193,5 +1200,68 @@ describe('TopUpModalForm — the amount entered', () => {
         await wrapper.vm.submit();
 
         expect(mockCharge).toHaveBeenCalled();
+    });
+});
+
+describe('TopUpModalForm — a top-up the API will not preview', () => {
+    const refusalFor = (pricingItemId: string) =>
+        new ApiError({
+            statusCode: 400,
+            errorCode: 'INVALID_FIELD',
+            field: 'pricing_items.0.pricing_item_id',
+            message: `pricing item ${pricingItemId} funds BALANCE wallet wall_1 of customer cust_1, which is INACTIVE, not ACTIVE: activate the wallet first`,
+        });
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        mockPreview.mockReset();
+        mockPreview.mockImplementation(
+            async ({ pricingItems }: { pricingItems: { pricing_item_id: string }[] }) => {
+                const [{ pricing_item_id }] = pricingItems;
+
+                if (pricing_item_id === 'prii_flexible') {
+                    throw refusalFor(pricing_item_id);
+                }
+
+                return { id: 'inv_1' };
+            },
+        );
+        mockCharge.mockReset();
+        mockCharge.mockResolvedValue({ id: 'inv_charged' });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('cannot be charged while the wallet is refused', async () => {
+        const wrapper = mountForm([createFlexibleItem(), createFixedItem()]);
+        await vi.runAllTimersAsync();
+
+        expect(wrapper.vm.isRefused).toBe(true);
+        expect(wrapper.vm.canSubmit).toBe(false);
+
+        await wrapper.vm.submit();
+
+        expect(mockCharge).not.toHaveBeenCalled();
+    });
+
+    it('can be charged again once another top-up previews', async () => {
+        const wrapper = mountForm([createFlexibleItem(), createFixedItem()]);
+        await vi.runAllTimersAsync();
+
+        await select(wrapper, 1);
+
+        expect(wrapper.vm.isRefused).toBe(false);
+        expect(wrapper.vm.canSubmit).toBe(true);
+    });
+
+    it('can still be charged when the preview fails for another reason', async () => {
+        mockPreview.mockRejectedValue(new ApiError({ statusCode: 500 }));
+        const wrapper = mountForm([createFixedItem()]);
+        await vi.runAllTimersAsync();
+
+        expect(wrapper.vm.isRefused).toBe(false);
+        expect(wrapper.vm.canSubmit).toBe(true);
     });
 });

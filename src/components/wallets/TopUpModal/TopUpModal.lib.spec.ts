@@ -9,8 +9,10 @@ import {
     getAutoTopUpDenomination,
     getTopUpPricingItems,
     getTopUpSubscriptions,
+    isTopUpRefusal,
     withTopUpPricingItemsForSchedules,
 } from './TopUpModal.lib';
+import { ApiError } from '@/services/apiError';
 
 const WALLET_TYPE_ID = 'wtyp_1';
 
@@ -814,5 +816,68 @@ describe('getAutoTopUpBounds', () => {
         expect(getAutoTopUpBounds([fixed, flexible])).toEqual({
             maximum: { quantity: '500.00', currency: 'EUR' },
         });
+    });
+});
+
+describe('isTopUpRefusal', () => {
+    const NOT_ACTIVE_MESSAGE =
+        'Pricing item prii_1 tops up wallet wall_1, which is INACTIVE, not ACTIVE: activate the wallet first';
+
+    it.each(['pricing_items.0.pricing_item_id', 'pricing_items.12.pricing_item_id'])(
+        'recognises a 400 on the pricing item id at %s',
+        (field) => {
+            expect(
+                isTopUpRefusal(
+                    new ApiError({ statusCode: 400, field, message: NOT_ACTIVE_MESSAGE }),
+                ),
+            ).toBe(true);
+        },
+    );
+
+    it('recognises the refusal by its field whatever the message says', () => {
+        expect(
+            isTopUpRefusal(
+                new ApiError({
+                    statusCode: 400,
+                    field: 'pricing_items.0.pricing_item_id',
+                    message: 'Something else entirely',
+                }),
+            ),
+        ).toBe(true);
+    });
+
+    it.each([
+        [
+            'a 400 on the entered amount',
+            { statusCode: 400, field: 'pricing_items.0.flexible_amount' },
+        ],
+        ['a 400 on the pricing items as a whole', { statusCode: 400, field: 'pricing_items' }],
+        [
+            'a 400 on a field below the pricing item id',
+            { statusCode: 400, field: 'pricing_items.0.pricing_item_id.value' },
+        ],
+        ['a 400 on the payment method', { statusCode: 400, field: 'payment_method_id' }],
+        ['a 400 without a field', { statusCode: 400 }],
+        [
+            'a 409 on the pricing item id',
+            { statusCode: 409, field: 'pricing_items.0.pricing_item_id' },
+        ],
+        [
+            'a 422 on the pricing item id',
+            { statusCode: 422, field: 'pricing_items.0.pricing_item_id' },
+        ],
+        [
+            'a 500 on the pricing item id',
+            { statusCode: 500, field: 'pricing_items.0.pricing_item_id' },
+        ],
+    ])('does not take %s for the refusal', (_, error) => {
+        expect(isTopUpRefusal(new ApiError({ ...error, message: NOT_ACTIVE_MESSAGE }))).toBe(false);
+    });
+
+    it('does not take an error that is not from the API for the refusal', () => {
+        expect(isTopUpRefusal(new Error(NOT_ACTIVE_MESSAGE))).toBe(false);
+        expect(isTopUpRefusal({ statusCode: 400, field: 'pricing_items.0.pricing_item_id' })).toBe(
+            false,
+        );
     });
 });

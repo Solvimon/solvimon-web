@@ -2127,6 +2127,10 @@
     "defaultMessage": "Your payment was declined. Try another payment method.",
     "description": "Error shown in the top-up modal when the payment was declined"
   },
+  "topup_modal.error.wallet_not_active": {
+    "defaultMessage": "This wallet isn't active, so it can't be topped up.",
+    "description": "Error shown in the top-up modal when charging the top-up was refused because the wallet is not active"
+  },
   "topup_modal.flexible_option.label": {
     "defaultMessage": "Choose your own amount",
     "description": "Label of the choose-your-amount option in the top-up modal"
@@ -2138,6 +2142,10 @@
   "topup_modal.invoice_preview.label": {
     "defaultMessage": "You will pay",
     "description": "Label above the preview of what topping up will be invoiced for"
+  },
+  "topup_modal.invoice_preview.wallet_not_active": {
+    "defaultMessage": "This wallet isn't active, so it can't be topped up.",
+    "description": "Shown in place of the top-up total when the wallet being topped up is not active"
   },
   "topup_modal.payment_method_required": {
     "defaultMessage": "Select a payment method to pay for this top-up.",

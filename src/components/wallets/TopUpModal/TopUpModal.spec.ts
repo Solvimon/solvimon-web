@@ -1146,4 +1146,148 @@ describe('TopUpModal — a charge that fails', () => {
 
         expect(wrapper.find('[data-testid="confirm"]').attributes('disabled')).toBeUndefined();
     });
+
+    describe('because the wallet is not active', () => {
+        const refusal = () =>
+            new ApiError({
+                statusCode: 400,
+                errorCode: 'INVALID_FIELD',
+                field: 'pricing_items.0.pricing_item_id',
+                message:
+                    'pricing item prii_fixed funds BALANCE wallet wall_1 of customer cust_1, which is INACTIVE, not ACTIVE: activate the wallet first',
+            });
+
+        it('says the wallet cannot be topped up and stays on the top-up', async () => {
+            mockCharge.mockRejectedValue(refusal());
+            const wrapper = await chargeTopUp(mountModal());
+
+            expect(error(wrapper).text()).toBe(
+                "This wallet isn't active, so it can't be topped up.",
+            );
+            expect(trackOffset(wrapper)).toBe(atStep(0));
+        });
+
+        it('passes the refusal on once', async () => {
+            const failure = refusal();
+            mockCharge.mockRejectedValue(failure);
+            const wrapper = await chargeTopUp(mountModal());
+
+            expect(wrapper.emitted('payment-failed')).toEqual([[failure]]);
+        });
+
+        it('offers no second top-up', async () => {
+            mockCharge.mockRejectedValue(refusal());
+            const wrapper = await chargeTopUp(mountModal());
+
+            expect(wrapper.find('[data-testid="confirm"]').attributes('disabled')).toBeDefined();
+
+            await wrapper.findComponent({ name: 'OnDemandPaymentModalShell' }).vm.$emit('confirm');
+            await vi.runAllTimersAsync();
+
+            expect(mockCharge).toHaveBeenCalledTimes(1);
+        });
+
+        it('closes without reporting a top-up', async () => {
+            mockCharge.mockRejectedValue(refusal());
+            const wrapper = await chargeTopUp(mountModal());
+
+            await wrapper.find('[data-testid="cancel"]').trigger('click');
+
+            expect(wrapper.emitted('confirm')).toBeUndefined();
+            expect(wrapper.emitted('close')).toHaveLength(1);
+        });
+
+        it('offers the top-up again once the modal is opened again', async () => {
+            mockCharge.mockRejectedValue(refusal());
+            const wrapper = await chargeTopUp(mountModal());
+            await wrapper.setProps({ showModal: false });
+
+            await wrapper.setProps({ showModal: true });
+            await vi.runAllTimersAsync();
+
+            expect(error(wrapper).exists()).toBe(false);
+            expect(wrapper.find('[data-testid="confirm"]').attributes('disabled')).toBeUndefined();
+        });
+
+        it.each([
+            ['without a field', new ApiError({ statusCode: 400 })],
+            [
+                'on the entered amount',
+                new ApiError({ statusCode: 400, field: 'pricing_items.0.flexible_amount' }),
+            ],
+            [
+                'on the payment method',
+                new ApiError({ statusCode: 400, field: 'payment_method_id' }),
+            ],
+        ])('says the top-up failed, and offers it again, on a 400 %s', async (_, failure) => {
+            mockCharge.mockRejectedValue(failure);
+            const wrapper = await chargeTopUp(mountModal());
+
+            expect(error(wrapper).text()).toBe("We couldn't top up your wallet. Please try again.");
+            expect(wrapper.find('[data-testid="confirm"]').attributes('disabled')).toBeUndefined();
+        });
+    });
+});
+
+describe('TopUpModal — a preview the API refuses because the wallet is not active', () => {
+    const refusal = new ApiError({
+        statusCode: 400,
+        errorCode: 'INVALID_FIELD',
+        field: 'pricing_items.0.pricing_item_id',
+        message:
+            'pricing item prii_fixed funds BALANCE wallet wall_1 of customer cust_1, which is INACTIVE, not ACTIVE: activate the wallet first',
+    });
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        mockCharge.mockReset();
+        mockCharge.mockResolvedValue({ id: 'inv_charged' });
+        mockPreview.mockReset();
+        mockPreview.mockRejectedValue(refusal);
+        gateway.options.value = [{ id: 'pmo_card' }];
+        gateway.isPending.value = false;
+    });
+
+    afterEach(() => {
+        mockPreview.mockReset();
+        mockPreview.mockResolvedValue({ id: 'inv_1' });
+        vi.useRealTimers();
+    });
+
+    const previewError = (wrapper: ReturnType<typeof mountModal>) =>
+        wrapper.find('.sv-top-up-invoice-preview--error');
+
+    it('says the wallet cannot be topped up where the total would be', async () => {
+        const wrapper = mountModal();
+        await vi.runAllTimersAsync();
+
+        expect(previewError(wrapper).text()).toBe(
+            "This wallet isn't active, so it can't be topped up.",
+        );
+    });
+
+    it('offers no top-up and charges nothing when confirmed anyway', async () => {
+        const wrapper = mountModal();
+        await vi.runAllTimersAsync();
+
+        expect(wrapper.find('[data-testid="confirm"]').attributes('disabled')).toBeDefined();
+
+        await wrapper.findComponent({ name: 'OnDemandPaymentModalShell' }).vm.$emit('confirm');
+        await vi.runAllTimersAsync();
+
+        expect(mockCharge).not.toHaveBeenCalled();
+    });
+
+    it('offers the top-up again once reopened on a wallet that previews', async () => {
+        const wrapper = mountModal();
+        await vi.runAllTimersAsync();
+        await wrapper.setProps({ showModal: false });
+        mockPreview.mockResolvedValue({ id: 'inv_1' });
+
+        await wrapper.setProps({ showModal: true });
+        await vi.runAllTimersAsync();
+
+        expect(previewError(wrapper).exists()).toBe(false);
+        expect(wrapper.find('[data-testid="confirm"]').attributes('disabled')).toBeUndefined();
+    });
 });

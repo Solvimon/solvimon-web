@@ -262,15 +262,21 @@ const logger = useLogger();
 
 const isCharging = ref(false);
 
+const invoicePreviewRef = ref<InstanceType<typeof TopUpInvoicePreview>>();
+
+const isRefused = computed(() => !!invoicePreviewRef.value?.isRefused);
+
 /**
  * Everything a charge needs: the schedule it is billed on — which is the chosen subscription, where
- * there is a choice — a top-up with an amount to it, and a method to pay with.
+ * there is a choice — a top-up with an amount to it, and a method to pay with. And a wallet the API
+ * will top up, which only the preview can tell.
  */
 const canSubmit = computed(
     () =>
         !!model.value.pricing_plan_schedule_id &&
         !!pricingItems.value &&
-        !!model.value.payment_method_id,
+        !!model.value.payment_method_id &&
+        !isRefused.value,
 );
 
 /**
@@ -430,7 +436,7 @@ async function submit() {
     }
 }
 
-defineExpose({ submit, isCharging, canSubmit, chargedValue });
+defineExpose({ submit, isCharging, canSubmit, isRefused, chargedValue });
 
 const selectedPaymentMethodId = computed<PaymentMethod['id'] | undefined>({
     get: () => model.value.payment_method_id ?? undefined,
@@ -531,6 +537,7 @@ const { sortedPaymentMethods } = useDefaultPaymentMethod({
 
             <div>
                 <TopUpInvoicePreview
+                    ref="invoicePreviewRef"
                     :pricing-plan-schedule-id="pricingPlanScheduleId"
                     :pricing-items="previewItems"
                 />

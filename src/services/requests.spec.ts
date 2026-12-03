@@ -206,11 +206,11 @@ describe('createRequestService', () => {
     });
     it('reports a failed request under its own code, with the error itself', async () => {
         const request = createRequestService();
-        const errorResponse = new Error('Network error');
+        const errorResponse = new TypeError('Failed to fetch');
         mockFetch.mockRejectedValueOnce(errorResponse);
 
         await expect(request({ url: CALLED_URL })).rejects.toThrow(errorResponse);
-        expect(loggerWarn).toHaveBeenCalledWith(
+        expect(loggerError).toHaveBeenCalledWith(
             'REQUEST_FAILED',
             'Request did not reach the API',
             expect.objectContaining({ path: '/test', method: 'GET' }),
@@ -220,13 +220,13 @@ describe('createRequestService', () => {
 
     it('reports the path only, never the query string a customer appears in', async () => {
         const request = createRequestService();
-        mockFetch.mockRejectedValueOnce(new Error('Network error'));
+        mockFetch.mockRejectedValueOnce(new TypeError('Failed to fetch'));
 
         await expect(
             request({ url: CALLED_URL, query: { email: 'someone@example.com' } }),
         ).rejects.toThrow();
 
-        const [, , context] = loggerWarn.mock.calls[0] as [string, string, { path: string }];
+        const [, , context] = loggerError.mock.calls[0] as [string, string, { path: string }];
         expect(context.path).toBe('/test');
         expect(JSON.stringify(context)).not.toContain('someone@example.com');
     });
@@ -420,8 +420,7 @@ describe('createRequestService', () => {
             ).rejects.toThrow();
             await expect(request({ url: 'https://api.test/v1/portal/invoices' })).rejects.toThrow();
 
-            expect(loggerError).not.toHaveBeenCalled();
-            const contexts = loggerWarn.mock.calls.map(
+            const contexts = loggerError.mock.calls.map(
                 ([, , context]) => context as { fingerprint: string[]; path: string },
             );
             expect(contexts.map(({ fingerprint }) => fingerprint)).toEqual([
@@ -429,6 +428,21 @@ describe('createRequestService', () => {
                 ['REQUEST_UNREACHABLE'],
             ]);
             expect(contexts[0]?.path).toBe('/v1/portal/payment-acceptors');
+        });
+
+        it('keeps a failure that is not the fetch itself on its own endpoint', async () => {
+            const request = createRequestService();
+            mockFetch.mockRejectedValueOnce(new Error('could not build the request'));
+
+            await expect(request({ url: CALLED_URL })).rejects.toThrow();
+
+            const [, message, context] = loggerError.mock.calls[0] as [
+                string,
+                string,
+                { fingerprint: string[] },
+            ];
+            expect(message).toBe('Request failed');
+            expect(context.fingerprint).toEqual(['REQUEST_FAILED', 'GET', '/test', 'undefined']);
         });
 
         it('drops to a warning for a status the caller said it expects', async () => {

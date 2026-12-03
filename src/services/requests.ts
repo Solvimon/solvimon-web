@@ -108,10 +108,16 @@ export function createRequestService({
                 ? SESSION_REFUSED_FINGERPRINTS[statusCode]
                 : undefined;
 
-        // No status at all: the request never got a response, because the connection dropped, the
-        // customer went offline, or the page navigated away while it was in flight. One dropped
-        // connection fails every call a screen has open, and none of it is the SDK's to put right.
-        const isUnreachable = !statusCode && !parseError;
+        // What `fetch` itself rejects with when no response came back: the connection dropped, the
+        // customer went offline, or the page navigated away mid-request. One dropped connection
+        // fails every call a screen has open, so these group as one issue rather than one per
+        // endpoint. Anything else thrown on the way out keeps its own grouping, since a header or
+        // a body this layer could not build is a fault of its own, not an unreachable API.
+        const isUnreachable =
+            !statusCode &&
+            !parseError &&
+            error instanceof Error &&
+            (error instanceof TypeError || error.name === 'AbortError');
 
         const context = {
             // Path only: a query string carries customer data.
@@ -147,8 +153,10 @@ export function createRequestService({
             return;
         }
 
+        // Still an error: a component that only lists (invoices, subscriptions, payment methods)
+        // keeps its loader's rejection to itself, so this is the only report a total outage makes.
         if (isUnreachable) {
-            logger.warn('REQUEST_FAILED', 'Request did not reach the API', context, error);
+            logger.error('REQUEST_FAILED', 'Request did not reach the API', context, error);
             return;
         }
 

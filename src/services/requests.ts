@@ -40,6 +40,16 @@ function readErrorBody(json: unknown): ErrorBody {
     return body;
 }
 
+/**
+ * The statuses that refuse the session rather than the call: the API answers them for everything a
+ * link asks, so one screen would file an issue per endpoint for a single condition. They group by
+ * status alone.
+ */
+const SESSION_REFUSED_FINGERPRINTS: Record<number, string> = {
+    401: 'REQUEST_UNAUTHORIZED',
+    403: 'REQUEST_FORBIDDEN',
+};
+
 const defaultOptions: RequestOptions = {
     method: 'GET',
 };
@@ -90,25 +100,29 @@ export function createRequestService({
             (!!statusCode && !!options.expectedStatusCodes?.includes(statusCode)) ||
             (error instanceof ApiError && !!options.isExpectedError?.(error));
 
+        // A status the caller expects is its own business and keeps its endpoint, and a body that
+        // failed to parse keeps the parse failure's own grouping. The path stays in the context,
+        // and the screen still reports its own failure as the error to act on.
+        const sessionRefusedFingerprint =
+            statusCode && !parseError && !isExpected
+                ? SESSION_REFUSED_FINGERPRINTS[statusCode]
+                : undefined;
+
         const context = {
             // Path only: a query string carries customer data.
             path: url.pathname,
             method: options.method,
             ...(statusCode ? { statusCode } : {}),
             ...(error instanceof ApiError && error.requestId ? { requestId: error.requestId } : {}),
-            fingerprint:
-                // A link the API forbids is forbidden for everything it asks, so one screen files
-                // an issue per endpoint for a single condition. Grouped as one, with the path kept
-                // in the context; the screen still reports its own failure as the error to act on.
-                statusCode === 403 && !parseError
-                    ? ['REQUEST_FORBIDDEN']
-                    : [
-                          parseError ? 'REQUEST_PARSE_FAILED' : 'REQUEST_FAILED',
-                          options.method ?? 'GET',
-                          // One issue per endpoint, not per invoice or subscription in its path.
-                          url.pathname.replace(/\/[a-z]{4}_[A-Za-z0-9]+(?=\/|$)/g, '/:id'),
-                          `${statusCode}`,
-                      ],
+            fingerprint: sessionRefusedFingerprint
+                ? [sessionRefusedFingerprint]
+                : [
+                      parseError ? 'REQUEST_PARSE_FAILED' : 'REQUEST_FAILED',
+                      options.method ?? 'GET',
+                      // One issue per endpoint, not per invoice or subscription in its path.
+                      url.pathname.replace(/\/[a-z]{4}_[A-Za-z0-9]+(?=\/|$)/g, '/:id'),
+                      `${statusCode}`,
+                  ],
         };
 
         if (parseError) {

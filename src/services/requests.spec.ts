@@ -394,6 +394,22 @@ describe('createRequestService', () => {
             expect(context.path).toBe('/v1/portal/invoices');
         });
 
+        it('groups every call a lapsed session fails into a single issue', async () => {
+            const request = createRequestService();
+            mockFetch.mockResolvedValueOnce(jsonErrorResponse(401, {}));
+            mockFetch.mockResolvedValueOnce(jsonErrorResponse(401, {}));
+
+            await expect(request({ url: 'https://api.test/v1/portal/invoices' })).rejects.toThrow();
+            await expect(
+                request({ url: 'https://api.test/v1/portal/payment-methods' }),
+            ).rejects.toThrow();
+
+            const fingerprints = loggerError.mock.calls.map(
+                ([, , context]) => (context as { fingerprint: string[] }).fingerprint,
+            );
+            expect(fingerprints).toEqual([['REQUEST_UNAUTHORIZED'], ['REQUEST_UNAUTHORIZED']]);
+        });
+
         it('drops to a warning for a status the caller said it expects', async () => {
             const request = createRequestService();
             mockFetch.mockResolvedValueOnce(jsonErrorResponse(401, {}));
@@ -406,7 +422,11 @@ describe('createRequestService', () => {
             expect(loggerWarn).toHaveBeenCalledWith(
                 'REQUEST_FAILED',
                 'Request failed with an expected status',
-                expect.objectContaining({ statusCode: 401 }),
+                expect.objectContaining({
+                    statusCode: 401,
+                    // Kept apart from the issue for the sessions that really were refused.
+                    fingerprint: ['REQUEST_FAILED', 'GET', '/test', '401'],
+                }),
                 expect.any(ApiError),
             );
         });

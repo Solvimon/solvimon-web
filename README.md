@@ -559,6 +559,7 @@ The SDK emits structured log entries via the [`onLog`](#error-logging) callback.
 | `CHECKOUT_SESSION_SEVERAL_INVOICES`        | The checkout session previewed several invoices; only the first is shown                                     |
 | `CHECKOUT_SESSION_UPDATE_REFUSED`          | The API refused a change to the checkout session                                                             |
 | `INVOICE_PREVIEW_SKIPPED`                  | Skipped the on-demand charge invoice preview: no schedule to charge it on                                    |
+| `INVOICE_NO_LONGER_PAYABLE`                | The invoice can no longer be paid: it was paid in the meantime, or it is no longer final                     |
 | `MISSING_REQUIRED_PROPERTIES`              | Not rendering until these properties are set:…                                                               |
 | `ON_DEMAND_CHARGE_REFUSED`                 | The on-demand order was refused or its payment did not go through                                            |
 | `PAYMENT_INTEGRATION_NOT_RENDERABLE`       | No Adyen payment methods to offer                                                                            |

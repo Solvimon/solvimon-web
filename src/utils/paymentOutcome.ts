@@ -42,3 +42,18 @@ export function isOutcomeUnknownAfterError(error: unknown): boolean {
     if (!isApiError(error)) return true;
     return error.statusCode < 400 || error.statusCode >= 500 || error.statusCode === 408;
 }
+
+/**
+ * Whether the API turned the call down because the invoice cannot be paid at all — it was paid in
+ * the meantime, or it is no longer final. Nothing was charged and no gateway was asked, so this is
+ * the invoice's state rather than a payment that failed: the screen reloads the invoice and shows
+ * it, and the attempt is reported as a warning rather than as a refused payment.
+ */
+export function isInvoiceNoLongerPayable(error: unknown): boolean {
+    return (
+        isApiError(error) &&
+        error.statusCode === 422 &&
+        error.errorCode === 'INVALID_OPERATION' &&
+        error.resourceType === 'INVOICE'
+    );
+}

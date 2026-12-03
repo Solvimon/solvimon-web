@@ -3,6 +3,7 @@ import { useLogger } from '@/components/providers';
 import { createPaymentsService, type ChargeStoredPaymentMethodPayload } from '@/services/payments';
 import {
     getAuthorizeOutcome,
+    isInvoiceNoLongerPayable,
     isOutcomeUnknownAfterError,
     type PaymentOutcome,
 } from '@/utils/paymentOutcome';
@@ -55,6 +56,17 @@ export function useStoredPaymentMethodPayment(): {
 
             return outcome;
         } catch (error) {
+            if (isInvoiceNoLongerPayable(error)) {
+                logger.warn(
+                    'INVOICE_NO_LONGER_PAYABLE',
+                    'The invoice can no longer be paid',
+                    { ...context, reason: 'INVOICE_NO_LONGER_PAYABLE' },
+                    error,
+                );
+
+                return 'FAILED';
+            }
+
             logger.error(
                 'PAYMENT_AUTHORIZATION_FAILED',
                 'Failed to charge the invoice to a stored payment method',

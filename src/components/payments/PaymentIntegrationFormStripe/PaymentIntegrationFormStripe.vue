@@ -28,6 +28,7 @@ import {
 import {
     getAuthorizeOutcome,
     getStripeIntentOutcome,
+    isInvoiceNoLongerPayable,
     isOutcomeUnknownAfterError,
 } from '@/utils/paymentOutcome';
 import { useLogger } from '@/components/providers';
@@ -215,12 +216,27 @@ async function confirmWithToken(confirmationTokenId: string) {
             });
             await handlePaymentResult(result);
         } catch (error) {
-            logger.error(
-                'PAYMENT_AUTHORIZATION_FAILED',
-                `Failed payment authorization for payment acceptor with id ${paymentAcceptorId}`,
-                failureContext({ reason: 'PAYMENT_AUTHORIZATION_FAILED', cause: error }),
-                error,
-            );
+            const context = failureContext({
+                reason: 'PAYMENT_AUTHORIZATION_FAILED',
+                cause: error,
+            });
+
+            // Nothing was charged: the invoice itself can no longer be paid.
+            if (isInvoiceNoLongerPayable(error)) {
+                logger.warn(
+                    'INVOICE_NO_LONGER_PAYABLE',
+                    'The invoice can no longer be paid',
+                    context,
+                    error,
+                );
+            } else {
+                logger.error(
+                    'PAYMENT_AUTHORIZATION_FAILED',
+                    `Failed payment authorization for payment acceptor with id ${paymentAcceptorId}`,
+                    context,
+                    error,
+                );
+            }
             emitError({
                 code: isOutcomeUnknownAfterError(error)
                     ? 'PAYMENT_OUTCOME_UNCONFIRMED'

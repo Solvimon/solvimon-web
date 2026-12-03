@@ -1,5 +1,6 @@
 import type { Payment } from '@solvimon/solvimon-types';
 import { createPaymentsService } from './payments';
+import { ApiError } from './apiError';
 
 const { mockRequest } = vi.hoisted(() => ({ mockRequest: vi.fn() }));
 
@@ -79,7 +80,7 @@ describe('payments service', () => {
 
             expect(mockRequest).toHaveBeenCalledWith({
                 url: 'https://api.test/portal/payments/authorize',
-                options: { method: 'POST' },
+                options: { method: 'POST', isExpectedError: expect.any(Function) },
                 data: payload,
             });
             expect(response).toBe(authorization);
@@ -142,6 +143,27 @@ describe('payments service', () => {
                 context,
                 return_url: 'https://shop.test/return',
             });
+        });
+
+        it('tells the request layer an unpayable invoice is expected, so it is no error', async () => {
+            mockRequest.mockResolvedValue({});
+            const { authorizePayment } = createPaymentsService();
+
+            await authorizePayment({ payment_acceptor_id: 'paya_1' } as AuthorizePaymentData);
+
+            const { options } = mockRequest.mock.calls[0]?.[0] as {
+                options: { isExpectedError?: (error: unknown) => boolean };
+            };
+            expect(
+                options.isExpectedError?.(
+                    new ApiError({
+                        statusCode: 422,
+                        errorCode: 'INVALID_OPERATION',
+                        resourceType: 'INVOICE',
+                    }),
+                ),
+            ).toBe(true);
+            expect(options.isExpectedError?.(new ApiError({ statusCode: 500 }))).toBe(false);
         });
 
         it('passes a failed request on to the caller', async () => {

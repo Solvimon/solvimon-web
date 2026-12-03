@@ -216,13 +216,14 @@ async function confirmWithToken(confirmationTokenId: string) {
             });
             await handlePaymentResult(result);
         } catch (error) {
+            const notPayable = isInvoiceNoLongerPayable(error);
             const context = failureContext({
-                reason: 'PAYMENT_AUTHORIZATION_FAILED',
+                reason: notPayable ? 'INVOICE_NO_LONGER_PAYABLE' : 'PAYMENT_AUTHORIZATION_FAILED',
                 cause: error,
             });
 
             // Nothing was charged: the invoice itself can no longer be paid.
-            if (isInvoiceNoLongerPayable(error)) {
+            if (notPayable) {
                 logger.warn(
                     'INVOICE_NO_LONGER_PAYABLE',
                     'The invoice can no longer be paid',

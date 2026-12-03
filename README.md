@@ -523,7 +523,7 @@ The SDK emits structured log entries via the [`onLog`](#error-logging) callback.
 | `PRICING_PLAN_GROUP_LOAD_FAILED`             | Failed to load the pricing plan group of the subscription         |
 | `PROMOTION_CODE_APPLY_FAILED`                | Failed to apply promotion code                                    |
 | `PROMOTION_CODE_REMOVE_FAILED`               | Failed to remove promotion code                                   |
-| `REQUEST_FAILED`                             | Request failed                                                    |
+| `REQUEST_FAILED`                             | Request did not reach the API                                     |
 | `REQUEST_PARSE_FAILED`                       | Failed to parse JSON response                                     |
 | `RESOURCE_REVOKED`                           | The portal object is not published                                |
 | `SESSION_EXPIRED`                            | Stopped refreshing the access token after repeated 401 responses  |
@@ -558,8 +558,8 @@ The SDK emits structured log entries via the [`onLog`](#error-logging) callback.
 | `CHECKOUT_SESSION_EDIT_NOT_APPLIED`        | The checkout session was saved but kept a value the customer changed                                         |
 | `CHECKOUT_SESSION_SEVERAL_INVOICES`        | The checkout session previewed several invoices; only the first is shown                                     |
 | `CHECKOUT_SESSION_UPDATE_REFUSED`          | The API refused a change to the checkout session                                                             |
+| `INVOICE_NO_LONGER_PAYABLE`                | The invoice can no longer be paid                                                                            |
 | `INVOICE_PREVIEW_SKIPPED`                  | Skipped the on-demand charge invoice preview: no schedule to charge it on                                    |
-| `INVOICE_NO_LONGER_PAYABLE`                | The invoice can no longer be paid: it was paid in the meantime, or it is no longer final                     |
 | `MISSING_REQUIRED_PROPERTIES`              | Not rendering until these properties are set:…                                                               |
 | `ON_DEMAND_CHARGE_REFUSED`                 | The on-demand order was refused or its payment did not go through                                            |
 | `PAYMENT_INTEGRATION_NOT_RENDERABLE`       | No Adyen payment methods to offer                                                                            |

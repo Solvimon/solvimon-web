@@ -21,7 +21,11 @@ import { useLogger } from '@/components/providers';
 import { createPaymentsService } from '@/services/payments';
 import { loadAdyenSdk } from '@/utils/adyenSdk';
 import { createPaymentFailureContext, type PaymentFailureParams } from '@/utils/paymentFailure';
-import { getAuthorizeOutcome, isOutcomeUnknownAfterError } from '@/utils/paymentOutcome';
+import {
+    getAuthorizeOutcome,
+    isInvoiceNoLongerPayable,
+    isOutcomeUnknownAfterError,
+} from '@/utils/paymentOutcome';
 import { isCountryCode } from '@/utils/countryCode';
 
 const PAYMENT_GATEWAY_VARIANT_ADYEN = 'ADYEN';
@@ -123,12 +127,28 @@ const handleSubmit = async (state: SubmitData, actions: SubmitActions) => {
         );
         fail(new Error(`Apple Pay payment was not authorized (${paymentResult.status})`));
     } catch (error) {
-        logger.error(
-            'APPLE_PAY_AUTHORIZATION_FAILED',
-            'Apple Pay authorization failed',
-            failureContext({ reason: 'APPLE_PAY_AUTHORIZATION_FAILED', cause: error }),
-            error,
-        );
+        const notPayable = isInvoiceNoLongerPayable(error);
+        const context = failureContext({
+            reason: notPayable ? 'INVOICE_NO_LONGER_PAYABLE' : 'APPLE_PAY_AUTHORIZATION_FAILED',
+            cause: error,
+        });
+
+        // Nothing was charged: the invoice itself can no longer be paid.
+        if (notPayable) {
+            logger.warn(
+                'INVOICE_NO_LONGER_PAYABLE',
+                'The invoice can no longer be paid',
+                context,
+                error,
+            );
+        } else {
+            logger.error(
+                'APPLE_PAY_AUTHORIZATION_FAILED',
+                'Apple Pay authorization failed',
+                context,
+                error,
+            );
+        }
         if (isOutcomeUnknownAfterError(error)) {
             fail(unconfirmedError());
             return;

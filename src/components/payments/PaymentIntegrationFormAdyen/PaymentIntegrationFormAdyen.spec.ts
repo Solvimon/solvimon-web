@@ -940,6 +940,29 @@ describe('PaymentIntegrationFormAdyen', () => {
             );
         });
 
+        it('reports what the drop-in was doing when Adyen raised the error', async () => {
+            await mountComponent();
+
+            captured.checkoutConfig?.onError?.({
+                name: 'ERROR',
+                message: 'secured fields have failed to configure',
+            });
+            await flushPromises();
+
+            expect(mockLogger.error).toHaveBeenCalledWith(
+                'INTEGRATION_ERROR',
+                'The Adyen drop-in reported an error',
+                expect.objectContaining({
+                    adyenErrorName: 'ERROR',
+                    adyenErrorMessage: 'secured fields have failed to configure',
+                    documentVisibility: 'visible',
+                    msSinceMount: expect.any(Number),
+                    mountAttempt: expect.any(Number),
+                }),
+                expect.anything(),
+            );
+        });
+
         it('clears the card when the form is rebuilt', async () => {
             const wrapper = await mountComponent();
 

@@ -376,8 +376,28 @@ describe('PaymentIntegrationFormAdyen', () => {
                     paymentAcceptorId: 'paya_123',
                     integrationId: 'int_123',
                     offeredPaymentMethodTypes: ['applepay'],
+                    countryCode: 'NL',
+                    currency: 'EUR',
+                    isZeroAmount: false,
                     invoiceId: 'invo_123',
                 },
+            );
+        });
+
+        it('says the methods were asked for at no amount, which offers none of its own', async () => {
+            vi.mocked(toMinorUnitAmount).mockReturnValueOnce({ value: 0, currency: 'EUR' });
+
+            await mountComponent({ countryCode: 'DE' });
+
+            expect(mockLogger.warn).toHaveBeenCalledWith(
+                'PAYMENT_INTEGRATION_NOT_RENDERABLE',
+                expect.any(String),
+                expect.objectContaining({
+                    countryCode: 'DE',
+                    currency: 'EUR',
+                    isZeroAmount: true,
+                    offeredPaymentMethodTypes: [],
+                }),
             );
         });
     });

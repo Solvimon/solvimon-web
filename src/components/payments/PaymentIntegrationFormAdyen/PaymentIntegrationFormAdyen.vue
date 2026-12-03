@@ -299,6 +299,11 @@ async function mountDropIn() {
                     ? option.adyen.type
                     : option.payment_gateway_variant,
             ),
+            // What the methods were asked for: an acceptor that offers nothing anywhere looks the
+            // same in the report as one that offers nothing in this country or at this amount.
+            countryCode: props.countryCode,
+            currency: props.amount.currency,
+            isZeroAmount: toMinorUnitAmount(props.amount).value === 0,
             ...(props.invoiceId ? { invoiceId: props.invoiceId } : {}),
         });
         return;

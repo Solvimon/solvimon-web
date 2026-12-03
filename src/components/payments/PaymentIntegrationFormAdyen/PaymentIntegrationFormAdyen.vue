@@ -243,7 +243,10 @@ async function getConfiguration(): Promise<{
                         props.variant === 'AUTHORIZE',
                 },
                 paypal: {
-                    intent: adyenAmount.value > 0 ? 'authorize' : 'tokenize',
+                    // Only the zero-amount flow names an intent. For a payment, Adyen's own
+                    // payment method configuration carries the one its capture settings create
+                    // the order with, and naming a different one makes PayPal refuse the order.
+                    ...(adyenAmount.value > 0 ? {} : { intent: 'tokenize' as const }),
                     showPayButton: true,
                 },
             },

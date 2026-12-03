@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - An add-on whose one-off item is priced as a fixed amount rather than per unit no longer gets a quantity stepper, and no units are sent for it. The invoice preview rejects units on such a config, so picking the add-on left the checkout showing no price at all.
+- PayPal on an Adyen checkout no longer refuses the order with "Expected intent from order api call to be authorize, got capture". The form named the intent itself instead of leaving it to the payment method configuration Adyen returns, which is the one the merchant's capture settings create the order with. A zero-amount form still asks PayPal to tokenize.
 
 ## [0.1.0-alpha.34] - 2026-12-02
 

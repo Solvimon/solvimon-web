@@ -80,6 +80,8 @@ let isDropInWithheld = false;
 let isSubmissionInFlight = false;
 // A mount that is no longer the latest one stops at its next await, so two never both land.
 let mountAttempt = 0;
+// When the drop-in last went up, so a failure can say how long it had been on screen.
+let mountedAt = 0;
 // Kept until the gateway has answered for it, so a retry can ask again after a failed call.
 let pendingRedirectResult: string | undefined;
 // No drop-in while the payment the customer came back from is being asked about, whatever asks for
@@ -321,6 +323,7 @@ async function mountDropIn() {
             ...dropInConfig,
             paymentMethodComponents: adyen.dropInPaymentMethodComponents,
         }).mount(dropInContainerRef.value);
+        mountedAt = Date.now();
 
         injectStylesToShadowRoot(adyenCss);
         observeSepaNotice();
@@ -869,7 +872,16 @@ function handleOnError(
         failureContext({
             reason: 'ADYEN_INTEGRATION_ERROR',
             cause: data,
-            extra: { adyenErrorName: data.name },
+            extra: {
+                adyenErrorName: data.name,
+                // Adyen raises some of these on a timer of its own ("secured fields have failed to
+                // configure" after 15s). These tell a drop-in that never finished starting from one
+                // the customer was using, and a tab in the background from one in front of them.
+                adyenErrorMessage: data.message,
+                documentVisibility: document.visibilityState,
+                msSinceMount: mountedAt ? Date.now() - mountedAt : undefined,
+                mountAttempt,
+            },
         }),
         data,
     );

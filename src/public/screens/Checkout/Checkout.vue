@@ -169,10 +169,18 @@ const blockingTaxIdStatuses = computed(() =>
 /**
  * The VAT numbers in the forms, checked before anything else: a number the check rejects, or one
  * it could not answer for, holds the payment back, and is said by the pay button.
+ *
+ * A number the form's own rule already rejects is not sent. The check has nothing to say about a
+ * number that is not one, and its answer — no answer, in VIES's terms — would stand in front of
+ * the field error that does say what is wrong.
  */
 const validateTaxIds = async (): Promise<boolean> => {
     const outcomes = await Promise.all(
-        validatedForms.value.map((form) => form.taxIdCheck.settleTaxIDCheck()),
+        validatedForms.value.map((form) =>
+            form.validation.value.companyVatNumber?.$invalid
+                ? undefined
+                : form.taxIdCheck.settleTaxIDCheck(),
+        ),
     );
     return outcomes.every((status) => status !== 'NOT_VALID' && status !== 'UNKNOWN');
 };

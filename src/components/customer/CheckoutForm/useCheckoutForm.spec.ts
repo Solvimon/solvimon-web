@@ -4,6 +4,7 @@ import type { CountryCode } from '@solvimon/solvimon-types';
 import * as addressFormat from './addressFormat';
 import { useCheckoutForm } from './useCheckoutForm';
 import type { CheckoutFormState } from './CheckoutForm.types';
+import type { CheckoutFormDisplay } from './CheckoutForm.lib';
 
 const { mockGetGeoLocation } = vi.hoisted(() => ({
     mockGetGeoLocation: vi.fn<() => Promise<{ country: string }>>(),
@@ -37,7 +38,15 @@ vi.mock('@solvimon/solvimon-ui/validators', () => ({
 
 const mountForm = (
     onRequiredFieldChange: (form: CheckoutFormState) => void,
-    { isShippingAddressRequired = false }: { isShippingAddressRequired?: boolean } = {},
+    {
+        isShippingAddressRequired = false,
+        display,
+        checkTaxID,
+    }: {
+        isShippingAddressRequired?: boolean;
+        display?: CheckoutFormDisplay;
+        checkTaxID?: (payload: never) => Promise<never>;
+    } = {},
 ) => {
     let result: ReturnType<typeof useCheckoutForm> | undefined;
 
@@ -47,6 +56,8 @@ const mountForm = (
                 initialState: { country: 'NL' as CountryCode },
                 onRequiredFieldChange,
                 isShippingAddressRequired,
+                display,
+                checkTaxID: checkTaxID as never,
             });
         },
         render: () => h('div'),
@@ -428,6 +439,37 @@ describe('useCheckoutForm', () => {
                     'postalCodeFormat',
                 );
             });
+        });
+    });
+
+    describe('the VAT number check', () => {
+        it('asks about a number the customer can edit', async () => {
+            const checkTaxID = vi.fn().mockResolvedValue({ data: [] });
+            const form = mountForm(vi.fn(), { checkTaxID })();
+            form.form.value.type = 'ORGANIZATION';
+            form.form.value.companyLegalName = 'Acme B.V.';
+            form.form.value.companyVatNumber = 'NL863950310B01';
+            await nextTick();
+
+            await form.taxIdCheck.settleTaxIDCheck();
+
+            expect(checkTaxID).toHaveBeenCalledTimes(1);
+        });
+
+        it('asks nothing about a number the form does not let the customer edit', async () => {
+            const checkTaxID = vi.fn().mockResolvedValue({ data: [] });
+            const form = mountForm(vi.fn(), {
+                checkTaxID,
+                display: { tax_ids: 'READ_ONLY' },
+            })();
+            form.form.value.type = 'ORGANIZATION';
+            form.form.value.companyLegalName = 'Acme B.V.';
+            form.form.value.companyVatNumber = 'NL863950310B01';
+            await nextTick();
+
+            await expect(form.taxIdCheck.settleTaxIDCheck()).resolves.toBeUndefined();
+
+            expect(checkTaxID).not.toHaveBeenCalled();
         });
     });
 });

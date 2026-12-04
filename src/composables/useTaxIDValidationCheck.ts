@@ -1,4 +1,4 @@
-import { computed, watch, type Ref } from 'vue';
+import { computed, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue';
 import type { TaxIdValidationResult, TaxIdValidationStatus } from '@solvimon/solvimon-types';
 import { isEUCountry } from '@solvimon/solvimon-ui';
 import type { CheckoutFormState } from '@/components/customer/CheckoutForm/CheckoutForm.types';
@@ -16,6 +16,8 @@ export type TaxIDValidationCheck = ReturnType<typeof useTaxIDValidationCheck>;
 export function useTaxIDValidationCheck(
     form: Ref<CheckoutFormState>,
     checkTaxID?: CustomerService['checkTaxID'],
+    /** Whether the customer can edit the VAT number; a getter, as a session's display arrives late. */
+    isVatNumberEditable: MaybeRefOrGetter<boolean> = true,
 ) {
     const check: CustomerService['checkTaxID'] = (payload) =>
         checkTaxID ? checkTaxID(payload) : Promise.resolve({ data: [] });
@@ -30,8 +32,19 @@ export function useTaxIDValidationCheck(
 
     const taxIdValidationData = computed<TaxIdValidationResult | undefined>(() => data.value?.[0]);
 
+    /**
+     * Whether the form is asking this customer for a VAT number at all. A number they cannot see,
+     * or cannot edit, is none of their doing: an outcome about it is neither shown nor held
+     * against them, or a company purchase turned back into a personal one would leave a rejected
+     * number holding up a payment with nothing on screen to fix.
+     */
+    const isVatNumberAsked = computed(
+        () => isVatNumberShown(form.value) && toValue(isVatNumberEditable),
+    );
+
     /** A check that could not be made reads as one VIES could not answer. */
     const taxIdCheckStatus = computed<TaxIdValidationStatus | undefined>(() => {
+        if (!isVatNumberAsked.value) return undefined;
         if (error.value) return 'UNKNOWN';
         const status = taxIdValidationData.value?.valid;
         if (!status) return undefined;
@@ -45,28 +58,43 @@ export function useTaxIDValidationCheck(
     const legalName = computed(() => form.value.companyLegalName ?? '');
     const countryCode = computed(() => form.value.country);
 
+    /** Counts the details the check has been asked about, so a dropped answer is known as one. */
+    let generation = 0;
+
     // An outcome speaks for the details it was asked about only, including one still on its way.
-    watch([taxId, legalName, countryCode], () => settle([]));
+    watch([taxId, legalName, countryCode], () => {
+        generation += 1;
+        settle([]);
+    });
 
     const isSelectedCountryEU = computed(() => {
         return isEUCountry(countryCode.value ?? '');
     });
 
     // A number the form does not show is not checked: the customer could not correct it.
+    // Without a service there is no check to enable, and nothing may be held back for one.
     const isTaxIDCheckEnabled = computed(
         () =>
-            !!(taxId.value && legalName.value && countryCode.value && isVatNumberShown(form.value)),
+            !!(
+                taxId.value &&
+                legalName.value &&
+                countryCode.value &&
+                isVatNumberAsked.value &&
+                checkTaxID
+            ),
     );
 
     const showViesCheckNotice = computed(() => {
         return isSelectedCountryEU.value && taxId.value;
     });
 
-    async function runTaxIDCheck() {
+    /** Whether the answer was still about the details in the form when it arrived. */
+    async function runTaxIDCheck(): Promise<boolean> {
         if (!isTaxIDCheckEnabled.value || !isSelectedCountryEU.value || !countryCode.value) {
-            return;
+            return true;
         }
 
+        const asked = generation;
         try {
             await execute({
                 type: 'ORGANIZATION',
@@ -81,6 +109,7 @@ export function useTaxIDValidationCheck(
         } catch {
             // Shown through `taxIdCheckStatus`.
         }
+        return asked === generation;
     }
 
     /**
@@ -93,8 +122,17 @@ export function useTaxIDValidationCheck(
      */
     async function settleTaxIDCheck(): Promise<TaxIdValidationStatus | undefined> {
         const held = taxIdCheckStatus.value;
-        if (held !== 'VALID' && held !== 'NOT_VALID') await runTaxIDCheck();
-        return taxIdCheckStatus.value;
+        if (held === 'VALID' || held === 'NOT_VALID') return held;
+
+        // Twice at most: a check whose answer was dropped on arrival, because the details changed
+        // while it was out, is asked again about the details now in the form.
+        for (let attempt = 0; attempt < 2 && isTaxIDCheckEnabled.value; attempt++) {
+            if (await runTaxIDCheck()) return taxIdCheckStatus.value;
+        }
+
+        // A customer typing through both tries: the number now in the form was never checked, so
+        // no payment goes out on it, and the next press asks again.
+        return isTaxIDCheckEnabled.value ? 'UNKNOWN' : taxIdCheckStatus.value;
     }
 
     return {

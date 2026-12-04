@@ -26,6 +26,7 @@ const {
     hasSubscriptionLoadFailed,
     loadInvoicePreview,
     settleInvoicePreview,
+    settleTaxIDCheck,
     checkoutFormValue,
     amountValue,
     SEATS_VALUES,
@@ -41,6 +42,7 @@ const {
     hasSubscriptionLoadFailed: { value: false },
     loadInvoicePreview: vi.fn(() => Promise.resolve()),
     settleInvoicePreview: vi.fn(() => Promise.resolve('SETTLED')),
+    settleTaxIDCheck: vi.fn(() => Promise.resolve(undefined as string | undefined)),
     /** The form the screen was last handed, to change it from a spec. */
     checkoutFormValue: { current: undefined as { value: Record<string, unknown> } | undefined },
     hasPaymentMethodOptionsError: { value: false },
@@ -93,6 +95,7 @@ vi.mock('./useCheckout.view', async () => {
                     seatsValues: SEATS_VALUES,
                 })),
                 validation: r({ $validate: vi.fn(), $invalid: false }),
+                taxIdCheck: { settleTaxIDCheck },
                 getIsFieldRequired: () => false,
                 shippingAddressFormat: r(undefined),
                 updateInitialState,
@@ -256,6 +259,8 @@ describe('Checkout', () => {
         loadInvoicePreview.mockClear();
         settleInvoicePreview.mockReset();
         settleInvoicePreview.mockResolvedValue('SETTLED');
+        settleTaxIDCheck.mockReset();
+        settleTaxIDCheck.mockResolvedValue(undefined);
         hasPaymentMethodOptionsError.value = false;
         paymentMethodOptions.value = [];
         portalNote.note = undefined;
@@ -503,6 +508,29 @@ describe('Checkout', () => {
             const validate = form.vm.$attrs['validate-on-submit'] as () => Promise<boolean>;
             return { wrapper, validate };
         };
+
+        it('holds the payment back on a VAT number the check rejects', async () => {
+            settleTaxIDCheck.mockResolvedValue('NOT_VALID');
+            const { validate } = await validateOnSubmit();
+
+            await expect(validate()).resolves.toBe(false);
+            expect(settleInvoicePreview).not.toHaveBeenCalled();
+        });
+
+        it('holds the payment back when the VAT number could not be checked', async () => {
+            settleTaxIDCheck.mockResolvedValue('UNKNOWN');
+            const { validate } = await validateOnSubmit();
+
+            await expect(validate()).resolves.toBe(false);
+        });
+
+        // The platforms that do not check tax ids answer with no outcome at all.
+        it('pays on without an outcome from the VAT check', async () => {
+            settleTaxIDCheck.mockResolvedValue(undefined);
+            const { validate } = await validateOnSubmit();
+
+            await expect(validate()).resolves.toBe(true);
+        });
 
         it('waits for the price of the form as it is', async () => {
             const { validate } = await validateOnSubmit();

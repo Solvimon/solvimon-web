@@ -47,6 +47,7 @@ import { getInitialState } from '@/components/customer/CheckoutForm/CheckoutForm
 import { useWatchDebounced } from '@/composables/useWatchDebounced';
 import { usePaymentMethodOptions } from '@/composables/usePaymentMethodOptions';
 import { isApiError, LINK_ENDINGS } from '@/services/apiError';
+import { createCustomerService } from '@/services/customer';
 import {
     type CheckoutSessionEdit,
     createCheckoutSessionsService,
@@ -230,9 +231,12 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
         return (customer.customer && customer.effective_display) || NOTHING_SHOWN;
     };
 
+    const { checkTaxID } = createCustomerService();
+
     const createForm = (index: number) =>
         useCheckoutForm({
             initialState: {},
+            checkTaxID,
             // Every change is saved to the session, not only those that move the price.
             onRequiredFieldChange: () => {},
             display: () => displayOf(index),

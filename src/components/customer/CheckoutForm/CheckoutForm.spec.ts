@@ -35,6 +35,7 @@ const mountForm = (
             setup() {
                 checkoutForm = useCheckoutForm({
                     initialState,
+                    checkTaxID: mockCheckTaxID,
                     onRequiredFieldChange: vi.fn(),
                     isShippingAddressRequired,
                     display,
@@ -49,6 +50,7 @@ const mountForm = (
                                 'onUpdate:modelValue': (value: CheckoutFormState) =>
                                     (checkoutForm.form.value = value),
                                 validation: checkoutForm.validation,
+                                taxIdCheck: checkoutForm.taxIdCheck,
                                 getIsFieldRequired: checkoutForm.getIsFieldRequired,
                                 shippingAddressFormat: checkoutForm.shippingAddressFormat.value,
                                 isShippingAddressRequired,

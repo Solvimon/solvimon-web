@@ -6,10 +6,11 @@ import type { CheckoutFormState } from '@/components/customer/CheckoutForm/Check
 import { isVatNumberShown } from '@/components/customer/CheckoutForm/CheckoutForm.lib';
 import TaxIDCheckNotice from '@/components/customer/CheckoutForm/TaxIDCheckNotice.vue';
 import { useCustomerFormLabels } from '@/components/customer/useCustomerFormLabels';
-import { useTaxIDValidationCheck } from '@/composables/useTaxIDValidationCheck';
+import type { TaxIDValidationCheck } from '@/composables/useTaxIDValidationCheck';
 import { asOptionalText, formControlModel } from '@/utils/formControl';
 
 const props = defineProps<{
+    taxIdCheck: TaxIDValidationCheck;
     errors: {
         companyLegalName?: ErrorObject[] | string;
         companyVatNumber?: ErrorObject[] | string;
@@ -33,7 +34,7 @@ const fields = reactive({
 const showVatIdInput = computed(() => isVatNumberShown(model.value));
 
 const { isTaxIDCheckEnabled, isTaxIDCheckPending, taxIdCheckStatus, runTaxIDCheck } =
-    useTaxIDValidationCheck(model);
+    props.taxIdCheck;
 
 const isCheckDisabled = computed(
     () => !isTaxIDCheckEnabled.value || isTaxIDCheckPending.value || !!props.isVatNumberInvalid,
@@ -67,7 +68,7 @@ const isCheckDisabled = computed(
             <template v-if="isEUCountry(model.country ?? '')" #suffix>
                 <Button
                     type="button"
-                    size="sm"
+                    size="xs"
                     intent="secondary"
                     :disabled="isCheckDisabled"
                     @click="runTaxIDCheck"

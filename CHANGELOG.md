@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-alpha.36] - 2026-12-04
+
 ### Changed
 
 - A VAT number in a checkout, and in a checkout session, is checked before the order is sent. One that comes back invalid holds the payment back and says so above the pay button, where a failed payment is reported; a check VIES could not answer is asked again on the next press, rather than leaving the button doing nothing. A number the form is not asking this customer for — a personal purchase, or one a session does not let them edit — is not checked and holds nothing back, and neither does a platform that does not check tax ids, which answers `NOT_VALIDATED`.

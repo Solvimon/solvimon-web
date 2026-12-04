@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- A VAT number in a checkout, and in a checkout session, is checked before the order is sent. One that comes back invalid, or that the check could not answer for, holds the payment back and shows the notice by the field; an outcome already on screen is reused. Platforms that do not check tax ids answer `NOT_VALIDATED`, which says nothing and holds nothing back.
-- The **Check** button beside the VAT number field is one size smaller.
+- A VAT number in a checkout, and in a checkout session, is checked before the order is sent. One that comes back invalid holds the payment back and says so above the pay button, where a failed payment is reported; a check VIES could not answer is asked again on the next press, rather than leaving the button doing nothing. Platforms that do not check tax ids answer `NOT_VALIDATED`, which says nothing and holds nothing back.
+- The checkout's VAT number field no longer carries a **Check** button of its own: the check runs on submit, where it blocks. The billing information form keeps its button, and its notice below the field.
 - A report that the Adyen drop-in has no methods to show now says what they were asked for: the country, the currency and whether the amount was zero. An acceptor that offers nothing anywhere read the same as one that offers nothing in that country.
 
 ## [0.1.0-alpha.35] - 2026-12-03

@@ -2,12 +2,9 @@ import type { ConfiguredMeterValue, CountryCode, Pricing } from '@solvimon/solvi
 import type { useCheckoutForm } from './useCheckoutForm';
 import type { AddressFormat } from './addressFormat';
 import type { CheckoutFormDisplay } from './CheckoutForm.lib';
-import type { TaxIDValidationCheck } from '@/composables/useTaxIDValidationCheck';
 
 export interface CheckoutFormProps {
     validation: ReturnType<typeof useCheckoutForm>['validation'];
-    /** The VAT number check of this form, shared with the submit that blocks on it. */
-    taxIdCheck: TaxIDValidationCheck;
     initialState?: Partial<CheckoutFormState>;
     readOnlyEmail?: string;
     showCustomerInfoOnTop?: boolean;

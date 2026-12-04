@@ -50,7 +50,6 @@ const mountForm = (
                                 'onUpdate:modelValue': (value: CheckoutFormState) =>
                                     (checkoutForm.form.value = value),
                                 validation: checkoutForm.validation,
-                                taxIdCheck: checkoutForm.taxIdCheck,
                                 getIsFieldRequired: checkoutForm.getIsFieldRequired,
                                 shippingAddressFormat: checkoutForm.shippingAddressFormat.value,
                                 isShippingAddressRequired,
@@ -158,10 +157,7 @@ describe('CheckoutForm', () => {
         expect(fieldRoot(wrapper, 'legal_name').text()).toContain('The value is required');
     });
 
-    it('says when a VAT number could not be checked, rather than calling it invalid', async () => {
-        mockCheckTaxID.mockResolvedValue({
-            data: [{ validation_date: '', source: 'VIES', valid: 'UNKNOWN' }],
-        });
+    it('offers no VAT number check of its own: the screen runs it where it blocks', async () => {
         const { wrapper } = mountForm({
             email: 'jane@example.com',
             country: 'NL' as CountryCode,
@@ -170,11 +166,8 @@ describe('CheckoutForm', () => {
             companyVatNumber: 'NL863950310B01',
         });
 
-        await fieldRoot(wrapper, 'vat_number').find('button').trigger('click');
-        await flushPromises();
-
-        expect(wrapper.text()).toContain('The VAT number could not be checked right now.');
-        expect(wrapper.text()).not.toContain('VAT number is invalid.');
+        expect(fieldRoot(wrapper, 'vat_number').find('button').exists()).toBe(false);
+        expect(mockCheckTaxID).not.toHaveBeenCalled();
     });
     describe('without a shipping address', () => {
         const customer = { email: 'jane@example.com', country: 'NL' as CountryCode };

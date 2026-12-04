@@ -611,7 +611,6 @@ const shippingCountryPlaceholder = computed(() =>
                                 companyLegalName: validation.value.companyLegalName.$errors,
                                 companyVatNumber: validation.value.companyVatNumber.$errors,
                             }"
-                            :tax-id-check="taxIdCheck"
                             :is-vat-number-invalid="validation.value.companyVatNumber.$invalid"
                             :hides-legal-name="!isEditable('companyLegalName')"
                             :hides-vat-number="!isEditable('companyVatNumber')"

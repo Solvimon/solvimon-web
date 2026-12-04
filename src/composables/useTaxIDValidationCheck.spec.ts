@@ -180,6 +180,38 @@ describe('useTaxIDValidationCheck', () => {
             expect(mockCheckTaxID).toHaveBeenCalledTimes(1);
         });
 
+        it('asks again after a check VIES could not answer, so a second press is not dead', async () => {
+            mockCheckTaxID.mockResolvedValue(aResult('UNKNOWN'));
+            const composable = useTaxIDValidationCheck(createForm(), mockCheckTaxID);
+
+            await expect(composable.settleTaxIDCheck()).resolves.toBe('UNKNOWN');
+
+            mockCheckTaxID.mockResolvedValue(aResult('VALID'));
+            await expect(composable.settleTaxIDCheck()).resolves.toBe('VALID');
+
+            expect(mockCheckTaxID).toHaveBeenCalledTimes(2);
+        });
+
+        it('asks again after a check that failed outright', async () => {
+            mockCheckTaxID.mockRejectedValue(new Error('Service unavailable'));
+            const composable = useTaxIDValidationCheck(createForm(), mockCheckTaxID);
+
+            await expect(composable.settleTaxIDCheck()).resolves.toBe('UNKNOWN');
+
+            mockCheckTaxID.mockResolvedValue(aResult('VALID'));
+            await expect(composable.settleTaxIDCheck()).resolves.toBe('VALID');
+        });
+
+        it('keeps a rejected number rejected without asking again', async () => {
+            mockCheckTaxID.mockResolvedValue(aResult('NOT_VALID'));
+            const composable = useTaxIDValidationCheck(createForm(), mockCheckTaxID);
+
+            await composable.settleTaxIDCheck();
+            await expect(composable.settleTaxIDCheck()).resolves.toBe('NOT_VALID');
+
+            expect(mockCheckTaxID).toHaveBeenCalledTimes(1);
+        });
+
         it('reports no outcome for a platform that does not check tax ids', async () => {
             mockCheckTaxID.mockResolvedValue({
                 data: [{ validation_date: '', source: 'VIES', valid: 'NOT_VALIDATED' }],

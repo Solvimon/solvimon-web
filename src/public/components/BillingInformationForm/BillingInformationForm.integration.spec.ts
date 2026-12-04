@@ -13,6 +13,10 @@ const { mockUseCustomer, mockGetExecute, mockUpdateExecute } = vi.hoisted(() => 
     mockUpdateExecute: vi.fn(),
 }));
 
+vi.mock('@/services/customer', () => ({
+    createCustomerService: () => ({ checkTaxID: vi.fn() }),
+}));
+
 vi.mock('@/composables/useCustomer', () => ({
     useCustomer: mockUseCustomer,
 }));

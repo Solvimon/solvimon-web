@@ -25,6 +25,8 @@ import {
     type CheckoutFormDisplay,
 } from './CheckoutForm.lib';
 import { useWatchDebounced } from '@/composables/useWatchDebounced';
+import { useTaxIDValidationCheck } from '@/composables/useTaxIDValidationCheck';
+import type { CustomerService } from '@/services/customer';
 import { createGeoLocationService } from '@/services/geolocation';
 
 export function useCheckoutForm({
@@ -34,6 +36,7 @@ export function useCheckoutForm({
     display,
     alsoRequired,
     guessCountry = true,
+    checkTaxID,
 }: {
     initialState: Partial<CheckoutFormState>;
     onRequiredFieldChange: (form: CheckoutFormState) => void;
@@ -44,6 +47,8 @@ export function useCheckoutForm({
     alsoRequired?: MaybeRefOrGetter<(keyof CheckoutFormState)[]>;
     /** Fill in a missing country from the customer's location. */
     guessCountry?: boolean;
+    /** Passed in by the screen: a form made outside `setup()` cannot inject the service itself. */
+    checkTaxID?: CustomerService['checkTaxID'];
 }) {
     const isShipped = computed<boolean>(() => toValue(isShippingAddressRequired) ?? false);
 
@@ -260,8 +265,11 @@ export function useCheckoutForm({
 
     useWatchDebounced(snapshot, handleFormChange, { debounce: 200 });
 
+    const taxIdCheck = useTaxIDValidationCheck(form, checkTaxID);
+
     return {
         form,
+        taxIdCheck,
         validation,
         getIsFieldRequired,
         shippingAddressFormat,

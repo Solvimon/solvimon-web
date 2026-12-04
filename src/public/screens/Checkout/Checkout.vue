@@ -153,8 +153,21 @@ const validatedForms = computed(
     () => customerForms?.value.map(({ form }) => form) ?? [checkoutForm],
 );
 
+/**
+ * The VAT numbers in the forms, checked before anything else: a number the check rejects, or one
+ * it could not answer for, holds the payment back. Each form shows the outcome by its own field.
+ */
+const validateTaxIds = async (): Promise<boolean> => {
+    const outcomes = await Promise.all(
+        validatedForms.value.map((form) => form.taxIdCheck.settleTaxIDCheck()),
+    );
+    return outcomes.every((status) => status !== 'NOT_VALID' && status !== 'UNKNOWN');
+};
+
 /** Validates every form, so each one shows what it misses. */
 const validateForms = async (): Promise<boolean> => {
+    if (!(await validateTaxIds())) return false;
+
     await Promise.all(validatedForms.value.map((form) => form.validation.value.$validate()));
     return validatedForms.value.every((form) => !form.validation.value.$invalid);
 };
@@ -908,6 +921,7 @@ const retryInvoicePreview = () => loadInvoicePreview().catch(() => {});
                         v-model="customerForm.form.form.value"
                         class="sv-checkout__customer-form"
                         :validation="customerForm.form.validation"
+                        :tax-id-check="customerForm.form.taxIdCheck"
                         :display="customerForm.display"
                         :is-type-locked="customerForm.isTypeLocked"
                         :title="customerForm.title"
@@ -926,6 +940,7 @@ const retryInvoicePreview = () => loadInvoicePreview().catch(() => {});
                     v-model="checkoutForm.form.value"
                     class="sv-checkout__customer-form"
                     :validation="checkoutForm.validation"
+                    :tax-id-check="checkoutForm.taxIdCheck"
                     :read-only-email="validatedEmail"
                     :show-customer-info-on-top="showCustomerInfoOnTop || isPaid"
                     :is-billing-information-mandatory="isBillingInformationMandatory"

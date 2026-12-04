@@ -109,6 +109,10 @@ const mockUsePaymentMethodOptions = vi.fn(() => ({
     error: paymentMethodOptionsError,
 }));
 
+vi.mock('@/services/customer', () => ({
+    createCustomerService: () => ({ checkTaxID: vi.fn() }),
+}));
+
 vi.mock('@/services/subscriptions', () => ({
     createSubscriptionsService: vi.fn(() => ({
         getSubscription: mockGetSubscription,

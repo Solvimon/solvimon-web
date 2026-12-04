@@ -16,6 +16,8 @@ import type { CheckoutFormState } from '@/components/customer/CheckoutForm/Check
 import CompanyDetailsFields from '@/components/customer/CompanyDetailsFields.vue';
 import CompanyPurchaseToggle from '@/components/customer/CompanyPurchaseToggle.vue';
 import { useCustomerFormLabels } from '@/components/customer/useCustomerFormLabels';
+import { useTaxIDValidationCheck } from '@/composables/useTaxIDValidationCheck';
+import { createCustomerService } from '@/services/customer';
 import { asOptionalText, formControlModel } from '@/utils/formControl';
 
 const props = defineProps<BillingInformationFormProps>();
@@ -27,6 +29,8 @@ const { validation, form, updateInitialState, submit, hasChanges, isRequired } =
     useBillingInformationForm({
         onSubmit: ({ customerId, payload }) => props.updateCustomer({ customerId, payload }),
     });
+
+const taxIdCheck = useTaxIDValidationCheck(form, createCustomerService().checkTaxID);
 
 const fields = reactive({
     email: formControlModel(form, 'email', asOptionalText),
@@ -160,6 +164,7 @@ watch(
             <CompanyDetailsFields
                 v-if="isCompanyPurchase"
                 v-model="form"
+                :tax-id-check="taxIdCheck"
                 :errors="{
                     companyLegalName: getError('companyLegalName'),
                     companyVatNumber: getError('companyVatNumber'),

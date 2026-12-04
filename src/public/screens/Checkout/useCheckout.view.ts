@@ -18,6 +18,7 @@ import { toRestorableForm } from './savedFormState';
 import type { PriceSettlement } from './Checkout.source.types';
 import { useLogger } from '@/components/providers';
 import { createSubscriptionsService } from '@/services/subscriptions';
+import { createCustomerService } from '@/services/customer';
 import { useInvoicePreview } from '@/composables/useInvoicePreview';
 import { getOrderPricingCurrency } from '@/composables/useInvoicePreview.lib';
 import { useCheckoutForm } from '@/components/customer/CheckoutForm/useCheckoutForm';
@@ -271,8 +272,11 @@ export function useCheckoutView({
         };
     };
 
+    const { checkTaxID } = createCustomerService();
+
     const checkoutForm = useCheckoutForm({
         isShippingAddressRequired,
+        checkTaxID,
         initialState: {
             country: validatedCountry,
             email: validatedEmail,

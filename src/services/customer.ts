@@ -23,7 +23,7 @@ interface CheckTaxIDPayload {
     };
 }
 
-interface CustomerService {
+export interface CustomerService {
     getCustomer: (customerId: Customer['id']) => Promise<Customer>;
     updateCustomer: (customerId: Customer['id'], payload: Partial<Customer>) => Promise<Customer>;
     checkTaxID: (payload: CheckTaxIDPayload) => Promise<TaxIdValidationResponse>;

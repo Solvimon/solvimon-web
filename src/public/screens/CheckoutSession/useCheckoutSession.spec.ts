@@ -39,6 +39,10 @@ vi.mock('@/components/providers/HostElementProvider/composables/useHostEvent', (
     useHostEvent: () => ({ dispatch: mockDispatch, componentName: 'solvimon-checkout-session' }),
 }));
 
+vi.mock('@/services/customer', () => ({
+    createCustomerService: () => ({ checkTaxID: vi.fn() }),
+}));
+
 vi.mock('@/services/paymentMethods', () => ({
     createPaymentMethodsService: () => ({ getPaymentMethodOptions: mockGetOptions }),
 }));

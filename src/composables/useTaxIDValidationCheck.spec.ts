@@ -156,7 +156,7 @@ describe('useTaxIDValidationCheck', () => {
         mockCheckTaxID.mockRejectedValue(new Error('Service unavailable'));
         const composable = useTaxIDValidationCheck(createForm(), mockCheckTaxID);
 
-        await expect(composable.runTaxIDCheck()).resolves.toBeUndefined();
+        await expect(composable.runTaxIDCheck()).resolves.toBe(true);
 
         expect(composable.taxIdCheckStatus.value).toBe('UNKNOWN');
         expect(composable.isTaxIDCheckPending.value).toBe(false);
@@ -212,11 +212,84 @@ describe('useTaxIDValidationCheck', () => {
             expect(mockCheckTaxID).toHaveBeenCalledTimes(1);
         });
 
+        it('holds nothing back on an answer that names no outcome', async () => {
+            mockCheckTaxID.mockResolvedValue({ data: [] });
+            const composable = useTaxIDValidationCheck(createForm(), mockCheckTaxID);
+
+            await expect(composable.settleTaxIDCheck()).resolves.toBeUndefined();
+
+            expect(mockCheckTaxID).toHaveBeenCalledTimes(1);
+        });
+
         it('reports no outcome for a platform that does not check tax ids', async () => {
             mockCheckTaxID.mockResolvedValue({
                 data: [{ validation_date: '', source: 'VIES', valid: 'NOT_VALIDATED' }],
             });
             const composable = useTaxIDValidationCheck(createForm(), mockCheckTaxID);
+
+            await expect(composable.settleTaxIDCheck()).resolves.toBeUndefined();
+        });
+
+        it('drops the outcome when the purchase stops being a company one', async () => {
+            mockCheckTaxID.mockResolvedValue(aResult('NOT_VALID'));
+            const form = createForm();
+            const composable = useTaxIDValidationCheck(form, mockCheckTaxID);
+
+            await composable.settleTaxIDCheck();
+            expect(composable.taxIdCheckStatus.value).toBe('NOT_VALID');
+
+            form.value.type = 'INDIVIDUAL';
+            await nextTick();
+
+            expect(composable.taxIdCheckStatus.value).toBeUndefined();
+            await expect(composable.settleTaxIDCheck()).resolves.toBeUndefined();
+            expect(mockCheckTaxID).toHaveBeenCalledTimes(1);
+        });
+
+        it('reports no outcome, and asks nothing, for a number the customer cannot edit', async () => {
+            mockCheckTaxID.mockResolvedValue(aResult('NOT_VALID'));
+            const composable = useTaxIDValidationCheck(createForm(), mockCheckTaxID, false);
+
+            await expect(composable.settleTaxIDCheck()).resolves.toBeUndefined();
+
+            expect(mockCheckTaxID).not.toHaveBeenCalled();
+        });
+
+        // The first answer is dropped on arrival: it was about the number the customer replaced.
+        it('asks about the number now in the form when it changes while a check is out', async () => {
+            let answer!: (value: ReturnType<typeof aResult>) => void;
+            mockCheckTaxID
+                .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+                .mockResolvedValue(aResult('NOT_VALID'));
+            const form = createForm();
+            const composable = useTaxIDValidationCheck(form, mockCheckTaxID);
+
+            const settling = composable.settleTaxIDCheck();
+            form.value.companyVatNumber = 'NL000000000B00';
+            await nextTick();
+            answer(aResult('VALID'));
+
+            await expect(settling).resolves.toBe('NOT_VALID');
+            expect(mockCheckTaxID).toHaveBeenCalledTimes(2);
+        });
+
+        it('holds the payment back while the number keeps changing under the check', async () => {
+            const form = createForm();
+            let seen = 0;
+            mockCheckTaxID.mockImplementation(async () => {
+                // Changed again before this answer can land, as a customer still typing would.
+                form.value.companyVatNumber = `NL00000000${seen++}B00`;
+                await nextTick();
+                return aResult('VALID');
+            });
+            const composable = useTaxIDValidationCheck(form, mockCheckTaxID);
+
+            await expect(composable.settleTaxIDCheck()).resolves.toBe('UNKNOWN');
+            expect(mockCheckTaxID).toHaveBeenCalledTimes(2);
+        });
+
+        it('holds nothing back, and asks nothing, without a service to ask', async () => {
+            const composable = useTaxIDValidationCheck(createForm());
 
             await expect(composable.settleTaxIDCheck()).resolves.toBeUndefined();
         });

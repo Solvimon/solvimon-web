@@ -265,7 +265,12 @@ export function useCheckoutForm({
 
     useWatchDebounced(snapshot, handleFormChange, { debounce: 200 });
 
-    const taxIdCheck = useTaxIDValidationCheck(form, checkTaxID);
+    // Held to the rule the form already applies to a field it does not let the customer edit.
+    const taxIdCheck = useTaxIDValidationCheck(
+        form,
+        checkTaxID,
+        () => getFieldDisplay(toValue(display), 'companyVatNumber') === 'EDITABLE',
+    );
 
     return {
         form,

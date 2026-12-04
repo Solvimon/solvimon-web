@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- A VAT number in a checkout, and in a checkout session, is checked before the order is sent. One that comes back invalid holds the payment back and says so above the pay button, where a failed payment is reported; a check VIES could not answer is asked again on the next press, rather than leaving the button doing nothing. Platforms that do not check tax ids answer `NOT_VALIDATED`, which says nothing and holds nothing back.
+- A VAT number in a checkout, and in a checkout session, is checked before the order is sent. One that comes back invalid holds the payment back and says so above the pay button, where a failed payment is reported; a check VIES could not answer is asked again on the next press, rather than leaving the button doing nothing. A number the form is not asking this customer for — a personal purchase, or one a session does not let them edit — is not checked and holds nothing back, and neither does a platform that does not check tax ids, which answers `NOT_VALIDATED`.
 - The checkout's VAT number field no longer carries a **Check** button of its own: the check runs on submit, where it blocks. The billing information form keeps its button, and its notice below the field.
 - A VAT number the form's own rule already rejects is not sent to the check: the field says what is wrong with its format, where the check could only answer that it could not check it.
 - The pay button works while a VAT number is with the check, so a press is visibly doing something.

@@ -154,6 +154,11 @@ const validatedForms = computed(
     () => customerForms?.value.map(({ form }) => form) ?? [checkoutForm],
 );
 
+/** A VAT number is on its way to the check, so the pay button it holds up says it is working. */
+const isTaxIdCheckPending = computed(() =>
+    validatedForms.value.some((form) => form.taxIdCheck.isTaxIDCheckPending.value),
+);
+
 /** What a VAT number check says, for every form it holds the payment back for. */
 const blockingTaxIdStatuses = computed(() =>
     validatedForms.value
@@ -1179,114 +1184,119 @@ const retryInvoicePreview = () => loadInvoicePreview().catch(() => {});
             </div>
 
             <template v-if="!isPaid">
-                <!-- promotion code -->
-                <PromotionCodeSection
-                    v-if="isPromotionCodeAllowed"
-                    class="sv-checkout__promotion-code"
-                    v-bind="orderLockAttrs"
-                    :promotion-code="promotionCode"
-                    :is-pending="isPromotionCodePending"
-                    @update:applied-code="setPromotionCode"
-                    @remove="removePromotionCode"
-                    @apply="applyPromotionCode"
-                />
-                <ErrorNotification
-                    v-if="promotionCodeErrorMessage"
-                    class="sv-checkout__promotion-error mt-2"
-                    :title="promotionCodeErrorMessage"
-                />
+                <!-- Grouped, so the gap the aside puts between its blocks does not fall between
+                the code, what it reports and the button it all leads to. -->
+                <div class="sv-checkout__pay flex flex-col gap-3">
+                    <!-- promotion code -->
+                    <PromotionCodeSection
+                        v-if="isPromotionCodeAllowed"
+                        class="sv-checkout__promotion-code"
+                        v-bind="orderLockAttrs"
+                        :promotion-code="promotionCode"
+                        :is-pending="isPromotionCodePending"
+                        @update:applied-code="setPromotionCode"
+                        @remove="removePromotionCode"
+                        @apply="applyPromotionCode"
+                    />
+                    <ErrorNotification
+                        v-if="promotionCodeErrorMessage"
+                        class="sv-checkout__promotion-error"
+                        :title="promotionCodeErrorMessage"
+                    />
 
-                <ErrorNotification
-                    v-if="paymentErrorMessage"
-                    class="sv-checkout__payment-error mt-2"
-                    :title="paymentErrorMessage"
-                />
+                    <ErrorNotification
+                        v-if="paymentErrorMessage"
+                        class="sv-checkout__payment-error"
+                        :title="paymentErrorMessage"
+                    />
 
-                <TaxIDCheckNotice
-                    v-for="(status, index) in blockingTaxIdStatuses"
-                    :key="index"
-                    :status="status"
-                    class="sv-checkout__tax-id-error mt-2"
-                />
+                    <TaxIDCheckNotice
+                        v-for="(status, index) in blockingTaxIdStatuses"
+                        :key="index"
+                        :status="status"
+                        class="sv-checkout__tax-id-error"
+                    />
 
-                <!-- pay button-->
-                <div class="flex flex-col gap-4">
-                    <Skeleton class="sv-checkout__submit-skeleton min-h-10">
-                        <Button
-                            v-if="invoicePreview"
-                            type="button"
-                            size="md"
-                            class="sv-action sv-action--primary sv-action--full-width sv-checkout__submit w-full"
-                            :disabled="
-                                !canPay ||
-                                isPromotionCodePending ||
-                                isInvoicePreviewPending ||
-                                isInvoicePreviewStale ||
-                                hasPaymentMethodOptionsError ||
-                                paymentMethodOptions.length === 0 ||
-                                isPaymentPending ||
-                                isPaymentUnconfirmed
-                            "
-                            :loading="isPaymentPending"
-                            @click="handleSubmit"
+                    <!-- pay button-->
+                    <div class="flex flex-col gap-4">
+                        <Skeleton class="sv-checkout__submit-skeleton min-h-10">
+                            <Button
+                                v-if="invoicePreview"
+                                type="button"
+                                size="md"
+                                class="sv-action sv-action--primary sv-action--full-width sv-checkout__submit w-full"
+                                :disabled="
+                                    !canPay ||
+                                    isPromotionCodePending ||
+                                    isInvoicePreviewPending ||
+                                    isInvoicePreviewStale ||
+                                    hasPaymentMethodOptionsError ||
+                                    paymentMethodOptions.length === 0 ||
+                                    isPaymentPending ||
+                                    isTaxIdCheckPending ||
+                                    isPaymentUnconfirmed
+                                "
+                                :loading="isPaymentPending || isTaxIdCheckPending"
+                                @click="handleSubmit"
+                            >
+                                {{
+                                    hasTrialPeriod
+                                        ? $t({
+                                              defaultMessage: 'Start trial',
+                                              id: 'checkout.pay_and_subscribe_button_trial.label',
+                                              description:
+                                                  'The label of the start trial button in the checkout form',
+                                          })
+                                        : $t({
+                                              defaultMessage: 'Pay and subscribe',
+                                              id: 'checkout.pay_and_subscribe_button.label',
+                                              description:
+                                                  'The label of the pay and subscribe button in the checkout form',
+                                          })
+                                }}
+                            </Button>
+                        </Skeleton>
+
+                        <Typography
+                            v-if="cancelUrl"
+                            tag="div"
+                            variant="body-xs"
+                            class="sv-checkout__cancel text-center"
                         >
-                            {{
-                                hasTrialPeriod
-                                    ? $t({
-                                          defaultMessage: 'Start trial',
-                                          id: 'checkout.pay_and_subscribe_button_trial.label',
-                                          description:
-                                              'The label of the start trial button in the checkout form',
-                                      })
+                            <a :href="cancelUrl" class="text-primary-900 hover:underline">{{
+                                sellerName
+                                    ? $t(
+                                          {
+                                              defaultMessage: 'Cancel and return to {name}',
+                                              id: 'checkout.cancel_link_to',
+                                              description:
+                                                  'The link under the pay button that leaves the checkout without paying and goes back to the shop named by the seller',
+                                          },
+                                          { name: sellerName },
+                                      )
                                     : $t({
-                                          defaultMessage: 'Pay and subscribe',
-                                          id: 'checkout.pay_and_subscribe_button.label',
+                                          defaultMessage: 'Cancel and return',
+                                          id: 'checkout.cancel_link',
                                           description:
-                                              'The label of the pay and subscribe button in the checkout form',
+                                              'The link under the pay button that leaves the checkout without paying and goes back to the shop',
                                       })
-                            }}
-                        </Button>
-                    </Skeleton>
+                            }}</a>
+                        </Typography>
 
-                    <Typography
-                        v-if="cancelUrl"
-                        tag="div"
-                        variant="body-xs"
-                        class="sv-checkout__cancel text-center"
-                    >
-                        <a :href="cancelUrl" class="text-primary-900 hover:underline">{{
-                            sellerName
-                                ? $t(
-                                      {
-                                          defaultMessage: 'Cancel and return to {name}',
-                                          id: 'checkout.cancel_link_to',
-                                          description:
-                                              'The link under the pay button that leaves the checkout without paying and goes back to the shop named by the seller',
-                                      },
-                                      { name: sellerName },
-                                  )
-                                : $t({
-                                      defaultMessage: 'Cancel and return',
-                                      id: 'checkout.cancel_link',
-                                      description:
-                                          'The link under the pay button that leaves the checkout without paying and goes back to the shop',
-                                  })
-                        }}</a>
-                    </Typography>
+                        <!-- kpis-->
+                        <SecurePaymentsKPI :payment-method-options="paymentMethodOptions" />
 
-                    <!-- kpis-->
-                    <SecurePaymentsKPI :payment-method-options="paymentMethodOptions" />
-
-                    <Typography
-                        v-if="termsAndConditions"
-                        tag="div"
-                        variant="body-xs"
-                        color="subtle"
-                        class="sv-checkout__terms px-4 text-center"
-                        data-testid="checkout-terms"
-                    >
-                        <MarkdownText :source="termsAndConditions" />
-                    </Typography>
+                        <Typography
+                            v-if="termsAndConditions"
+                            tag="div"
+                            variant="body-xs"
+                            color="subtle"
+                            class="sv-checkout__terms px-4 text-center"
+                            data-testid="checkout-terms"
+                        >
+                            <MarkdownText :source="termsAndConditions" />
+                        </Typography>
+                    </div>
                 </div>
             </template>
         </template>

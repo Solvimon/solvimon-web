@@ -8,6 +8,7 @@ import {
 } from './PaymentIntegrationFormStripe.lib';
 
 const EUR_10: Amount = { quantity: '10', currency: 'EUR' };
+const EUR_0: Amount = { quantity: '0.00', currency: 'EUR' };
 
 describe('getFrameOptions', () => {
     describe('TOKENIZE variant', () => {
@@ -45,6 +46,13 @@ describe('getFrameOptions', () => {
             expect(
                 getFrameOptions({ amount: EUR_10, variant: 'AUTHORIZE', storePaymentMethod: true }),
             ).toHaveProperty('setup_future_usage', 'off_session');
+        });
+
+        it('returns setup mode at a zero amount, which is authorized through a SetupIntent', () => {
+            const result = getFrameOptions({ amount: EUR_0, variant: 'AUTHORIZE' });
+            expect(result.mode).toBe('setup');
+            expect(result).not.toHaveProperty('amount');
+            expect(result).toHaveProperty('setup_future_usage', 'off_session');
         });
 
         it('does not ask to keep the method by default', () => {

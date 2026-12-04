@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A report that the Adyen drop-in has no methods to show now says what they were asked for: the country, the currency and whether the amount was zero. An acceptor that offers nothing anywhere read the same as one that offers nothing in that country.
 
+### Fixed
+
+- A Stripe checkout with nothing to pay now opens the payment form: at a zero amount the Payment Element is mounted to set the method up rather than to charge it, which is how such an authorization is carried out. Stripe refuses a payment of zero, so a free trial or a checkout session with a total of zero showed no form at all.
+
 ## [0.1.0-alpha.35] - 2026-12-03
 
 ### Added

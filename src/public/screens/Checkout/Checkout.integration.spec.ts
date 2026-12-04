@@ -27,6 +27,7 @@ const {
     loadInvoicePreview,
     settleInvoicePreview,
     settleTaxIDCheck,
+    taxIdCheckStatus,
     checkoutFormValue,
     amountValue,
     SEATS_VALUES,
@@ -43,6 +44,8 @@ const {
     loadInvoicePreview: vi.fn(() => Promise.resolve()),
     settleInvoicePreview: vi.fn(() => Promise.resolve('SETTLED')),
     settleTaxIDCheck: vi.fn(() => Promise.resolve(undefined as string | undefined)),
+    /** What the VAT check of every form says, to set from a spec. */
+    taxIdCheckStatus: { value: undefined as string | undefined },
     /** The form the screen was last handed, to change it from a spec. */
     checkoutFormValue: { current: undefined as { value: Record<string, unknown> } | undefined },
     hasPaymentMethodOptionsError: { value: false },
@@ -95,7 +98,10 @@ vi.mock('./useCheckout.view', async () => {
                     seatsValues: SEATS_VALUES,
                 })),
                 validation: r({ $validate: vi.fn(), $invalid: false }),
-                taxIdCheck: { settleTaxIDCheck },
+                taxIdCheck: {
+                    settleTaxIDCheck,
+                    taxIdCheckStatus: c(() => taxIdCheckStatus.value),
+                },
                 getIsFieldRequired: () => false,
                 shippingAddressFormat: r(undefined),
                 updateInitialState,
@@ -261,6 +267,7 @@ describe('Checkout', () => {
         settleInvoicePreview.mockResolvedValue('SETTLED');
         settleTaxIDCheck.mockReset();
         settleTaxIDCheck.mockResolvedValue(undefined);
+        taxIdCheckStatus.value = undefined;
         hasPaymentMethodOptionsError.value = false;
         paymentMethodOptions.value = [];
         portalNote.note = undefined;
@@ -499,6 +506,12 @@ describe('Checkout', () => {
     // Enter in a card field and an express sheet pay without the button, so the check that holds
     // a payment for the price sits where every one of them asks first.
     describe('before any payment is sent', () => {
+        /** The VAT outcomes shown by the pay button, in the order the forms come. */
+        const taxIdNotices = (wrapper: ReturnType<typeof mount>) =>
+            wrapper
+                .findAllComponents({ name: 'TaxIDCheckNotice' })
+                .map((notice) => notice.props('status'));
+
         const validateOnSubmit = async () => {
             paymentMethodOptions.value = [
                 { integration: { payment_gateway: { variant: 'ADYEN' } } },
@@ -509,12 +522,30 @@ describe('Checkout', () => {
             return { wrapper, validate };
         };
 
-        it('holds the payment back on a VAT number the check rejects', async () => {
+        it('holds the payment back on a VAT number the check rejects, and says so by the button', async () => {
             settleTaxIDCheck.mockResolvedValue('NOT_VALID');
-            const { validate } = await validateOnSubmit();
+            taxIdCheckStatus.value = 'NOT_VALID';
+            const { wrapper, validate } = await validateOnSubmit();
 
             await expect(validate()).resolves.toBe(false);
             expect(settleInvoicePreview).not.toHaveBeenCalled();
+
+            await wrapper.vm.$nextTick();
+            expect(taxIdNotices(wrapper)).toEqual(['NOT_VALID']);
+        });
+
+        it('tells by the button that the VAT number could not be checked', async () => {
+            taxIdCheckStatus.value = 'UNKNOWN';
+            const { wrapper } = await validateOnSubmit();
+
+            await wrapper.vm.$nextTick();
+            expect(taxIdNotices(wrapper)).toEqual(['UNKNOWN']);
+        });
+
+        it('says nothing by the button while no VAT number is held back', async () => {
+            const { wrapper } = await validateOnSubmit();
+
+            expect(taxIdNotices(wrapper)).toEqual([]);
         });
 
         it('holds the payment back when the VAT number could not be checked', async () => {

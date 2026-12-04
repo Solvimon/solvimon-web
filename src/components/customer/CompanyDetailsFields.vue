@@ -10,7 +10,8 @@ import type { TaxIDValidationCheck } from '@/composables/useTaxIDValidationCheck
 import { asOptionalText, formControlModel } from '@/utils/formControl';
 
 const props = defineProps<{
-    taxIdCheck: TaxIDValidationCheck;
+    /** Left out, the field offers no check of its own: the screen runs it where it blocks. */
+    taxIdCheck?: TaxIDValidationCheck;
     errors: {
         companyLegalName?: ErrorObject[] | string;
         companyVatNumber?: ErrorObject[] | string;
@@ -33,11 +34,11 @@ const fields = reactive({
 
 const showVatIdInput = computed(() => isVatNumberShown(model.value));
 
-const { isTaxIDCheckEnabled, isTaxIDCheckPending, taxIdCheckStatus, runTaxIDCheck } =
-    props.taxIdCheck;
-
 const isCheckDisabled = computed(
-    () => !isTaxIDCheckEnabled.value || isTaxIDCheckPending.value || !!props.isVatNumberInvalid,
+    () =>
+        !props.taxIdCheck?.isTaxIDCheckEnabled.value ||
+        props.taxIdCheck.isTaxIDCheckPending.value ||
+        !!props.isVatNumberInvalid,
 );
 </script>
 
@@ -65,13 +66,13 @@ const isCheckDisabled = computed(
             :error="errors.companyVatNumber"
             suffix-class="px-2 border-l-0"
         >
-            <template v-if="isEUCountry(model.country ?? '')" #suffix>
+            <template v-if="taxIdCheck && isEUCountry(model.country ?? '')" #suffix>
                 <Button
                     type="button"
                     size="xs"
                     intent="secondary"
                     :disabled="isCheckDisabled"
-                    @click="runTaxIDCheck"
+                    @click="taxIdCheck?.runTaxIDCheck()"
                 >
                     {{
                         $t({
@@ -84,8 +85,11 @@ const isCheckDisabled = computed(
             </template>
         </Input>
 
-        <div v-if="taxIdCheckStatus" :class="{ 'opacity-75': isTaxIDCheckPending }">
-            <TaxIDCheckNotice :status="taxIdCheckStatus" />
+        <div
+            v-if="taxIdCheck?.taxIdCheckStatus.value"
+            :class="{ 'opacity-75': taxIdCheck.isTaxIDCheckPending.value }"
+        >
+            <TaxIDCheckNotice :status="taxIdCheck.taxIdCheckStatus.value" />
         </div>
     </div>
 </template>

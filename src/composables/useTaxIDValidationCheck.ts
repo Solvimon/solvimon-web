@@ -84,11 +84,16 @@ export function useTaxIDValidationCheck(
     }
 
     /**
-     * The outcome for the details now in the form, asked for if it is not held already. Blocking:
-     * a submit waits for it.
+     * The outcome for the details now in the form, asked for unless an answer about them is held
+     * already. Blocking: a submit waits for it.
+     *
+     * UNKNOWN is not an answer but a check that did not happen, so it is asked again: VIES fails
+     * for a moment at a time, and holding on to its failure would leave a customer who changes
+     * nothing pressing Pay against a dead button for good.
      */
     async function settleTaxIDCheck(): Promise<TaxIdValidationStatus | undefined> {
-        if (!taxIdCheckStatus.value) await runTaxIDCheck();
+        const held = taxIdCheckStatus.value;
+        if (held !== 'VALID' && held !== 'NOT_VALID') await runTaxIDCheck();
         return taxIdCheckStatus.value;
     }
 

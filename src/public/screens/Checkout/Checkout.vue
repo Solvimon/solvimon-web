@@ -16,6 +16,7 @@ import type { ExpressBillingInformation } from '@/components/payments/ExpressPay
 import type { PaymentAuthorizationContext } from '@/components/payments/PaymentIntegrationForm/PaymentIntegrationForm.types';
 import CheckoutForm from '@/components/customer/CheckoutForm/CheckoutForm.vue';
 import CheckoutTitle from '@/components/checkout/CheckoutTitle.vue';
+import TaxIDCheckNotice from '@/components/customer/CheckoutForm/TaxIDCheckNotice.vue';
 import { isInvoiceUsageBased, splitInvoiceByRecurrence } from '@/utils/invoice';
 import SubscriptionPaymentCompletedCard from '@/components/payments/SubscriptionPaymentCompletedCard/SubscriptionPaymentCompletedCard.vue';
 import OrderSummary from '@/components/subscriptions/OrderSummary.vue';
@@ -153,9 +154,16 @@ const validatedForms = computed(
     () => customerForms?.value.map(({ form }) => form) ?? [checkoutForm],
 );
 
+/** What a VAT number check says, for every form it holds the payment back for. */
+const blockingTaxIdStatuses = computed(() =>
+    validatedForms.value
+        .map((form) => form.taxIdCheck.taxIdCheckStatus.value)
+        .filter((status) => status === 'NOT_VALID' || status === 'UNKNOWN'),
+);
+
 /**
  * The VAT numbers in the forms, checked before anything else: a number the check rejects, or one
- * it could not answer for, holds the payment back. Each form shows the outcome by its own field.
+ * it could not answer for, holds the payment back, and is said by the pay button.
  */
 const validateTaxIds = async (): Promise<boolean> => {
     const outcomes = await Promise.all(
@@ -921,7 +929,6 @@ const retryInvoicePreview = () => loadInvoicePreview().catch(() => {});
                         v-model="customerForm.form.form.value"
                         class="sv-checkout__customer-form"
                         :validation="customerForm.form.validation"
-                        :tax-id-check="customerForm.form.taxIdCheck"
                         :display="customerForm.display"
                         :is-type-locked="customerForm.isTypeLocked"
                         :title="customerForm.title"
@@ -940,7 +947,6 @@ const retryInvoicePreview = () => loadInvoicePreview().catch(() => {});
                     v-model="checkoutForm.form.value"
                     class="sv-checkout__customer-form"
                     :validation="checkoutForm.validation"
-                    :tax-id-check="checkoutForm.taxIdCheck"
                     :read-only-email="validatedEmail"
                     :show-customer-info-on-top="showCustomerInfoOnTop || isPaid"
                     :is-billing-information-mandatory="isBillingInformationMandatory"
@@ -1194,6 +1200,13 @@ const retryInvoicePreview = () => loadInvoicePreview().catch(() => {});
                     v-if="paymentErrorMessage"
                     class="sv-checkout__payment-error mt-2"
                     :title="paymentErrorMessage"
+                />
+
+                <TaxIDCheckNotice
+                    v-for="(status, index) in blockingTaxIdStatuses"
+                    :key="index"
+                    :status="status"
+                    class="sv-checkout__tax-id-error mt-2"
                 />
 
                 <!-- pay button-->

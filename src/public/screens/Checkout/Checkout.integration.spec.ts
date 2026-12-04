@@ -29,6 +29,7 @@ const {
     settleTaxIDCheck,
     taxIdCheckStatus,
     isTaxIDCheckPending,
+    isVatNumberInvalid,
     checkoutFormValue,
     amountValue,
     SEATS_VALUES,
@@ -48,6 +49,8 @@ const {
     /** What the VAT check of every form says, to set from a spec. */
     taxIdCheckStatus: { value: undefined as string | undefined },
     isTaxIDCheckPending: { value: false },
+    /** Whether the form's own rule rejects the VAT number, to set from a spec. */
+    isVatNumberInvalid: { value: false },
     /** The form the screen was last handed, to change it from a spec. */
     checkoutFormValue: { current: undefined as { value: Record<string, unknown> } | undefined },
     hasPaymentMethodOptionsError: { value: false },
@@ -99,7 +102,11 @@ vi.mock('./useCheckout.view', async () => {
                     enabledPricingIds: [],
                     seatsValues: SEATS_VALUES,
                 })),
-                validation: r({ $validate: vi.fn(), $invalid: false }),
+                validation: c(() => ({
+                    $validate: vi.fn(),
+                    $invalid: false,
+                    companyVatNumber: { $invalid: isVatNumberInvalid.value },
+                })),
                 taxIdCheck: {
                     settleTaxIDCheck,
                     taxIdCheckStatus: c(() => taxIdCheckStatus.value),
@@ -272,6 +279,7 @@ describe('Checkout', () => {
         settleTaxIDCheck.mockResolvedValue(undefined);
         taxIdCheckStatus.value = undefined;
         isTaxIDCheckPending.value = false;
+        isVatNumberInvalid.value = false;
         hasPaymentMethodOptionsError.value = false;
         paymentMethodOptions.value = [];
         portalNote.note = undefined;
@@ -567,6 +575,17 @@ describe('Checkout', () => {
 
             expect(submit.attributes('loading')).toBe('false');
             expect(submit.attributes('disabled')).toBe('false');
+        });
+
+        // The field says what is wrong with it; the check has nothing to add about a number that
+        // is not one, and VIES answers such a number with no answer at all.
+        it('sends no check for a VAT number the form itself rejects', async () => {
+            isVatNumberInvalid.value = true;
+            const { validate } = await validateOnSubmit();
+
+            await validate();
+
+            expect(settleTaxIDCheck).not.toHaveBeenCalled();
         });
 
         it('says nothing by the button while no VAT number is held back', async () => {

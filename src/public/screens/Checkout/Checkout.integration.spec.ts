@@ -28,6 +28,7 @@ const {
     settleInvoicePreview,
     settleTaxIDCheck,
     taxIdCheckStatus,
+    isTaxIDCheckPending,
     checkoutFormValue,
     amountValue,
     SEATS_VALUES,
@@ -46,6 +47,7 @@ const {
     settleTaxIDCheck: vi.fn(() => Promise.resolve(undefined as string | undefined)),
     /** What the VAT check of every form says, to set from a spec. */
     taxIdCheckStatus: { value: undefined as string | undefined },
+    isTaxIDCheckPending: { value: false },
     /** The form the screen was last handed, to change it from a spec. */
     checkoutFormValue: { current: undefined as { value: Record<string, unknown> } | undefined },
     hasPaymentMethodOptionsError: { value: false },
@@ -101,6 +103,7 @@ vi.mock('./useCheckout.view', async () => {
                 taxIdCheck: {
                     settleTaxIDCheck,
                     taxIdCheckStatus: c(() => taxIdCheckStatus.value),
+                    isTaxIDCheckPending: c(() => isTaxIDCheckPending.value),
                 },
                 getIsFieldRequired: () => false,
                 shippingAddressFormat: r(undefined),
@@ -268,6 +271,7 @@ describe('Checkout', () => {
         settleTaxIDCheck.mockReset();
         settleTaxIDCheck.mockResolvedValue(undefined);
         taxIdCheckStatus.value = undefined;
+        isTaxIDCheckPending.value = false;
         hasPaymentMethodOptionsError.value = false;
         paymentMethodOptions.value = [];
         portalNote.note = undefined;
@@ -540,6 +544,29 @@ describe('Checkout', () => {
 
             await wrapper.vm.$nextTick();
             expect(taxIdNotices(wrapper)).toEqual(['UNKNOWN']);
+        });
+
+        it('works the pay button while the VAT number is with the check', async () => {
+            paymentMethodOptions.value = [
+                { integration: { payment_gateway: { variant: 'ADYEN' } } },
+            ];
+            isTaxIDCheckPending.value = true;
+            const wrapper = await mountCheckout({ Skeleton: false });
+            const submit = wrapper.find('.sv-checkout__submit');
+
+            expect(submit.attributes('loading')).toBe('true');
+            expect(submit.attributes('disabled')).toBe('true');
+        });
+
+        it('leaves the pay button alone while no VAT number is with the check', async () => {
+            paymentMethodOptions.value = [
+                { integration: { payment_gateway: { variant: 'ADYEN' } } },
+            ];
+            const wrapper = await mountCheckout({ Skeleton: false });
+            const submit = wrapper.find('.sv-checkout__submit');
+
+            expect(submit.attributes('loading')).toBe('false');
+            expect(submit.attributes('disabled')).toBe('false');
         });
 
         it('says nothing by the button while no VAT number is held back', async () => {

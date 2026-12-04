@@ -137,6 +137,8 @@ export function checkout(page: Page) {
         paymentMethodsRetry: page.locator('.sv-checkout__payment-methods-retry'),
         promotionCode: page.locator('.sv-checkout__promotion-code'),
         promotionError: page.locator('.sv-checkout__promotion-error'),
+        /** What the VAT number check says, above the pay button it holds up. */
+        taxIdError: page.locator('.sv-checkout__tax-id-error'),
         submit: page.locator('.sv-checkout__submit'),
         /** The stubbed Stripe payment element, which lives in the SDK's own iframe. */
         stripeElement: page

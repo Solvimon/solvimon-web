@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A VAT number check that could not be answered no longer holds a payment back in the checkout or in a checkout session. The field still says the number could not be checked, and a number that comes back invalid is still held back. This matches the platform, which refuses a customer on an invalid tax id but never on an unanswered check, so a tax id provider that is down no longer costs a sale.
+
 ### Security
 
 - Fixed the reported `minimatch` cache-key advisory (GHSA-3924-r96c-gp9w) in development dependencies.

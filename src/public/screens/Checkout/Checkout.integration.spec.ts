@@ -546,12 +546,14 @@ describe('Checkout', () => {
             expect(taxIdNotices(wrapper)).toEqual(['NOT_VALID']);
         });
 
-        it('tells by the button that the VAT number could not be checked', async () => {
+        // The field under the VAT number says it could not be checked; the button does not, and
+        // the payment goes out, as it does on the customer write.
+        it('says nothing by the button when the VAT number could not be checked', async () => {
             taxIdCheckStatus.value = 'UNKNOWN';
             const { wrapper } = await validateOnSubmit();
 
             await wrapper.vm.$nextTick();
-            expect(taxIdNotices(wrapper)).toEqual(['UNKNOWN']);
+            expect(taxIdNotices(wrapper)).toEqual([]);
         });
 
         it('works the pay button while the VAT number is with the check', async () => {
@@ -594,11 +596,11 @@ describe('Checkout', () => {
             expect(taxIdNotices(wrapper)).toEqual([]);
         });
 
-        it('holds the payment back when the VAT number could not be checked', async () => {
+        it('pays on when the VAT number could not be checked', async () => {
             settleTaxIDCheck.mockResolvedValue('UNKNOWN');
             const { validate } = await validateOnSubmit();
 
-            await expect(validate()).resolves.toBe(false);
+            await expect(validate()).resolves.toBe(true);
         });
 
         // The platforms that do not check tax ids answer with no outcome at all.

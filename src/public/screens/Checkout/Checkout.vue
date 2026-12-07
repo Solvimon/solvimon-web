@@ -163,12 +163,14 @@ const isTaxIdCheckPending = computed(() =>
 const blockingTaxIdStatuses = computed(() =>
     validatedForms.value
         .map((form) => form.taxIdCheck.taxIdCheckStatus.value)
-        .filter((status) => status === 'NOT_VALID' || status === 'UNKNOWN'),
+        .filter((status) => status === 'NOT_VALID'),
 );
 
 /**
- * The VAT numbers in the forms, checked before anything else: a number the check rejects, or one
- * it could not answer for, holds the payment back, and is said by the pay button.
+ * The VAT numbers in the forms, checked before anything else: a number the check rejects holds
+ * the payment back, and is said by the pay button. A check that could not be answered does not:
+ * the backend lets an UNKNOWN through on the customer write too, so a provider that is down never
+ * costs a sale. The field still says the number could not be checked.
  *
  * A number the form's own rule already rejects is not sent. The check has nothing to say about a
  * number that is not one, and its answer — no answer, in VIES's terms — would stand in front of
@@ -182,7 +184,7 @@ const validateTaxIds = async (): Promise<boolean> => {
                 : form.taxIdCheck.settleTaxIDCheck(),
         ),
     );
-    return outcomes.every((status) => status !== 'NOT_VALID' && status !== 'UNKNOWN');
+    return outcomes.every((status) => status !== 'NOT_VALID');
 };
 
 /** Validates every form, so each one shows what it misses. */

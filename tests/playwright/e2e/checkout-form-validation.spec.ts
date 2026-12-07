@@ -221,7 +221,7 @@ test.describe('Checkout form validation', () => {
             expect(api.calls('authorizePayment')).toHaveLength(0);
         });
 
-        test('holds the payment back when VIES cannot answer', async ({ page }) => {
+        test('pays on when VIES cannot answer', async ({ page }) => {
             api = await mountLoaded(page, {
                 mocks: {
                     validateTaxId: aTaxCheck('UNKNOWN'),
@@ -232,16 +232,13 @@ test.describe('Checkout form validation', () => {
             await companyWithVat(page);
             await checkout(page).submit.click();
 
-            await expect(checkout(page).taxIdError).toContainText(
-                'The VAT number could not be checked right now.',
-            );
-            await expect(checkout(page).taxIdError).not.toContainText('VAT number is invalid.');
-            expect(api.calls('authorizePayment')).toHaveLength(0);
+            await api.waitForCall('authorizePayment');
+            await expect(checkout(page).taxIdError).toHaveCount(0);
             expect(pageErrors).toEqual([]);
             expect(consoleErrors.filter((text) => /unhandled|uncaught/i.test(text))).toEqual([]);
         });
 
-        test('holds the payment back when the check fails outright', async ({ page }) => {
+        test('pays on when the check fails outright', async ({ page }) => {
             api = await mountLoaded(page, {
                 mocks: {
                     validateTaxId: { status: 500, body: { message: 'boom' } },
@@ -252,10 +249,8 @@ test.describe('Checkout form validation', () => {
             await companyWithVat(page);
             await checkout(page).submit.click();
 
-            await expect(checkout(page).taxIdError).toContainText(
-                'The VAT number could not be checked right now.',
-            );
-            expect(api.calls('authorizePayment')).toHaveLength(0);
+            await api.waitForCall('authorizePayment');
+            await expect(checkout(page).taxIdError).toHaveCount(0);
             expect(pageErrors).toEqual([]);
         });
 
@@ -272,22 +267,6 @@ test.describe('Checkout form validation', () => {
 
             await api.waitForCall('authorizePayment');
             await expect(checkout(page).taxIdError).toHaveCount(0);
-        });
-
-        test('asks again on the next press after a check that could not answer', async ({
-            page,
-        }) => {
-            api = await mountLoaded(page, { mocks: { validateTaxId: aTaxCheck('UNKNOWN') } });
-
-            await companyWithVat(page);
-            await checkout(page).submit.click();
-            await expect(checkout(page).taxIdError).toBeVisible();
-
-            // The button swallows a second click within 500ms (solvimon-ui usePreventDoubleClick).
-            await page.waitForTimeout(600);
-            await checkout(page).submit.click();
-
-            await api.waitForCall('validateTaxId', 2);
         });
 
         test('sends no check for a number the form itself rejects', async ({ page }) => {

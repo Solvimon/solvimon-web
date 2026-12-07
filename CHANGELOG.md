@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A VAT number check that could not be answered no longer holds a payment back in the checkout or in a checkout session. The field still says the number could not be checked, and a number that comes back invalid is still held back. This matches the platform, which refuses a customer on an invalid tax id but never on an unanswered check, so a tax id provider that is down no longer costs a sale.
+
 ### Fixed
 
 - A Stripe checkout with nothing to pay now opens the payment form: at a zero amount the Payment Element is mounted to set the method up rather than to charge it, which is how such an authorization is carried out. Stripe refuses a payment of zero, so a free trial or a checkout session with a total of zero had no form to fill in. Paying one needs the API to authorize a zero amount through a SetupIntent, which is not released yet.

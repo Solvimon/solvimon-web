@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Fixed the reported `minimatch` cache-key advisory (GHSA-3924-r96c-gp9w) in development dependencies.
+
 ## [0.1.0-alpha.36] - 2026-12-04
 
 ### Changed

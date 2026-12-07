@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The README now says which origins each payment provider has to be told about, and what a host page's Content Security Policy needs — for an embed on a merchant's own site and for a portal served from a domain of your own alike. The SDK resolves Solvimon's hosts from `environment` and everything else from `window.location`, so the domain a page is served from is only ever the payment providers' business: Adyen's client key allowed origins, Apple Pay's domain registration and its `/.well-known/apple-developer-merchantid-domain-association` file, and Stripe's `payment_method_domains`.
 
+### Changed
+
+- A VAT number check that could not be answered no longer holds a payment back in the checkout or in a checkout session. The field still says the number could not be checked, and a number that comes back invalid is still held back. This matches the platform, which refuses a customer on an invalid tax id but never on an unanswered check, so a tax id provider that is down no longer costs a sale.
+
 ### Fixed
 
 - A wallet balance the SDK reloads by itself no longer leaves a rejected promise on the host's page when that reload fails. The customer overview and the subscription details screen both reload the balances after a top-up, an automatic top-up rule saved, or one cancelled, without waiting for the answer — so a reload that failed, on a 500 or on a token that expired while the top-up was out, surfaced in the host's page as an `unhandledrejection` with nothing of the SDK behind it to explain it. A host whose monitoring listens for those saw an unexplained failure of its own page. Both screens now keep the failure where they already showed it, under **Could not load wallet balances**, and the request service reports the failed call once as before. Nothing changed about what `onLog` is told, and no log code was added.

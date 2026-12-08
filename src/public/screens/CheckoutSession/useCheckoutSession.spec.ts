@@ -207,6 +207,8 @@ describe('useCheckoutSession', () => {
 
     afterEach(() => {
         vi.useRealTimers();
+        // A test that arrives from a gateway leaves its query string behind otherwise.
+        window.history.replaceState(null, '', '/');
     });
 
     describe('on load', () => {
@@ -1824,6 +1826,26 @@ describe('useCheckoutSession', () => {
             expect(mockDispatch).toHaveBeenCalledWith('solvimon-checkout-session-completed', {
                 componentName: 'solvimon-checkout-session',
             });
+        });
+
+        it('tells the host of the payment when a gateway return reads as completed already', async () => {
+            // Back from the gateway, and the PSP settled the session before this read. The payment
+            // was still made here, so the host hears that rather than an already-complete session.
+            window.history.replaceState(
+                null,
+                '',
+                '/?payment_acceptor_id=paya_1&redirect_status=succeeded',
+            );
+            mockGet.mockResolvedValue(portalUrl({ status: 'COMPLETED' }, 'CLOSED'));
+            await loaded();
+
+            expect(mockDispatch).toHaveBeenCalledWith('solvimon-payment-succeeded', {
+                componentName: 'solvimon-checkout-session',
+            });
+            expect(mockDispatch).not.toHaveBeenCalledWith(
+                'solvimon-checkout-session-completed',
+                expect.anything(),
+            );
         });
 
         it('tells the host before redirecting a session that was already complete when read', async () => {

@@ -1,12 +1,15 @@
 import type { Environment } from '@solvimon/solvimon-types';
 
+/** The base URL of each Solvimon service the SDK calls, including the `/v1` the paths hang off. */
+export interface ServiceApiUrls {
+    identity: string;
+    config: string;
+    transaction: string;
+    event: string;
+}
+
 export interface Config {
-    apiUrls: {
-        identity: string;
-        config: string;
-        transaction: string;
-        event: string;
-    };
+    apiUrls: ServiceApiUrls;
 }
 
 /** The environments the published package supports, and the only ones a host may name. */

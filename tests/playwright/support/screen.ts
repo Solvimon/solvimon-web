@@ -28,6 +28,8 @@ export interface ScreenOptions {
     sessionStorage?: Record<string, string>;
     /** Events the host cancels, for the flows where that hands the screen back to it. */
     cancelEvents?: string[];
+    /** Service base URLs for this instance, in place of the ones its environment names. */
+    apiUrls?: Record<string, string>;
 }
 
 /** Answered for every screen: each one exchanges the portal token before it does anything else. */
@@ -65,6 +67,7 @@ export async function mountScreen(
             portalObject: options.portalObject,
             configuration: options.configuration ?? {},
             ...(options.cancelEvents ? { cancelEvents: options.cancelEvents } : {}),
+            ...(options.apiUrls ? { apiUrls: options.apiUrls } : {}),
         },
     );
 

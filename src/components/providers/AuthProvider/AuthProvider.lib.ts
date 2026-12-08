@@ -6,6 +6,8 @@ import { createTokensService } from '@/services/tokens';
 import type { PortalAuthentication } from '@/types/portalAuthentication';
 import type { PortalToken } from '@/types/portalToken';
 import { parsePortalCredential, type PortalCredential } from '@/utils/token';
+import { useConfig } from '@/components/providers/ConfigProvider/composables/useConfig';
+import type { Config } from '@/components/providers/ConfigProvider/ConfigProvider.types';
 
 export const AUTH_INJECTION_KEY: InjectionKey<Auth> = Symbol('auth');
 
@@ -72,9 +74,21 @@ function isTransientError(err: unknown): boolean {
     return typeof statusCode !== 'number' || statusCode >= 500 || statusCode === 408;
 }
 
-// One shared state per unique token value so N components on the same page
-// share a single fetch + refresh cycle instead of each running their own.
+// One shared state per unique session so N components on the same page share a single fetch +
+// refresh cycle instead of each running their own.
 const sharedTokenStates = new Map<string, SharedTokenState>();
+
+/**
+ * What makes two elements the same session, and so safe to share one access token between.
+ *
+ * The token alone is not enough. The same token against different service URLs is a different
+ * session — the access token one service issued is not the other's to accept — and the same string
+ * read as an identity token or as a portal handle is exchanged in different ways. Sharing across
+ * either would hand one API's credential to another, so all three are in the key.
+ */
+const getSessionKey = (token: string, kind: PortalCredential['kind'], config: Config): string =>
+    // A separator no URL or token contains, so no two different keys can read as one.
+    [kind, config.apiUrls.identity, config.apiUrls.transaction, token].join('\u0000');
 
 const forEachLogger = (state: SharedTokenState, log: (logger: Logger) => void) =>
     state.subscribers.forEach(({ logger }) => log(logger));
@@ -288,11 +302,11 @@ function startSession(
     document.addEventListener('visibilitychange', state.onVisibilityChange);
 }
 
-function endSession(token: string, state: SharedTokenState) {
+function endSession(sessionKey: string, state: SharedTokenState) {
     clearInterval(state.refreshInterval);
     state.refreshInterval = undefined;
     document.removeEventListener('visibilitychange', state.onVisibilityChange);
-    sharedTokenStates.delete(token);
+    sharedTokenStates.delete(sessionKey);
 }
 
 const inertAuth = (): Auth => ({
@@ -319,11 +333,12 @@ export const getAuth = (
         return inertAuth();
     }
 
-    let state = sharedTokenStates.get(token);
+    const sessionKey = getSessionKey(token, credential.kind, useConfig());
+    let state = sharedTokenStates.get(sessionKey);
 
     if (!state) {
         const created = createSharedState();
-        sharedTokenStates.set(token, created);
+        sharedTokenStates.set(sessionKey, created);
         onMounted(() => startSession(created, credential, portalToken));
         state = created;
     }
@@ -335,7 +350,7 @@ export const getAuth = (
         shared.subscribers.delete(subscriber);
 
         if (shared.subscribers.size === 0) {
-            endSession(token, shared);
+            endSession(sessionKey, shared);
         }
     });
 

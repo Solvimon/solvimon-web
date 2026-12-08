@@ -1,11 +1,19 @@
 import type { Environment } from '@solvimon/solvimon-types';
 import type { getConfig } from '@/config/lib';
+import type { ServiceApiUrls } from '@/config/types';
 
 export interface ConfigProviderProps {
     /**
      * The solvimon environment to be used
      */
     environment: Environment;
+    /**
+     * Base URLs for the Solvimon services this element calls, each replacing the one its
+     * `environment` would use. For hosts that route SDK traffic themselves — a proxy, or an
+     * environment of their own — so they need not replace `window.fetch` for the whole page. It
+     * applies to this element alone, and a service left out keeps the environment's own URL.
+     */
+    apiUrls?: Partial<ServiceApiUrls>;
 }
 
 export type Config = ReturnType<typeof getConfig>;

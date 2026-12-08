@@ -23,6 +23,8 @@ interface TestConfig {
     configuration?: Record<string, unknown>;
     /** Events the host cancels, to drive the flows a host takes over from the SDK. */
     cancelEvents?: string[];
+    /** Service base URLs for this instance, as a host that routes SDK traffic itself passes them. */
+    apiUrls?: Record<string, string>;
 }
 
 /** What the tests read back, so the host side of the contract can be asserted on too. */
@@ -83,6 +85,7 @@ const solvimon = createSolvimonCore({
     // The published `Environment` is `TEST | LIVE`, so naming an internal one needs a cast.
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
     environment: (testConfig?.environment ?? 'DEV') as unknown as Environment,
+    ...(testConfig?.apiUrls ? { apiUrls: testConfig.apiUrls } : {}),
     locale: testConfig?.locale ?? 'en-US',
     logLevel: 'info',
     onLog: handleLog,

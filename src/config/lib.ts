@@ -1,8 +1,16 @@
 import type { Environment } from '@solvimon/solvimon-types';
 import { liveConfig } from './config.live';
 import { testConfig } from './config.test';
-import type { Config, PublicEnvironment } from './types';
+import type { Config, PublicEnvironment, ServiceApiUrls } from './types';
 import { internalEnvironments } from '@/config/internalEnvironments';
+
+/** The service names, so a loop over an override set never drifts from the type. */
+const SERVICE_NAMES = [
+    'identity',
+    'config',
+    'transaction',
+    'event',
+] as const satisfies readonly (keyof ServiceApiUrls)[];
 
 const publicEnvironments: Record<PublicEnvironment, Config> = {
     LIVE: liveConfig,
@@ -21,7 +29,46 @@ const environmentConfigs: Partial<Record<Environment, Config>> = {
 export const isSupportedEnvironment = (environment: string): environment is Environment =>
     Object.hasOwn(environmentConfigs, environment);
 
-export const getConfig = (environment: Environment): Config & { environment: Environment } => {
+/**
+ * An absolute `http(s)` URL, which is all a service base may be. A relative or malformed one is
+ * refused rather than resolved against the host page: silently calling the host's own origin with a
+ * customer's bearer token is the failure this guards against.
+ */
+const readServiceUrl = (service: string, value: string): string => {
+    let url: URL;
+    try {
+        url = new URL(value);
+    } catch {
+        throw new Error(`The Solvimon ${service} API URL must be an absolute URL, got "${value}".`);
+    }
+
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+        throw new Error(
+            `The Solvimon ${service} API URL must be http or https, got "${url.protocol}".`,
+        );
+    }
+
+    // Trailing slashes would double up against the path segments every caller appends.
+    return value.replace(/\/+$/, '');
+};
+
+/** The overrides that name a service, checked; `undefined` leaves the environment's own URL. */
+const readApiUrls = (overrides: Partial<ServiceApiUrls>): Partial<ServiceApiUrls> =>
+    Object.fromEntries(
+        SERVICE_NAMES.flatMap((service) => {
+            const value = overrides[service];
+            return value === undefined ? [] : [[service, readServiceUrl(service, value)]];
+        }),
+    );
+
+/**
+ * The environment's configuration, with any service base URL the host set for this instance alone.
+ * An override is opt-in and per instance, so two elements on one page may call different services.
+ */
+export const getConfig = (
+    environment: Environment,
+    apiUrls?: Partial<ServiceApiUrls>,
+): Config & { environment: Environment } => {
     const config = environmentConfigs[environment];
 
     // A custom element takes its attributes as strings, so no type stops a host writing
@@ -41,5 +88,6 @@ export const getConfig = (environment: Environment): Config & { environment: Env
     return {
         environment,
         ...config,
+        apiUrls: { ...config.apiUrls, ...(apiUrls ? readApiUrls(apiUrls) : {}) },
     };
 };

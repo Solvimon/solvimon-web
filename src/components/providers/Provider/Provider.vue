@@ -23,6 +23,9 @@ const props = defineProps<
     }
 >();
 const authentication = computed(() => getPortalAuthentication(props.portalObject));
+// The URLs belong in the key as much as the environment: both decide which API the tree below talks
+// to, and a tree left mounted across a change would go on calling the one it started with.
+const configKey = computed(() => `${props.environment}:${JSON.stringify(props.apiUrls ?? {})}`);
 defineSlots<ProviderSlots>();
 </script>
 
@@ -44,10 +47,14 @@ defineSlots<ProviderSlots>();
                     >
                         <ErrorBoundary>
                             <RequiredPropertiesGuard :missing="missingProperties ?? []">
-                                <!-- Keyed, so that a new environment or portal token starts the tree
-                                below over rather than leaving it on the API and session it was
-                                mounted with. -->
-                                <ConfigProvider :key="environment" :environment="environment">
+                                <!-- Keyed, so that a new environment, set of service URLs or portal
+                                token starts the tree below over rather than leaving it on the API
+                                and session it was mounted with. -->
+                                <ConfigProvider
+                                    :key="configKey"
+                                    :environment="environment"
+                                    :api-urls="props.apiUrls"
+                                >
                                     <ExperimentalFeatureProvider
                                         :experimental-features="experimentalFeatures"
                                     >

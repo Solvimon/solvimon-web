@@ -33,6 +33,34 @@ describe('getConfig', () => {
     });
 });
 
+describe('service URL overrides', () => {
+    it('replaces only the services the host named', () => {
+        const { apiUrls } = getConfig('TEST', { transaction: 'https://api.acme.test/v1' });
+
+        expect(apiUrls.transaction).toBe('https://api.acme.test/v1');
+        expect(apiUrls.identity).toBe(getConfig('TEST').apiUrls.identity);
+    });
+
+    it('drops a trailing slash, which would double up against every path', () => {
+        expect(getConfig('TEST', { config: 'https://api.acme.test/v1/' }).apiUrls.config).toBe(
+            'https://api.acme.test/v1',
+        );
+    });
+
+    it.each([['/v1'], ['api.acme.test/v1'], ['javascript:alert(1)'], ['file:///etc/passwd'], ['']])(
+        'refuses "%s", which is no service to call',
+        (value) => {
+            // Resolved against the host page instead, these would send a customer's bearer token
+            // somewhere it was never issued for. Refused where the cause is still visible.
+            expect(() => getConfig('TEST', { identity: value })).toThrow(/identity API URL/);
+        },
+    );
+
+    it('leaves every URL of the environment when nothing is overridden', () => {
+        expect(getConfig('TEST', {}).apiUrls).toStrictEqual(getConfig('TEST').apiUrls);
+    });
+});
+
 describe('isSupportedEnvironment', () => {
     it('accepts the published environments and rejects everything else', () => {
         expect(isSupportedEnvironment('TEST')).toBe(true);

@@ -293,6 +293,7 @@ export function aSubscription({
     cancelled = false,
     planChange = false,
     usagePrices = false,
+    taxIdValidation = 'REQUIRE_VALID',
 }: {
     id?: string;
     name?: string;
@@ -308,6 +309,8 @@ export function aSubscription({
     planChange?: boolean;
     /** Adds a Payments category of usage prices: one per transaction, one tiered. */
     usagePrices?: boolean;
+    /** What the platform asks of the customer's tax id; `null` leaves the setting unset. */
+    taxIdValidation?: 'OFF' | 'VALIDATE' | 'REQUIRE_VALID' | null;
 } = {}): Json {
     const startAt = '2026-01-01T00:00:00Z';
 
@@ -395,6 +398,7 @@ export function aSubscription({
         name,
         status: 'ACTIVE',
         type: 'BILLING',
+        ...(taxIdValidation ? { tax_settings: { tax_id_validation: taxIdValidation } } : {}),
         platform_id: PLATFORM_ID,
         customer_id: CUSTOMER_ID,
         billing_currency: billingCurrency,

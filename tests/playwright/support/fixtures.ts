@@ -846,3 +846,240 @@ export const aWalletBalance = ({
 export const walletBalances = (balances: Json[] = [aWalletBalance()]): Json => ({
     wallet_balances: balances,
 });
+
+// ─── Checkout session ─────────────────────────────────────────────────────────
+
+export const CHECKOUT_SESSION_PORTAL_URL_ID = 'purl_test_session';
+/** Two dot-separated segments, the shape `parsePortalCredential` accepts for a signed link. */
+export const CHECKOUT_SESSION_HANDLE = 'sess_test.handle_test';
+export const CHECKOUT_SESSION_SUCCESS_URL =
+    'https://merchant.example.com/done?session={CHECKOUT_SESSION_ID}';
+
+/** The portal object of a session link: its `token` is the handle the SDK exchanges. */
+export function aCheckoutSessionPortalObject({
+    id = CHECKOUT_SESSION_PORTAL_URL_ID,
+    status = 'PUBLISHED',
+    handle = CHECKOUT_SESSION_HANDLE,
+}: { id?: string; status?: string; handle?: string } = {}): Json {
+    return {
+        object_type: 'PORTAL_URL',
+        id,
+        type: 'CHECKOUT_SESSION',
+        status,
+        authentication: 'SIGNED_TOKEN',
+        token: handle,
+    };
+}
+
+/** `POST /portal/token`: what the handle is exchanged for. */
+export const aPortalTokenResponse = ({ expiresInSeconds = 60 * 60 } = {}): Json => ({
+    issued_at: new Date().toISOString(),
+    access_token: accessToken({ expiresInSeconds }),
+    access_token_expires_in: expiresInSeconds,
+    access_token_expires_at: new Date(Date.now() + expiresInSeconds * 1000).toISOString(),
+    token_type: 'bearer',
+});
+
+const EVERY_FIELD_EDITABLE = {
+    customer_details: 'EDITABLE',
+    address: 'EDITABLE',
+    tax_ids: 'EDITABLE',
+    email: 'EDITABLE',
+    custom_fields: 'HIDDEN',
+} as const;
+
+export interface SessionCustomer {
+    reference: string;
+    /** The session fills these in for the buyer; a test that wants a blank form clears them. */
+    email?: string;
+    legalName?: string;
+    /** The billing country, which the payment form needs before it can offer a method. */
+    country?: string;
+    postalCode?: string;
+    city?: string;
+    addressLine1?: string;
+    /** The customer this one hangs under, by reference. */
+    parentReference?: string;
+    /** `HIDDEN` everywhere, as the API answers for a customer that already exists. */
+    readOnly?: boolean;
+}
+
+export interface SessionSubscription {
+    reference: string;
+    customerReference: string;
+    name?: string;
+    /** The seats the buyer may change, as `edit_seats` bounds. */
+    editSeats?: { configId: string; min: string; max: string; starting: string };
+    allowPromotionCodes?: boolean;
+}
+
+/**
+ * `GET`/`PATCH /portal/portal-urls/{id}` for a `CHECKOUT_SESSION`. The subscriptions carry the
+ * plan of `aSubscription()`, so a session renders the same order summary the checkout does.
+ */
+export function aCheckoutSession({
+    id = CHECKOUT_SESSION_PORTAL_URL_ID,
+    status = 'PUBLISHED',
+    sessionStatus = 'OPEN',
+    paymentStatus = 'UNPAID',
+    version = 1,
+    customers = [{ reference: 'cust-parent' }],
+    subscriptions = [{ reference: 'sub-1', customerReference: 'cust-parent' }],
+    missingFields,
+    successUrl = CHECKOUT_SESSION_SUCCESS_URL,
+    note,
+    storePaymentMethod,
+    usagePrices = false,
+}: {
+    id?: string;
+    status?: string;
+    sessionStatus?: 'OPEN' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'EXPIRED';
+    paymentStatus?: 'UNPAID' | 'PAID';
+    version?: number;
+    customers?: SessionCustomer[];
+    subscriptions?: SessionSubscription[];
+    missingFields?: string[];
+    successUrl?: string;
+    note?: string;
+    storePaymentMethod?: boolean;
+    /** Gives every subscription a plan with usage prices on it. */
+    usagePrices?: boolean;
+} = {}): Json {
+    const { pricing_plan_schedule_infos: scheduleInfos } = aSubscription({
+        usagePrices,
+    });
+
+    return {
+        object_type: 'PORTAL_URL',
+        id,
+        type: 'CHECKOUT_SESSION',
+        status,
+        checkout_session: {
+            status: sessionStatus,
+            payment_status: paymentStatus,
+            version,
+            success_url: successUrl,
+            ...(note ? { note } : {}),
+            ...(missingFields ? { missing_fields: missingFields } : {}),
+            payment: {
+                payment_acceptor_ids: [PAYMENT_ACCEPTOR_ID],
+                ...(storePaymentMethod === undefined
+                    ? {}
+                    : { store_payment_method: storePaymentMethod }),
+            },
+            customers: customers.map((customer) =>
+                customer.readOnly
+                    ? { customer_id: `cus_${customer.reference}` }
+                    : {
+                          customer: {
+                              reference: customer.reference,
+                              type: 'ORGANIZATION',
+                              email: customer.email ?? 'buyer@acme.test',
+                              organization: {
+                                  legal_name: customer.legalName ?? 'Acme B.V.',
+                                  registered_address: {
+                                      country: customer.country ?? 'NL',
+                                      line1: customer.addressLine1 ?? 'Oudegracht 1',
+                                      postal_code: customer.postalCode ?? '3511 AA',
+                                      city: customer.city ?? 'Utrecht',
+                                  },
+                              },
+                          },
+                          ...(customer.parentReference
+                              ? { parent_customer: { reference: customer.parentReference } }
+                              : {}),
+                          effective_display: EVERY_FIELD_EDITABLE,
+                      },
+            ),
+            pricing_plan_subscriptions: subscriptions.map((subscription) => ({
+                template_pricing_plan_subscription_id: SUBSCRIPTION_ID,
+                pricing_plan_subscription: {
+                    reference: subscription.reference,
+                    customer_reference: subscription.customerReference,
+                    ...(subscription.name ? { name: subscription.name } : {}),
+                },
+                name: subscription.name ?? 'Pro plan',
+                billing_currency: 'EUR',
+                billing_period: MONTHLY,
+                pricing_plan_schedule_infos: scheduleInfos,
+                ...(subscription.editSeats || subscription.allowPromotionCodes
+                    ? {
+                          options: {
+                              ...(subscription.editSeats
+                                  ? {
+                                        edit_seats: [
+                                            {
+                                                pricing_item_config_id:
+                                                    subscription.editSeats.configId,
+                                                min: { number: subscription.editSeats.min },
+                                                max: { number: subscription.editSeats.max },
+                                            },
+                                        ],
+                                    }
+                                  : {}),
+                              ...(subscription.allowPromotionCodes
+                                  ? { allow_promotion_codes: 'SINGLE' }
+                                  : {}),
+                          },
+                      }
+                    : {}),
+                ...(subscription.editSeats
+                    ? {
+                          starting_values: [
+                              {
+                                  pricing_plan_schedule_id: DEFAULT_SCHEDULE_ID,
+                                  seats_values: [
+                                      {
+                                          pricing_item_config_id: subscription.editSeats.configId,
+                                          number: subscription.editSeats.starting,
+                                      },
+                                  ],
+                              },
+                          ],
+                      }
+                    : {}),
+            })),
+        },
+    };
+}
+
+/** `POST /portal/portal-urls/{id}/preview`: the combined total the buyer pays. */
+export function aCheckoutSessionPreview({
+    version = 1,
+    total = '121.00',
+    tax = '21.00',
+    currency = 'EUR',
+    missingFields,
+    customerReferences = ['cust-parent'],
+    subscriptionReferences = ['sub-1'],
+}: {
+    version?: number;
+    total?: string;
+    tax?: string;
+    currency?: string;
+    missingFields?: string[];
+    customerReferences?: string[];
+    subscriptionReferences?: string[];
+} = {}): Json {
+    const excludingTax = (Number(total) - Number(tax)).toFixed(2);
+
+    return {
+        invoices: [
+            {
+                customer_reference: customerReferences[0],
+                invoice: anInvoice({ total, tax, currency }),
+                pricing_plan_subscription_references: subscriptionReferences,
+            },
+        ],
+        total: {
+            currency,
+            amount_excl_tax: excludingTax,
+            tax,
+            amount_incl_tax: total,
+        },
+        checkout_session: {
+            version,
+            ...(missingFields ? { missing_fields: missingFields } : {}),
+        },
+    };
+}

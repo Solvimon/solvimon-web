@@ -48,18 +48,44 @@ const readServiceUrl = (service: string, value: string): string => {
         );
     }
 
-    // Trailing slashes would double up against the path segments every caller appends.
-    return value.replace(/\/+$/, '');
+    // Normalised, so that two spellings of one URL are one session rather than two sign-ins, and
+    // without the trailing slash that would double up against the segments every caller appends.
+    return url.toString().replace(/\/+$/, '');
 };
 
-/** The overrides that name a service, checked; `undefined` leaves the environment's own URL. */
-const readApiUrls = (overrides: Partial<ServiceApiUrls>): Partial<ServiceApiUrls> =>
-    Object.fromEntries(
+/**
+ * The overrides that name a service, checked; `undefined` leaves the environment's own URL.
+ *
+ * Anything that is not a set of service names is refused rather than ignored. A host writes these
+ * to send SDK traffic somewhere of its own, so quietly falling back to Solvimon's URLs — which is
+ * what a JSON string from an HTML attribute, or a misspelled service, would otherwise do — would
+ * send a customer's bearer token to an API the host believes it has routed away from.
+ */
+const readApiUrls = (overrides: Partial<ServiceApiUrls>): Partial<ServiceApiUrls> => {
+    if (typeof overrides !== 'object' || overrides === null || Array.isArray(overrides)) {
+        throw new Error(
+            `The Solvimon API URLs must be an object of service names, got ${typeof overrides}.`,
+        );
+    }
+
+    const isService = (key: string): key is keyof ServiceApiUrls =>
+        SERVICE_NAMES.some((service) => service === key);
+    const unknown = Object.keys(overrides).filter((key) => !isService(key));
+    if (unknown.length) {
+        throw new Error(
+            `Unknown Solvimon API URL ${unknown.length > 1 ? 'services' : 'service'} ${unknown
+                .map((key) => `"${key}"`)
+                .join(', ')}. Supported services are ${SERVICE_NAMES.join(', ')}.`,
+        );
+    }
+
+    return Object.fromEntries(
         SERVICE_NAMES.flatMap((service) => {
             const value = overrides[service];
             return value === undefined ? [] : [[service, readServiceUrl(service, value)]];
         }),
     );
+};
 
 /**
  * The environment's configuration, with any service base URL the host set for this instance alone.

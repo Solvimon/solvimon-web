@@ -120,6 +120,22 @@ has loaded. An unknown id or a container that matches nothing throws straight aw
 instance whose `unmount()` removes the element, or cancels the mount if the element has not loaded
 yet; `const { unmount } = solvimon.createScreen(…)` works too.
 
+The instance's `mounted` promise says how the mount ended, so a failed entry does not leave the page
+blank. It never rejects.
+
+```ts
+const result = await checkout.mounted;
+
+if (result.status === 'failed') {
+    // Show your own fallback, and offer the customer another go:
+    retryButton.onclick = () => result.retry();
+}
+```
+
+`status` is `'attached'` once the element is in the container — which is not the same as its data
+being there: for that, listen for `solvimon-ready`. It is `'cancelled'` when `unmount()` was called,
+or the container left the page, before the entry loaded.
+
 ### When an element fails
 
 An error the element cannot carry on from — an unknown `environment`, a portal object meant for

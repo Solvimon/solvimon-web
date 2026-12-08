@@ -48,6 +48,20 @@ export interface SharedSolvimonMountConfig {
 export type SolvimonMountConfig = SharedSolvimonMountConfig;
 
 /**
+ * How a mount ended. `attached` says the element is in the container, not that it has its data —
+ * a screen still loading is attached; its `solvimon-ready` event is what says the data is there.
+ */
+export type SolvimonMountResult =
+    | { status: 'attached'; element: HTMLElement }
+    | {
+          status: 'failed';
+          error: unknown;
+          /** Mounts the same thing again into the same container: the retry to offer a customer. */
+          retry: () => SolvimonMountInstance;
+      }
+    | { status: 'cancelled' };
+
+/**
  * What `createScreen` and `createComponent` return: the mounted element, to act on later. An object
  * rather than a function, so it can gain members without breaking a host.
  */
@@ -57,6 +71,11 @@ export interface SolvimonMountInstance {
      * the mount instead. It does not use `this`, so it can be destructured.
      */
     unmount: () => void;
+    /**
+     * Settles once the element is attached, its entry failed to load, or the mount was cancelled.
+     * It never rejects, so a host that does not care can leave it alone.
+     */
+    mounted: Promise<SolvimonMountResult>;
 }
 
 interface RegisteredComponentEntryPropsById {

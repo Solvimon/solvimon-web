@@ -50,7 +50,15 @@ export function getFrameOptions({
 
     // Stripe Elements refuses a payment of 0, and the API authorizes a zero amount through a
     // SetupIntent, which is confirmed from a setup the same way a tokenization is.
-    if (variant === 'TOKENIZE' || Number(amount.quantity) === 0) {
+    //
+    // `setup_future_usage` is sent even where the method is not kept: the API creates every setup
+    // intent with `usage: off_session`, so the element has to ask for the mandate that matches it,
+    // and to offer only methods that can be used off session. What `storePaymentMethod` decides
+    // there is whether the Stripe customer is attached, which is not this element's to say.
+    //
+    // A quantity is read with `parseFloat`, not `Number`: `Number('')` is 0, and an amount that
+    // arrived empty would silently open a setup rather than failing as the wrong amount it is.
+    if (variant === 'TOKENIZE' || Number.parseFloat(amount.quantity) === 0) {
         return {
             mode: 'setup',
             currency,

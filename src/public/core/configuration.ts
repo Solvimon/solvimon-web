@@ -80,6 +80,21 @@ function mountSolvimonElement(
     // was detached from the start is a host building its subtree offline, which still mounts.
     const wasConnected = parent.isConnected;
 
+    /**
+     * The same failure whichever side of the mount it came from. The retry is made once and kept:
+     * a host that offers it on a button would otherwise mount a second element into the container
+     * on a second press, with no handle to take the first one back out.
+     */
+    const failedWith = (error: unknown): SolvimonMountResult => {
+        let retried: SolvimonMountInstance | undefined;
+
+        return {
+            status: 'failed',
+            error,
+            retry: () => (retried ??= mountSolvimonElement(container, id, type, props, on, onLog)),
+        };
+    };
+
     // The entry arrives over the network, so the element is appended once it does. `unmount` stays
     // synchronous, and calling it before the entry lands cancels the mount.
     const mounted = definition.then<SolvimonMountResult, SolvimonMountResult>(
@@ -88,26 +103,33 @@ function mountSolvimonElement(
                 return { status: 'cancelled' };
             }
 
-            element = document.createElement(tagName);
-            setElementProps(element, props);
-            // Before the append, so even an event dispatched as the element connects is heard.
-            for (const [name, listener] of Object.entries(on)) {
-                // `Object.entries` loses which listener belongs to which event; `on` is typed by name.
-                // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-                element.addEventListener(name, listener as EventListener);
+            // The host's own properties and listeners go on here, and either can throw: a setter
+            // of its own, or a listener that is not one. Thrown from inside the promise it would
+            // reject `mounted`, which is the unhandled rejection this result exists to replace.
+            try {
+                element = document.createElement(tagName);
+                setElementProps(element, props);
+                // Before the append, so even an event dispatched as the element connects is heard.
+                for (const [name, listener] of Object.entries(on)) {
+                    // `Object.entries` loses which listener belongs to which event; `on` is typed by name.
+                    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+                    element.addEventListener(name, listener as EventListener);
+                }
+                parent.appendChild(element);
+            } catch (error: unknown) {
+                element?.remove();
+                element = undefined;
+                reportLoadFailure(id, type, error, onLog);
+
+                return failedWith(error);
             }
-            parent.appendChild(element);
 
             return { status: 'attached', element };
         },
         (error: unknown) => {
             reportLoadFailure(id, type, error, onLog);
 
-            return {
-                status: 'failed',
-                error,
-                retry: () => mountSolvimonElement(container, id, type, props, on, onLog),
-            };
+            return failedWith(error);
         },
     );
 

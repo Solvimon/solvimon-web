@@ -5,6 +5,8 @@ import type { CheckoutFormDisplay } from './CheckoutForm.lib';
 
 export interface CheckoutFormProps {
     validation: ReturnType<typeof useCheckoutForm>['validation'];
+    /** The check of this form's VAT number, which offers it a Check button of its own. */
+    taxIdCheck?: ReturnType<typeof useCheckoutForm>['taxIdCheck'];
     initialState?: Partial<CheckoutFormState>;
     readOnlyEmail?: string;
     showCustomerInfoOnTop?: boolean;

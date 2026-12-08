@@ -161,11 +161,19 @@ export * from './composables/useAuth';
 // types/components/providers/ConfigProvider/ConfigProvider.types.d.ts
 import { Environment } from '../../../vendor/@solvimon/solvimon-types/index';
 import { getConfig } from '../../../config/lib';
+import { ServiceApiUrls } from '../../../config/types';
 export interface ConfigProviderProps {
     /**
      * The solvimon environment to be used
      */
     environment: Environment;
+    /**
+     * Base URLs for the Solvimon services this element calls, each replacing the one its
+     * `environment` would use. For hosts that route SDK traffic themselves — a proxy, or an
+     * environment of their own — so they need not replace `window.fetch` for the whole page. It
+     * applies to this element alone, and a service left out keeps the environment's own URL.
+     */
+    apiUrls?: Partial<ServiceApiUrls>;
 }
 export type Config = ReturnType<typeof getConfig>;
 
@@ -339,21 +347,27 @@ export interface TranslationOverrideProps {
 
 // types/config/lib.d.ts
 import { Environment } from '../vendor/@solvimon/solvimon-types/index';
-import { Config } from './types';
+import { Config, ServiceApiUrls } from './types';
 export declare const isSupportedEnvironment: (environment: string) => environment is Environment;
-export declare const getConfig: (environment: Environment) => Config & {
+/**
+ * The environment's configuration, with any service base URL the host set for this instance alone.
+ * An override is opt-in and per instance, so two elements on one page may call different services.
+ */
+export declare const getConfig: (environment: Environment, apiUrls?: Partial<ServiceApiUrls>) => Config & {
     environment: Environment;
 };
 
 // types/config/types.d.ts
 import { Environment } from '../vendor/@solvimon/solvimon-types/index';
+/** The base URL of each Solvimon service the SDK calls, including the `/v1` the paths hang off. */
+export interface ServiceApiUrls {
+    identity: string;
+    config: string;
+    transaction: string;
+    event: string;
+}
 export interface Config {
-    apiUrls: {
-        identity: string;
-        config: string;
-        transaction: string;
-        event: string;
-    };
+    apiUrls: ServiceApiUrls;
 }
 /** The environments the published package supports, and the only ones a host may name. */
 export type PublicEnvironment = Extract<Environment, 'TEST' | 'LIVE'>;
@@ -1034,6 +1048,7 @@ import { SolvimonSubscriptionsListEntryProps } from '../components/Subscriptions
 import { SolvimonWalletBalancesEntryProps } from '../components/WalletBalances/WalletBalances.entry.types';
 import { SolvimonCheckoutEntryProps } from '../screens/Checkout/Checkout.entry.types';
 import { SolvimonCheckoutSessionEntryProps } from '../screens/CheckoutSession/CheckoutSession.entry.types';
+import { ServiceApiUrls } from '../../config/types';
 import { SolvimonCustomerOverviewEntryProps } from '../screens/CustomerOverview/CustomerOverview.entry.types';
 import { SolvimonSubscriptionManagementEntryProps } from '../screens/SubscriptionManagement/SubscriptionManagement.entry.types';
 import { SolvimonPayInvoiceEntryProps } from '../screens/PayInvoice/PayInvoice.entry.types';
@@ -1046,6 +1061,13 @@ import { SolvimonPaymentMethodsManagementEntryProps } from '../screens/PaymentMe
 export interface SharedSolvimonMountConfig {
     /** The Solvimon environment the portal object belongs to. An element without one renders nothing. */
     environment: Environment;
+    /**
+     * Base URLs for the Solvimon services this element calls, each replacing the one its
+     * `environment` would use. For a host that routes SDK traffic itself — through a proxy, or to
+     * an environment of its own — rather than by replacing `window.fetch` for the whole page. It
+     * applies to this element alone, and a service left out keeps the environment's own URL.
+     */
+    apiUrls?: Partial<ServiceApiUrls>;
     locale?: string;
     dateLocale?: string;
     messages?: IntlMessages;
@@ -1400,7 +1422,7 @@ import { ProviderProps } from '../components/providers/Provider/Provider.types';
  * The properties every element takes: those `EntryProvider` reads from it. Picked rather than
  * omitted, so a prop added to the provider stack does not become element surface by accident.
  */
-export type EntryBaseProps<PortalObjectType extends PortalObject> = Pick<ProviderProps, 'environment' | 'locale' | 'dateLocale' | 'messages' | 'portalToken' | 'experimentalFeatures' | 'logLevel' | 'onLog' | 'cssOverrides'> & {
+export type EntryBaseProps<PortalObjectType extends PortalObject> = Pick<ProviderProps, 'environment' | 'apiUrls' | 'locale' | 'dateLocale' | 'messages' | 'portalToken' | 'experimentalFeatures' | 'logLevel' | 'onLog' | 'cssOverrides'> & {
     /**
      * The colours every element is drawn in, and the emblem screens show as their avatar.
      */

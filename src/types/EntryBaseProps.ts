@@ -9,6 +9,7 @@ import type { ProviderProps } from '@/components/providers/Provider/Provider.typ
 export type EntryBaseProps<PortalObjectType extends PortalObject> = Pick<
     ProviderProps,
     | 'environment'
+    | 'apiUrls'
     | 'locale'
     | 'dateLocale'
     | 'messages'

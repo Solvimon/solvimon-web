@@ -22,6 +22,7 @@ import type { SolvimonSubscriptionsListEntryProps } from '@/public/components/Su
 import type { SolvimonWalletBalancesEntryProps } from '@/public/components/WalletBalances/WalletBalances.entry.types';
 import type { SolvimonCheckoutEntryProps } from '@/public/screens/Checkout/Checkout.entry.types';
 import type { SolvimonCheckoutSessionEntryProps } from '@/public/screens/CheckoutSession/CheckoutSession.entry.types';
+import type { ServiceApiUrls } from '@/config/types';
 import type { SolvimonCustomerOverviewEntryProps } from '@/public/screens/CustomerOverview/CustomerOverview.entry.types';
 import type { SolvimonSubscriptionManagementEntryProps } from '@/public/screens/SubscriptionManagement/SubscriptionManagement.entry.types';
 import type { SolvimonPayInvoiceEntryProps } from '@/public/screens/PayInvoice/PayInvoice.entry.types';
@@ -35,6 +36,13 @@ import type { SolvimonPaymentMethodsManagementEntryProps } from '@/public/screen
 export interface SharedSolvimonMountConfig {
     /** The Solvimon environment the portal object belongs to. An element without one renders nothing. */
     environment: Environment;
+    /**
+     * Base URLs for the Solvimon services this element calls, each replacing the one its
+     * `environment` would use. For a host that routes SDK traffic itself — through a proxy, or to
+     * an environment of its own — rather than by replacing `window.fetch` for the whole page. It
+     * applies to this element alone, and a service left out keeps the environment's own URL.
+     */
+    apiUrls?: Partial<ServiceApiUrls>;
     locale?: string;
     dateLocale?: string;
     messages?: IntlMessages;

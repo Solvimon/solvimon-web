@@ -2,6 +2,7 @@ import type { Token } from '@solvimon/solvimon-types';
 import { defineComponent } from 'vue';
 import { mount } from '@vue/test-utils';
 import { getAuth } from './AuthProvider.lib';
+import { CONFIG_INJECTION_KEY } from '@/components/providers/ConfigProvider/ConfigProvider.lib';
 import type { Logger } from '@/components/providers/LoggerProvider/LoggerProvider.types';
 import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
 import { createTokensService } from '@/services/tokens';
@@ -50,7 +51,11 @@ vi.mock('@/utils/token', () => ({
 let tokenCounter = 0;
 const uniqueToken = () => `portal-token-${++tokenCounter}`;
 
-function withSetup(token: string) {
+const IDENTITY = 'https://identity.solvimon.test/v1';
+const TRANSACTION = 'https://api.solvimon.test/v1';
+
+/** `getAuth` reads the service URLs it shares a session by, so a config stands above it as always. */
+function withSetup(token: string, apiUrls: { identity?: string; transaction?: string } = {}) {
     let auth!: ReturnType<typeof getAuth>;
     const wrapper = mount(
         defineComponent({
@@ -60,6 +65,18 @@ function withSetup(token: string) {
             },
             template: '<div />',
         }),
+        {
+            global: {
+                provide: {
+                    [CONFIG_INJECTION_KEY as symbol]: {
+                        apiUrls: {
+                            identity: apiUrls.identity ?? IDENTITY,
+                            transaction: apiUrls.transaction ?? TRANSACTION,
+                        },
+                    },
+                },
+            },
+        },
     );
     return { auth, wrapper };
 }
@@ -197,6 +214,38 @@ describe('getAuth', () => {
         it('creates independent state for different tokens', async () => {
             const { wrapper: w1 } = withSetup(uniqueToken());
             const { wrapper: w2 } = withSetup(uniqueToken());
+
+            await Promise.resolve();
+
+            expect(mockGetAccessToken).toHaveBeenCalledTimes(2);
+
+            w1.unmount();
+            w2.unmount();
+        });
+
+        it('keeps one token apart per set of service URLs', async () => {
+            const token = uniqueToken();
+            const { wrapper: w1 } = withSetup(token);
+            const { wrapper: w2 } = withSetup(token, {
+                identity: 'https://identity.other.test/v1',
+            });
+
+            await Promise.resolve();
+
+            // The same token against another identity service is another session: the access token
+            // one issued is not the other's to accept, so neither may hand it to the other.
+            expect(mockGetAccessToken).toHaveBeenCalledTimes(2);
+
+            w1.unmount();
+            w2.unmount();
+        });
+
+        it('keeps one token apart per transaction service too', async () => {
+            const token = uniqueToken();
+            const { wrapper: w1 } = withSetup(token);
+            const { wrapper: w2 } = withSetup(token, {
+                transaction: 'https://api.other.test/v1',
+            });
 
             await Promise.resolve();
 

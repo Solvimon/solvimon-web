@@ -220,6 +220,29 @@ An element missing `environment`, `portalObject` or the id in its `configuration
 nothing until they are set, and logs `MISSING_REQUIRED_PROPERTIES` if they are still missing just
 after it mounts.
 
+### Routing SDK traffic yourself
+
+Every element calls the Solvimon services its `environment` names. A host that routes that traffic
+itself — through a proxy of its own, or to its own environment — can set the base URL per service,
+for one element at a time:
+
+```ts
+solvimon.createScreen('checkout', {
+    container: '#checkout',
+    portalObject,
+    apiUrls: { transaction: 'https://solvimon-proxy.example.com/v1' },
+});
+```
+
+A service left out keeps the URL its environment names, so the example above still reaches Solvimon
+for everything but the transaction service. Each URL must be absolute and `http(s)`; anything else is
+refused where the cause is still visible, rather than resolved against the host page and sent a
+customer's bearer token.
+
+The setting belongs to the element, not the page: two elements may call different services, and
+neither needs `window.fetch` replaced. Elements that share a portal token but not their service URLs
+keep their sessions apart, since an access token one service issued is not another's to accept.
+
 ### Server-side rendering (SSR / isomorphic)
 
 Importing an entry on the server is safe — the module has no top-level browser access. It is

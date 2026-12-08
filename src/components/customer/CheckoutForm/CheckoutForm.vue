@@ -607,6 +607,7 @@ const shippingCountryPlaceholder = computed(() =>
                         <CompanyDetailsFields
                             v-model="model"
                             class="mt-2"
+                            :tax-id-check="taxIdCheck"
                             :errors="{
                                 companyLegalName: validation.value.companyLegalName.$errors,
                                 companyVatNumber: validation.value.companyVatNumber.$errors,

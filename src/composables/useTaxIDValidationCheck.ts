@@ -118,13 +118,17 @@ export function useTaxIDValidationCheck(
     });
 
     /**
-     * The outcome that holds a payment back, which only a platform that requires a valid tax id
-     * has. A rejected number still shows under the field where a platform merely checks.
+     * Whether an outcome holds the payment back. Only a platform that requires a valid tax id has
+     * one: it takes a number the check answered for, so a rejected number and a check that could
+     * not be answered both hold it back. Where tax ids are merely checked, the outcome is shown
+     * under the field and the payment goes out on it.
      */
+    const isBlockingOutcome = (status: TaxIdValidationStatus | undefined) =>
+        toValue(taxIdValidation) === 'REQUIRE_VALID' && !!status && status !== 'VALID';
+
+    /** The outcome holding the payment back, as the pay button says it. */
     const blockingTaxIdStatus = computed<TaxIdValidationStatus | undefined>(() =>
-        toValue(taxIdValidation) === 'REQUIRE_VALID' && taxIdCheckStatus.value === 'NOT_VALID'
-            ? taxIdCheckStatus.value
-            : undefined,
+        isBlockingOutcome(taxIdCheckStatus.value) ? taxIdCheckStatus.value : undefined,
     );
 
     /** Whether the answer was still about the details in the form when it arrived. */
@@ -154,7 +158,7 @@ export function useTaxIDValidationCheck(
     /**
      * The outcome for the details now in the form, asked for unless an answer about them is held
      * already. Blocking: a submit waits for it. Whether it holds the payment back is
-     * `blockingTaxIdStatus`: a platform that only checks tax ids shows the outcome and sells on.
+     * `isBlockingOutcome`: a platform that only checks tax ids shows the outcome and sells on.
      *
      * UNKNOWN is not an answer but a check that did not happen, so it is asked again: VIES fails
      * for a moment at a time, and holding on to its failure would leave a customer who changes
@@ -178,11 +182,13 @@ export function useTaxIDValidationCheck(
     return {
         runTaxIDCheck,
         settleTaxIDCheck,
+        isBlockingOutcome,
         taxIdValidationData,
         taxIdCheckStatus,
         blockingTaxIdStatus,
         isTaxIDCheckPending,
         isTaxIDCheckEnabled,
+        isValidationOn,
         showViesCheckNotice,
         isSelectedCountryEU,
     };

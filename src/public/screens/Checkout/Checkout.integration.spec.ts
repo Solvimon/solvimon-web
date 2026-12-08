@@ -110,8 +110,12 @@ vi.mock('./useCheckout.view', async () => {
                 taxIdCheck: {
                     settleTaxIDCheck,
                     taxIdCheckStatus: c(() => taxIdCheckStatus.value),
+                    // As a platform that requires a valid tax id: anything but VALID holds back.
+                    isBlockingOutcome: (status?: string) => !!status && status !== 'VALID',
                     blockingTaxIdStatus: c(() =>
-                        taxIdCheckStatus.value === 'NOT_VALID' ? 'NOT_VALID' : undefined,
+                        taxIdCheckStatus.value && taxIdCheckStatus.value !== 'VALID'
+                            ? taxIdCheckStatus.value
+                            : undefined,
                     ),
                     isTaxIDCheckPending: c(() => isTaxIDCheckPending.value),
                 },
@@ -549,14 +553,12 @@ describe('Checkout', () => {
             expect(taxIdNotices(wrapper)).toEqual(['NOT_VALID']);
         });
 
-        // The field under the VAT number says it could not be checked; the button does not, and
-        // the payment goes out, as it does on the customer write.
-        it('says nothing by the button when the VAT number could not be checked', async () => {
+        it('tells by the button that the VAT number could not be checked', async () => {
             taxIdCheckStatus.value = 'UNKNOWN';
             const { wrapper } = await validateOnSubmit();
 
             await wrapper.vm.$nextTick();
-            expect(taxIdNotices(wrapper)).toEqual([]);
+            expect(taxIdNotices(wrapper)).toEqual(['UNKNOWN']);
         });
 
         it('works the pay button while the VAT number is with the check', async () => {
@@ -599,11 +601,11 @@ describe('Checkout', () => {
             expect(taxIdNotices(wrapper)).toEqual([]);
         });
 
-        it('pays on when the VAT number could not be checked', async () => {
+        it('holds the payment back when the VAT number could not be checked', async () => {
             settleTaxIDCheck.mockResolvedValue('UNKNOWN');
             const { validate } = await validateOnSubmit();
 
-            await expect(validate()).resolves.toBe(true);
+            await expect(validate()).resolves.toBe(false);
         });
 
         // The platforms that do not check tax ids answer with no outcome at all.

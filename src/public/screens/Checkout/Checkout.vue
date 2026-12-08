@@ -167,25 +167,24 @@ const blockingTaxIdStatuses = computed(() =>
 );
 
 /**
- * The VAT numbers in the forms, checked before anything else: a number the check rejects holds
- * the payment back, and is said by the pay button, where the platform requires a valid tax id.
- * A check that could not be answered never does: the backend lets an UNKNOWN through on the
- * customer write too, so a provider that is down never costs a sale. The field still says the
- * number could not be checked.
+ * The VAT numbers in the forms, checked before anything else. Where the platform requires a valid
+ * tax id, the payment waits for a check that says the number is valid: a rejected number and one
+ * the check could not answer for both hold it back, and are said by the pay button. A number the
+ * customer changed after checking it is checked again here, before anything is authorized.
  *
  * A number the form's own rule already rejects is not sent. The check has nothing to say about a
  * number that is not one, and its answer — no answer, in VIES's terms — would stand in front of
  * the field error that does say what is wrong.
  */
 const validateTaxIds = async (): Promise<boolean> => {
-    await Promise.all(
-        validatedForms.value.map((form) =>
+    const held = await Promise.all(
+        validatedForms.value.map(async (form) =>
             form.validation.value.companyVatNumber?.$invalid
-                ? undefined
-                : form.taxIdCheck.settleTaxIDCheck(),
+                ? false
+                : form.taxIdCheck.isBlockingOutcome(await form.taxIdCheck.settleTaxIDCheck()),
         ),
     );
-    return blockingTaxIdStatuses.value.length === 0;
+    return held.every((isHeld) => !isHeld);
 };
 
 /** Validates every form, so each one shows what it misses. */
@@ -945,6 +944,7 @@ const retryInvoicePreview = () => loadInvoicePreview().catch(() => {});
                         v-model="customerForm.form.form.value"
                         class="sv-checkout__customer-form"
                         :validation="customerForm.form.validation"
+                        :tax-id-check="customerForm.form.taxIdCheck"
                         :display="customerForm.display"
                         :is-type-locked="customerForm.isTypeLocked"
                         :title="customerForm.title"
@@ -963,6 +963,7 @@ const retryInvoicePreview = () => loadInvoicePreview().catch(() => {});
                     v-model="checkoutForm.form.value"
                     class="sv-checkout__customer-form"
                     :validation="checkoutForm.validation"
+                    :tax-id-check="checkoutForm.taxIdCheck"
                     :read-only-email="validatedEmail"
                     :show-customer-info-on-top="showCustomerInfoOnTop || isPaid"
                     :is-billing-information-mandatory="isBillingInformationMandatory"

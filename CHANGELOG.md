@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The checkout now asks the subscription it sells whether VAT numbers are checked at all. `tax_settings.tax_id_validation` on the template subscription says `VALIDATE`, which checks the number and shows what came back, or `REQUIRE_VALID`, which also holds the payment back on a number that comes back invalid. A subscription that says nothing checks nothing, so a platform that has not set it sends no check and shows no VIES notice.
-- A VAT number check that could not be answered no longer holds a payment back in the checkout or in a checkout session. The field still says the number could not be checked, and a number that comes back invalid is still held back. This matches the platform, which refuses a customer on an invalid tax id but never on an unanswered check, so a tax id provider that is down no longer costs a sale.
+- The checkout now asks the subscription it sells whether VAT numbers are checked at all. `tax_settings.tax_id_validation` on the template subscription says `VALIDATE`, which offers a Check button by the VAT number and shows what came back without holding the payment back, or `REQUIRE_VALID`, which also waits for a check that says the number is valid before the payment goes out. A subscription that says nothing checks nothing: no Check button, no VIES notice, and no check on the submit.
+- Where a valid tax id is required, the VAT number in the form is checked again on the submit before anything is authorized, so a number changed after it was checked by hand is never paid on unchecked.
 
 ### Fixed
 

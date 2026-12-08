@@ -56,6 +56,31 @@ describe('service URL overrides', () => {
         },
     );
 
+    it.each([
+        ['a JSON string, as an HTML attribute arrives', '{"config":"https://api.acme.test/v1"}'],
+        ['a list', ['https://api.acme.test/v1']],
+    ])('refuses %s rather than quietly calling Solvimon', (_name, value) => {
+        // Ignoring it would leave the element on Solvimon's own URLs while the host believes its
+        // traffic is routed away, with the customer's bearer token on it.
+        expect(() => getConfig('TEST', value as never)).toThrow(/API URLs must be an object/);
+    });
+
+    it('refuses a service it does not have, which would otherwise do nothing', () => {
+        expect(() =>
+            getConfig('TEST', { transactions: 'https://api.acme.test/v1' } as never),
+        ).toThrow(/Unknown Solvimon API URL service "transactions"/);
+    });
+
+    it('normalises a URL, so two spellings of one service are one session', () => {
+        expect(getConfig('TEST', { event: 'https://API.Acme.Test/v1' }).apiUrls.event).toBe(
+            getConfig('TEST', { event: 'https://api.acme.test/v1' }).apiUrls.event,
+        );
+    });
+
+    it.each([[undefined], [null]])('takes %s as nothing set, not as a refusal', (value) => {
+        expect(getConfig('TEST', value as never).apiUrls).toStrictEqual(getConfig('TEST').apiUrls);
+    });
+
     it('leaves every URL of the environment when nothing is overridden', () => {
         expect(getConfig('TEST', {}).apiUrls).toStrictEqual(getConfig('TEST').apiUrls);
     });

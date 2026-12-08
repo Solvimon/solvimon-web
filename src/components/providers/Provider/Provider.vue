@@ -25,7 +25,12 @@ const props = defineProps<
 const authentication = computed(() => getPortalAuthentication(props.portalObject));
 // The URLs belong in the key as much as the environment: both decide which API the tree below talks
 // to, and a tree left mounted across a change would go on calling the one it started with.
-const configKey = computed(() => `${props.environment}:${JSON.stringify(props.apiUrls ?? {})}`);
+const configKey = computed(() => {
+    const urls = props.apiUrls ?? {};
+    // Sorted, so the same URLs written in another order are the same key: a remount would sign in
+    // again and throw away whatever the customer had typed.
+    return `${props.environment}:${JSON.stringify(urls, Object.keys(urls).sort())}`;
+});
 defineSlots<ProviderSlots>();
 </script>
 

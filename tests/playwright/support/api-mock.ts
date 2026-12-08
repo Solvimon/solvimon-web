@@ -60,6 +60,14 @@ export const ENDPOINTS = {
         method: 'GET',
         path: /^\/v1\/portal\/pricing-plan-subscriptions\/[^/]+\/pricing-plan-group$/,
     },
+    /** A `SIGNED_TOKEN` link exchanges its handle here before anything else runs. */
+    portalToken: { method: 'POST', path: '/v1/portal/token' },
+    checkoutSession: { method: 'GET', path: /^\/v1\/portal\/portal-urls\/[^/]+$/ },
+    updateCheckoutSession: { method: 'PATCH', path: /^\/v1\/portal\/portal-urls\/[^/]+$/ },
+    checkoutSessionPreview: {
+        method: 'POST',
+        path: /^\/v1\/portal\/portal-urls\/[^/]+\/preview$/,
+    },
     invoices: { method: 'GET', path: '/v1/portal/invoices' },
     invoice: { method: 'GET', path: /^\/v1\/portal\/invoices\/[^/]+$/ },
     invoicePdf: { method: 'GET', path: /^\/v1\/portal\/invoices\/[^/]+\/pdf$/ },

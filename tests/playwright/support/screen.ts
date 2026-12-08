@@ -6,6 +6,7 @@ import type { StripeStubConfig } from './stripe-stub';
 /** The screens the test app can mount, as `createScreen` names them. */
 export type ScreenId =
     | 'checkout'
+    | 'checkout-session'
     | 'customer-overview'
     | 'subscription-management'
     | 'subscription-details'

@@ -173,6 +173,7 @@ or with another library's on the same page.
 | `solvimon-action-request`                         | any element, when the customer asks to go somewhere the host decides on                                                                                                                           | `{ action, data }`                                            |
 | `solvimon-ready`                                  | the checkout, once its subscription and first price have loaded                                                                                                                                   | none                                                          |
 | `solvimon-payment-succeeded`                      | the checkout, pay-invoice, and `payment-method-form` in `payment` mode                                                                                                                            | `{ componentName, subscriptionId?, invoiceId? }`              |
+| `solvimon-checkout-session-completed`             | the checkout session, when it finds a session already complete rather than one paid here                                                                                                          | `{ componentName }`                                           |
 | `solvimon-invoice-created`                        | subscription details, when an on-demand order creates an invoice                                                                                                                                  | `{ invoiceId, paymentStatus }`                                |
 | `solvimon-payment-method-added`                   | `payment-method-form`, `payment-methods-management`, and the add-method step of an on-demand order, a top-up or an auto top-up (in subscription details, customer overview and `wallet-balances`) | `{ componentName }`                                           |
 | `solvimon-shipping-address-saved`                 | `shipping-address-form`, once the address is stored                                                                                                                                               | `{ componentName, shippingAddressId }`                        |
@@ -195,8 +196,9 @@ with, and not again when the price or the payment form reloads.
 missing status are an invoice still to be paid. A failed order is logged instead, as
 `ON_DEMAND_CHARGE_REFUSED`, or `ON_DEMAND_CHARGE_FAILED` when its outcome is unknown.
 
-`solvimon-payment-succeeded` is the only cancelable event. After a paid checkout the customer is
-sent to the success URL set in Solvimon Desk; a host that takes over from there cancels the event:
+`solvimon-payment-succeeded` and `solvimon-checkout-session-completed` are the cancelable events.
+After a paid checkout the customer is sent to the success URL set in Solvimon Desk; a host that
+takes over from there cancels the event:
 
 ```ts
 checkout.addEventListener('solvimon-payment-succeeded', (event) => {
@@ -204,6 +206,12 @@ checkout.addEventListener('solvimon-payment-succeeded', (event) => {
     router.push(`/welcome?subscription=${event.detail.subscriptionId}`);
 });
 ```
+
+A checkout session redirects to its success URL on every path that reaches a completed session: the
+first read, a save that answers completed, and the polling after a payment. Which event it sends
+says what happened — `solvimon-payment-succeeded` for a payment made here, and
+`solvimon-checkout-session-completed` for a session that was already complete when the page saw it,
+such as a link opened twice. Cancel both to keep the customer on the page in either case.
 
 A failure the element handles — a refused payment, a subscription the checkout cannot load, a date
 it can only format in the browser's own time zone — reaches `onLog` and the `solvimon-log` event under its

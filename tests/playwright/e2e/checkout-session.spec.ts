@@ -6,6 +6,7 @@ import {
     stripeRetrievals,
     type SessionMountOptions,
 } from '../support/checkoutSession';
+import { hostEvents } from '../support/screen';
 import type { Json } from '../support/fixtures';
 import {
     aCheckoutSession,
@@ -188,6 +189,20 @@ test.describe('Checkout session', () => {
             await expect
                 .poll(() => api.navigations().join(' '))
                 .toContain(`session=${CHECKOUT_SESSION_PORTAL_URL_ID}`);
+        });
+
+        test('lets the host keep the customer here instead of redirecting', async ({ page }) => {
+            api = await mountCheckoutSession(page, {
+                session: aCheckoutSession({ sessionStatus: 'COMPLETED', paymentStatus: 'PAID' }),
+                cancelEvents: ['solvimon-checkout-session-completed'],
+            });
+
+            // The session completed without a payment here, so this is what the host hears — and
+            // cancelling it has to stop the redirect, which is the only thing that makes it useful.
+            await expect
+                .poll(() => hostEvents(page).then(({ cancelled }) => cancelled))
+                .toEqual(['solvimon-checkout-session-completed']);
+            expect(api.navigations()).toEqual([]);
         });
 
         test('says a link that is no longer valid cannot be used', async ({ page }) => {

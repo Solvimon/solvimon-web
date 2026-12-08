@@ -1819,7 +1819,50 @@ describe('useCheckoutSession', () => {
             await flushPromises();
 
             expect(mockRedirect).toHaveBeenCalled();
-            expect(mockDispatch).not.toHaveBeenCalled();
+            // Completed, but by nothing that happened here: a host acting on a payment is not told.
+            expect(mockDispatch).toHaveBeenCalledTimes(1);
+            expect(mockDispatch).toHaveBeenCalledWith('solvimon-checkout-session-completed', {
+                componentName: 'solvimon-checkout-session',
+            });
+        });
+
+        it('tells the host before redirecting a session that was already complete when read', async () => {
+            mockGet.mockResolvedValue(portalUrl({ status: 'COMPLETED' }, 'CLOSED'));
+            await loaded();
+
+            expect(mockDispatch).toHaveBeenCalledWith('solvimon-checkout-session-completed', {
+                componentName: 'solvimon-checkout-session',
+            });
+            expect(mockDispatch).not.toHaveBeenCalledWith(
+                'solvimon-payment-succeeded',
+                expect.anything(),
+            );
+            expect(mockDispatch.mock.invocationCallOrder[0]).toBeLessThan(
+                mockRedirect.mock.invocationCallOrder[0],
+            );
+        });
+
+        it('keeps the customer here when the host cancels an already-complete session', async () => {
+            mockDispatch.mockReturnValue(false);
+            mockGet.mockResolvedValue(portalUrl({ status: 'COMPLETED' }, 'CLOSED'));
+            const { endState, isRedirecting } = await loaded();
+
+            // The path that had no cancelable event at all: the first read seeing it complete.
+            expect(endState.value).toBe('COMPLETED');
+            expect(isRedirecting.value).toBe(false);
+            expect(mockRedirect).not.toHaveBeenCalled();
+        });
+
+        it('keeps the customer here when the host cancels a save that answers completed', async () => {
+            mockDispatch.mockReturnValue(false);
+            const { source, isRedirecting } = await loaded();
+            mockUpdate.mockResolvedValue(portalUrl({ status: 'COMPLETED' }, 'CLOSED'));
+
+            source.checkoutForm.form.value.email = 'finance@acme.test';
+            await settleEdits();
+
+            expect(isRedirecting.value).toBe(false);
+            expect(mockRedirect).not.toHaveBeenCalled();
         });
 
         it('reads the paid session again, waiting longer each time, until it fails', async () => {

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `createScreen` and `createComponent` now hand back a `mounted` promise alongside `unmount()`, saying whether the element attached, the entry failed to load, or the mount was cancelled. A failed result carries the error and a `retry()`, so a host can show its own fallback and offer another go instead of a blank page. A failed chunk load is no longer an unhandled rejection for a host without an `onLog`. `attached` means the element is in the container, not that its data is in: `solvimon-ready` still says that.
+
 ### Fixed
 
 - A Stripe checkout with nothing to pay now opens the payment form: at a zero amount the Payment Element is mounted to set the method up rather than to charge it, which is how such an authorization is carried out. Stripe refuses a payment of zero, so a free trial or a checkout session with a total of zero had no form to fill in. Paying one needs the API to authorize a zero amount through a SetupIntent, which is not released yet.

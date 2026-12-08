@@ -189,6 +189,99 @@ describe('createSolvimonCore', () => {
         expect(container.children).toHaveLength(0);
     });
 
+    it('resolves to the attached element', async () => {
+        const instance = createSolvimonCore({ environment: 'TEST' }).createComponent(
+            'invoices-list',
+            { container, portalObject },
+        );
+
+        const result = await instance.mounted;
+
+        expect(result.status).toBe('attached');
+        expect(result).toHaveProperty('element', container.children[0]);
+    });
+
+    it('resolves as cancelled when unmount is called before the entry lands', async () => {
+        const entry = deferred<string>();
+        mockEnsureDefined.mockReturnValueOnce(entry.promise);
+
+        const instance = createSolvimonCore({ environment: 'TEST' }).createComponent(
+            'invoices-list',
+            { container, portalObject },
+        );
+
+        instance.unmount();
+        entry.resolve('solvimon-invoices-list');
+
+        expect(await instance.mounted).toStrictEqual({ status: 'cancelled' });
+    });
+
+    it('resolves as cancelled when the container leaves the page before the entry lands', async () => {
+        const entry = deferred<string>();
+        mockEnsureDefined.mockReturnValueOnce(entry.promise);
+
+        const instance = createSolvimonCore({ environment: 'TEST' }).createComponent(
+            'invoices-list',
+            { container, portalObject },
+        );
+
+        container.remove();
+        entry.resolve('solvimon-invoices-list');
+
+        expect(await instance.mounted).toStrictEqual({ status: 'cancelled' });
+        expect(container.children).toHaveLength(0);
+    });
+
+    it('reports a failed entry load to a host that passed no onLog', async () => {
+        const failure = new Error('chunk 404');
+        const unhandled = vi.fn();
+        process.on('unhandledRejection', unhandled);
+        mockEnsureDefined.mockReturnValueOnce(Promise.reject(failure));
+
+        const instance = createSolvimonCore({ environment: 'TEST' }).createComponent(
+            'invoices-list',
+            { container, portalObject },
+        );
+        const result = await instance.mounted;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        process.off('unhandledRejection', unhandled);
+
+        expect(result).toMatchObject({ status: 'failed', error: failure });
+        expect(unhandled).not.toHaveBeenCalled();
+    });
+
+    it('mounts again when a host retries a failed mount', async () => {
+        const failure = new Error('chunk 404');
+        mockEnsureDefined.mockReturnValueOnce(Promise.reject(failure));
+
+        const result = await createSolvimonCore({ environment: 'TEST' }).createComponent(
+            'invoices-list',
+            { container, portalObject },
+        ).mounted;
+
+        if (result.status !== 'failed') throw new Error('expected the first mount to fail');
+
+        const retried = await result.retry().mounted;
+
+        expect(retried.status).toBe('attached');
+        expect(container.children).toHaveLength(1);
+    });
+
+    it('reports a failed screen mount the same way, with a retry', async () => {
+        mockEnsureDefined.mockReturnValueOnce(Promise.reject(new Error('chunk 404')));
+
+        const result = await createSolvimonCore({ environment: 'TEST' }).createScreen(
+            'customer-overview',
+            // The portal object a screen takes is a different shape; these tests do not read it.
+            { container, portalObject: portalObject as never },
+        ).mounted;
+
+        if (result.status !== 'failed') throw new Error('expected the mount to fail');
+
+        expect(await result.retry().mounted).toMatchObject({ status: 'attached' });
+        expect(container.children[0].tagName.toLowerCase()).toBe('solvimon-customer-overview');
+    });
+
     it('reports a failed entry load through onLog', async () => {
         const onLog = vi.fn();
         const failure = new Error('chunk 404');

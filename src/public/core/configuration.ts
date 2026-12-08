@@ -5,6 +5,7 @@ import type {
     RegisteredScreenId,
     SolvimonMountConfig,
     SolvimonMountInstance,
+    SolvimonMountResult,
 } from './types';
 import type { SolvimonEventListeners } from './events.types';
 import type { LogSink } from '@/components/providers/LoggerProvider/LoggerProvider.types';
@@ -37,9 +38,8 @@ function setElementProps(element: HTMLElement, props: ElementProps): void {
 }
 
 /**
- * Reports a failed entry load. A host that passed `onLog` gets it through the sink it already
- * reads; without one the rejection is left to surface, because swallowing it would leave an empty
- * container and no way to find out why.
+ * Reports a failed entry load to a host that passed `onLog`. One that did not learns of it through
+ * the mount result instead, so the rejection is never left to surface as an unhandled one.
  */
 function reportLoadFailure(
     id: string,
@@ -47,9 +47,7 @@ function reportLoadFailure(
     error: unknown,
     onLog?: LogSink,
 ): void {
-    if (!onLog) throw error;
-
-    onLog({
+    onLog?.({
         schemaVersion: 1,
         level: 'error',
         code: 'INITIAL_DATA_LOAD_FAILED',
@@ -78,12 +76,17 @@ function mountSolvimonElement(
 
     let element: HTMLElement | undefined;
     let unmounted = false;
+    // A container that was in the page and no longer is was taken away under the mount; one that
+    // was detached from the start is a host building its subtree offline, which still mounts.
+    const wasConnected = parent.isConnected;
 
     // The entry arrives over the network, so the element is appended once it does. `unmount` stays
     // synchronous, and calling it before the entry lands cancels the mount.
-    void definition
-        .then((tagName) => {
-            if (unmounted) return;
+    const mounted = definition.then<SolvimonMountResult, SolvimonMountResult>(
+        (tagName) => {
+            if (unmounted || (wasConnected && !parent.isConnected)) {
+                return { status: 'cancelled' };
+            }
 
             element = document.createElement(tagName);
             setElementProps(element, props);
@@ -94,10 +97,22 @@ function mountSolvimonElement(
                 element.addEventListener(name, listener as EventListener);
             }
             parent.appendChild(element);
-        })
-        .catch((error: unknown) => reportLoadFailure(id, type, error, onLog));
+
+            return { status: 'attached', element };
+        },
+        (error: unknown) => {
+            reportLoadFailure(id, type, error, onLog);
+
+            return {
+                status: 'failed',
+                error,
+                retry: () => mountSolvimonElement(container, id, type, props, on, onLog),
+            };
+        },
+    );
 
     return {
+        mounted,
         unmount() {
             unmounted = true;
             element?.remove();

@@ -11,6 +11,7 @@ export type {
     ComponentMountConfiguration,
     ScreenMountConfiguration,
     SolvimonMountInstance,
+    SolvimonMountResult,
     RegisteredScreenId,
     RegisteredComponentId,
     ActionRequestDetail,

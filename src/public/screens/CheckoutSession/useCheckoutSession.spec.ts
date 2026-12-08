@@ -8,6 +8,7 @@ import {
     SAVE_RETRY_DELAYS_MS,
     useCheckoutSession,
 } from './useCheckoutSession';
+import { MAX_SHIPPING_ADDRESSES } from './sessionShippingAddresses';
 import { ApiError } from '@/services/apiError';
 import type {
     CheckoutSession,
@@ -2821,14 +2822,20 @@ describe('useCheckoutSession', () => {
                                 {
                                     recipient: {
                                         type: 'ORGANIZATION',
-                                        organization: { company_name: 'Acme' },
+                                        organization: {
+                                            company_name: 'Acme',
+                                            // Empty, so a patch clears it rather than keeping it.
+                                            attention_name: '',
+                                        },
                                         phone_number: '+31612345678',
                                         email: 'ship@acme.test',
                                     },
                                     address: {
                                         line1: 'Oudegracht 2',
+                                        line2: '',
                                         postal_code: '3511AA',
                                         city: 'Utrecht',
+                                        state: '',
                                         country: 'NL',
                                     },
                                 },
@@ -2887,6 +2894,113 @@ describe('useCheckoutSession', () => {
             await settleEdits();
 
             expect(mockUpdate).not.toHaveBeenCalled();
+        });
+
+        it('leaves out an address behind one that is not filled in yet', async () => {
+            mockGet.mockResolvedValue(portalUrl(shippingSession('EDITABLE', [storedAddress('a')])));
+            const result = await loaded();
+            const shipping = shippingOf(result)!;
+
+            shipping.add();
+            shipping.add();
+            await flushPromises();
+            // The second of the two added, while the first is still empty. Sending it would put the
+            // empty one in front of it on the session, as an address of its own.
+            fillIn(shipping.addresses.value[2].fields!, 'Neude 4');
+            await settleEdits();
+
+            expect(mockUpdate).not.toHaveBeenCalled();
+        });
+
+        it('does not add an address a second time when another is still being filled in', async () => {
+            const saved = storedAddress('cust-ref-shipping-1', 'CHECKOUT_PAGE');
+            mockGet.mockResolvedValue(portalUrl(shippingSession('EDITABLE', [storedAddress('a')])));
+            mockUpdate.mockResolvedValue(
+                portalUrl(
+                    shippingSession(
+                        'EDITABLE',
+                        [
+                            storedAddress('a'),
+                            { ...saved, address: { ...saved.address, line1: 'Neude 4' } },
+                        ],
+                        { version: 2 },
+                    ),
+                ),
+            );
+            const result = await loaded();
+            const shipping = shippingOf(result)!;
+
+            shipping.add();
+            shipping.add();
+            await flushPromises();
+            fillIn(shipping.addresses.value[1].fields!, 'Neude 4');
+            await settleEdits();
+
+            // The filled one went out; the empty one behind it was left off.
+            const [, first] = mockUpdate.mock.calls[0];
+            expect(first.checkout_session.customers![0].shipping_addresses).toHaveLength(2);
+            // The address the API gave a reference is the buyer's own, not a third one beside it.
+            expect(shippingOf(result)!.addresses.value).toHaveLength(3);
+            expect(shippingOf(result)!.addresses.value[1].stored?.reference).toBe(
+                'cust-ref-shipping-1',
+            );
+
+            // So a later change to it changes that address, rather than adding it again.
+            // Settled first: the save's own refresh is over before the next edit starts.
+            await settleEdits();
+            shippingOf(result)!.addresses.value[1].fields!.form.value.shippingAddressLine1 =
+                'Neude 5';
+            await settleEdits();
+
+            const [, second] = mockUpdate.mock.calls[1];
+            expect(second.checkout_session.customers![0].shipping_addresses).toEqual([
+                {},
+                expect.objectContaining({
+                    address: expect.objectContaining({ line1: 'Neude 5' }),
+                }),
+            ]);
+        });
+
+        it('offers no more addresses than the session holds', async () => {
+            const stored = ['a', 'b', 'c', 'd'].map((reference) =>
+                storedAddress(reference, 'CHECKOUT_PAGE'),
+            );
+            mockGet.mockResolvedValue(portalUrl(shippingSession('EDITABLE', stored)));
+            const result = await loaded();
+            const shipping = shippingOf(result)!;
+
+            expect(shipping.canAdd.value).toBe(true);
+
+            shipping.add();
+            await flushPromises();
+
+            expect(shipping.addresses.value).toHaveLength(MAX_SHIPPING_ADDRESSES);
+            expect(shipping.canAdd.value).toBe(false);
+        });
+
+        it('drops the choice of a subscription shipped to an address the buyer removed', async () => {
+            const session = shippingSession('EDITABLE', [
+                storedAddress('a'),
+                storedAddress('b', 'CHECKOUT_PAGE'),
+            ]);
+            mockGet.mockResolvedValue(portalUrl(session));
+            mockUpdate.mockResolvedValue(
+                portalUrl(shippingSession('EDITABLE', [storedAddress('a')], { version: 2 })),
+            );
+            const result = await loaded();
+            const shipping = shippingOf(result)!;
+
+            shipping.choices.value[0].reference.value = 'b';
+            shipping.remove(shipping.addresses.value[1].key);
+            await settleEdits();
+
+            // The address it named is going: sending the choice too would name one that is gone.
+            expect(mockUpdate).toHaveBeenCalledWith(PORTAL_URL_ID, {
+                checkout_session: {
+                    expected_version: 1,
+                    customers: [{ shipping_addresses: [{}, null] }],
+                },
+            });
         });
 
         it('removes only an address the buyer added on the checkout page', async () => {

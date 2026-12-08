@@ -787,7 +787,11 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
         if (!key || key === settledKey.value) return;
 
         const sent = snapshotForms(true);
-        const sentAddresses = shippingAddresses.value.map((entries) => [...entries]);
+        // Only as far as the edit reached: an entry a truncated list left off stands for no address
+        // of the saved session, and pairing the whole list against it would pair none of it.
+        const sentAddresses = shippingAddresses.value.map((entries, index) =>
+            entries.slice(0, edit.shipping_addresses?.[index]?.length ?? 0),
+        );
         const sentCodes = new Map(wantedPromotionCodes);
 
         isSaving.value = true;

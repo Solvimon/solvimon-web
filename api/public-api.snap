@@ -886,6 +886,17 @@ export interface SolvimonPaymentSucceededDetail {
  * keeps the customer on the page instead of sending them to the success URL set in Solvimon Desk.
  */
 export type SolvimonPaymentSucceededEvent = CustomEvent<SolvimonPaymentSucceededDetail>;
+/** The `detail` of `solvimon-checkout-session-completed`. */
+export interface SolvimonCheckoutSessionCompletedDetail {
+    /** The tag name of the element that read the completed session. */
+    componentName: string;
+}
+/**
+ * The event the checkout session dispatches when it finds a session that is already complete rather
+ * than one the customer just paid: on its first read, or on a save that answers completed.
+ * `preventDefault()` keeps the customer on the page instead of sending them to the success URL.
+ */
+export type SolvimonCheckoutSessionCompletedEvent = CustomEvent<SolvimonCheckoutSessionCompletedDetail>;
 /**
  * The `detail` of `solvimon-invoice-created`. The order created the invoice whether or not its
  * payment went through, so `paymentStatus` says which: `PAID` and `OVERPAID` are settled, while
@@ -936,10 +947,16 @@ export interface SolvimonEventMap {
     'solvimon-action-request': CustomEvent<ActionRequestDetail>;
     /**
      * A payment went through: in the checkout, in the checkout session once the session completed,
-     * on pay-invoice, or in `payment-method-form` in `payment` mode. The only cancelable event; see
+     * on pay-invoice, or in `payment-method-form` in `payment` mode. Cancelable; see
      * `SolvimonPaymentSucceededEvent`.
      */
     'solvimon-payment-succeeded': SolvimonPaymentSucceededEvent;
+    /**
+     * The checkout session found a session that was already complete, rather than one the customer
+     * paid here. Cancelable, like the payment it stands beside; see
+     * `SolvimonCheckoutSessionCompletedEvent`.
+     */
+    'solvimon-checkout-session-completed': SolvimonCheckoutSessionCompletedEvent;
     /**
      * An on-demand order in subscription details created an invoice, while the customer still sees
      * its receipt. A failed order is not reported here but logged, as `ON_DEMAND_CHARGE_REFUSED` or,

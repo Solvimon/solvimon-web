@@ -1145,18 +1145,37 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
     const successUrl = computed(() => withSessionId(session.value?.success_url));
     const isRedirecting = ref(false);
     const { dispatch, componentName } = useHostEvent();
-    /** A host that cancels `solvimon-payment-succeeded` keeps the customer here, as on any checkout. */
-    const isSuccessRedirectCancelled = ref(false);
-    let isPaymentSucceededSent = false;
+    /** Whether the customer paid here, which decides which completion the host is told of. */
+    let hasPaidHere = false;
+    let isCompletionSent = false;
+    let isRedirectCancelled = false;
+
+    /**
+     * Tells the host the session completed, once, and answers whether the redirect may go ahead.
+     *
+     * Every path that reaches `COMPLETED` comes through here — the first read, a save that answers
+     * completed, and the polling after a payment — so a host can stop the redirect on all of them,
+     * rather than only on the one the event happened to sit on. The two are kept apart because they
+     * are different things to act on: a payment made here is `solvimon-payment-succeeded`, while a
+     * session that was already complete when the page first saw it is
+     * `solvimon-checkout-session-completed`.
+     */
+    const mayRedirect = (): boolean => {
+        if (!isCompletionSent) {
+            isCompletionSent = true;
+            isRedirectCancelled = hasPaidHere
+                ? !dispatch('solvimon-payment-succeeded', { componentName })
+                : !dispatch('solvimon-checkout-session-completed', { componentName });
+        }
+        return !isRedirectCancelled;
+    };
 
     // Read on load or returned by a save: either way the customer goes on to the merchant.
     watch(
         endState,
         (state) => {
             const url =
-                state === 'COMPLETED' && !isSuccessRedirectCancelled.value
-                    ? sanitizeUrl(successUrl.value ?? '')
-                    : '';
+                state === 'COMPLETED' && mayRedirect() ? sanitizeUrl(successUrl.value ?? '') : '';
             isRedirecting.value = !!url;
             if (url) safeUrlRedirect(url);
         },
@@ -1347,17 +1366,9 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
     const readUntilDone = async (paid: boolean): Promise<boolean> => {
         try {
             const response = await service.getCheckoutSession(portalUrlId);
-            // Told before the redirect the completed session sets off, so the host can stop it.
-            if (
-                paid &&
-                response.checkout_session.status === 'COMPLETED' &&
-                !isPaymentSucceededSent
-            ) {
-                isPaymentSucceededSent = true;
-                isSuccessRedirectCancelled.value = !dispatch('solvimon-payment-succeeded', {
-                    componentName,
-                });
-            }
+            // Noted before the session is taken on, so the completion it sets off is told as the
+            // payment it is. Telling the host is `mayRedirect`, which every path comes through.
+            if (paid && response.checkout_session.status === 'COMPLETED') hasPaidHere = true;
             // An OPEN read is not taken on: the forms would be compared with it and saved.
             if (response.status !== 'PUBLISHED' || response.checkout_session.status !== 'OPEN') {
                 portalUrl.value = response;

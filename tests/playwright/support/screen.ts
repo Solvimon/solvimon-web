@@ -26,6 +26,8 @@ export interface ScreenOptions {
     query?: Record<string, string>;
     /** Seeded before the app boots. */
     sessionStorage?: Record<string, string>;
+    /** Events the host cancels, for the flows where that hands the screen back to it. */
+    cancelEvents?: string[];
 }
 
 /** Answered for every screen: each one exchanges the portal token before it does anything else. */
@@ -62,6 +64,7 @@ export async function mountScreen(
             locale: 'en-US',
             portalObject: options.portalObject,
             configuration: options.configuration ?? {},
+            ...(options.cancelEvents ? { cancelEvents: options.cancelEvents } : {}),
         },
     );
 
@@ -114,6 +117,8 @@ export interface HostEvents {
     ready: number;
     /** The actions a screen handed back to the host, in order. */
     actions: { action: string; detail: Record<string, unknown> }[];
+    /** The events the host cancelled, in order. */
+    cancelled: string[];
 }
 
 /** What the host was told: the log sink it passed, and the events the custom element dispatched. */
@@ -127,12 +132,14 @@ export function hostEvents(page: Page): Promise<HostEvents> {
         const errors = read('errors');
         const ready = read('ready');
         const actions = read('actions');
+        const cancelled = read('cancelled');
 
         return {
             logs: Array.isArray(logs) ? logs : [],
             errors: Array.isArray(errors) ? errors : [],
             ready: typeof ready === 'number' ? ready : 0,
             actions: Array.isArray(actions) ? actions : [],
+            cancelled: Array.isArray(cancelled) ? cancelled : [],
         };
     });
 }

@@ -31,9 +31,9 @@ export function getCustomElementHost(
 /**
  * Dispatches an SDK event on `host`: one of `SolvimonEventMap`, with the detail it declares. Every
  * SDK event bubbles and crosses the shadow root, so one listener on a container hears every element
- * inside it. Only `solvimon-payment-succeeded` is cancelable, since only it has a default action, the
- * checkout's redirect, that a host could stop. Without a host there is no one to tell, and it
- * dispatches nothing.
+ * inside it. Only the two events that end on a redirect are cancelable — the payment that succeeded
+ * and the checkout session found already complete — since only they have a default action a host
+ * could stop. Without a host there is no one to tell, and it dispatches nothing.
  *
  * @returns `false` when a listener cancelled the event.
  */
@@ -42,7 +42,8 @@ export function dispatchHostEvent<K extends keyof SolvimonEventMap>(
     name: K,
     detail: SolvimonEventMap[K]['detail'],
 ): boolean {
-    const cancelable = name === 'solvimon-payment-succeeded';
+    const cancelable =
+        name === 'solvimon-payment-succeeded' || name === 'solvimon-checkout-session-completed';
 
     return (
         host?.dispatchEvent(

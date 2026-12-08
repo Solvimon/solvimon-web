@@ -21,6 +21,8 @@ interface TestConfig {
     locale?: string;
     portalObject?: Record<string, unknown>;
     configuration?: Record<string, unknown>;
+    /** Events the host cancels, to drive the flows a host takes over from the SDK. */
+    cancelEvents?: string[];
 }
 
 /** What the tests read back, so the host side of the contract can be asserted on too. */
@@ -30,6 +32,8 @@ interface RecordedEvents {
     ready: number;
     /** The actions a screen hands back to the host, which is where those flows end. */
     actions: { action: string; detail: Record<string, unknown> }[];
+    /** The events the host cancelled, in order, as `cancelEvents` asked. */
+    cancelled: string[];
 }
 
 declare global {
@@ -41,7 +45,7 @@ declare global {
 
 const screenContainer = ref<HTMLDivElement | null>(null);
 
-const events: RecordedEvents = { logs: [], errors: [], ready: 0, actions: [] };
+const events: RecordedEvents = { logs: [], errors: [], ready: 0, actions: [], cancelled: [] };
 window.__SOLVIMON_EVENTS__ = events;
 
 const testConfig = window.__SOLVIMON_TEST_CONFIG__;
@@ -127,6 +131,18 @@ const recordScreenEvents = (container: HTMLElement) => {
         (event) => events.errors.push(getErrorMessage(event)),
         true,
     );
+
+    // A host that takes a flow over: only an event the SDK made cancelable can actually be stopped.
+    for (const name of testConfig?.cancelEvents ?? []) {
+        container.addEventListener(
+            name,
+            (event) => {
+                event.preventDefault();
+                events.cancelled.push(name);
+            },
+            true,
+        );
+    }
 };
 
 onMounted(() => {

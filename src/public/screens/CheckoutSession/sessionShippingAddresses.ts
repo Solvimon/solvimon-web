@@ -72,13 +72,40 @@ export function toShippingFormState(
     };
 }
 
-/** The recipient and address the fields describe; the reference is the API's to give. */
+/**
+ * The recipient and address the fields describe; the reference is the API's to give.
+ *
+ * Every part goes out, empty ones included: a patch merges each field with the one the session
+ * holds, so a part left off keeps its stored value. A part the buyer cleared, and one the country
+ * they moved the address to does not use, would otherwise stay behind under the new address.
+ */
 const toPatch = (
     form: CheckoutFormState,
     format: AddressFormat | undefined,
 ): CheckoutSessionShippingAddressPatch => {
     const { recipient, address } = toShippingAddressDetails(form, '', format);
-    return { recipient, address: { ...address, country: address.country ?? '' } };
+    const { organization, individual } = recipient;
+
+    return {
+        recipient: {
+            ...recipient,
+            ...(organization && {
+                organization: { attention_name: '', ...organization },
+            }),
+            ...(individual && {
+                individual: { name: { first_name: '', last_name: '', ...individual.name } },
+            }),
+        },
+        address: {
+            line1: '',
+            line2: '',
+            city: '',
+            state: '',
+            postal_code: '',
+            ...address,
+            country: address.country ?? '',
+        },
+    };
 };
 
 /**

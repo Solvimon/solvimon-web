@@ -54,7 +54,7 @@ export function useCheckoutForm({
     /** Passed in by the screen: a form made outside `setup()` cannot inject the service itself. */
     checkTaxID?: CustomerService['checkTaxID'];
     /** What the platform asks of this customer's tax id; the subscription it buys says so. */
-    taxIdValidation?: MaybeRefOrGetter<TaxIdValidationSetting>;
+    taxIdValidation?: MaybeRefOrGetter<TaxIdValidationSetting | undefined>;
 }) {
     const isShipped = computed<boolean>(() => toValue(isShippingAddressRequired) ?? false);
 
@@ -276,7 +276,7 @@ export function useCheckoutForm({
         form,
         checkTaxID,
         () => getFieldDisplay(toValue(display), 'companyVatNumber') === 'EDITABLE',
-        () => toValue(taxIdValidation) ?? 'OFF',
+        taxIdValidation,
     );
 
     return {

@@ -48,7 +48,9 @@ export function getFrameOptions({
     const currency = amount.currency.toLowerCase();
     const fields = getFields(email, name);
 
-    if (variant === 'TOKENIZE') {
+    // Stripe Elements refuses a payment of 0, and the API authorizes a zero amount through a
+    // SetupIntent, which is confirmed from a setup the same way a tokenization is.
+    if (variant === 'TOKENIZE' || Number(amount.quantity) === 0) {
         return {
             mode: 'setup',
             currency,

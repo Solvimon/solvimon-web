@@ -55,6 +55,11 @@ describe('getFrameOptions', () => {
             expect(result).toHaveProperty('setup_future_usage', 'off_session');
         });
 
+        it('reads only a number as the zero a setup is opened for', () => {
+            const empty: Amount = { quantity: '', currency: 'EUR' };
+            expect(getFrameOptions({ amount: empty, variant: 'AUTHORIZE' }).mode).toBe('payment');
+        });
+
         it('does not ask to keep the method by default', () => {
             // A payment is a payment: keeping the card is a separate thing the customer agrees to.
             expect(getFrameOptions({ amount: EUR_10, variant: 'AUTHORIZE' })).not.toHaveProperty(
@@ -135,6 +140,12 @@ describe('getFrameOptionsUpdate', () => {
                 getFrameOptions({ amount: EUR_10, variant: 'TOKENIZE' }),
             ),
         ).toBeUndefined();
+    });
+
+    // A promotion code taking the total to nothing, and the customer taking it back.
+    it('needs a new element when the total crosses zero, either way', () => {
+        expect(getFrameOptionsUpdate(authorize(EUR_10), authorize(EUR_0))).toBeUndefined();
+        expect(getFrameOptionsUpdate(authorize(EUR_0), authorize(EUR_10))).toBeUndefined();
     });
 });
 

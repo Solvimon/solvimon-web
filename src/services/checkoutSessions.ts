@@ -5,11 +5,14 @@ import { useConfig } from '@/components/providers/ConfigProvider/composables/use
 import { EXPAND_ALL } from '@/constants';
 import type {
     CheckoutSessionAddressPatch,
+    CheckoutSessionCustomerEntryPatch,
     CheckoutSessionCustomerPatch,
     CheckoutSessionCustomizationPatch,
     CheckoutSessionPatchBody,
     CheckoutSessionPortalUrlResponse,
     CheckoutSessionPreview,
+    CheckoutSessionShippingAddressPatch,
+    CheckoutSessionSubscriptionEntryPatch,
 } from '@/types/checkoutSession';
 
 const CUSTOMER_KEYS = ['email', 'custom_fields', 'individual', 'organization'] as const;
@@ -26,6 +29,7 @@ const ORGANIZATION_KEYS = [
     'registered_address',
     'tax_registrations',
 ] as const;
+const SHIPPING_ADDRESS_KEYS = ['description', 'recipient', 'address'] as const;
 const CUSTOMIZATION_KEYS = [
     'pricing_plan_schedule_id',
     'seats_values',
@@ -83,6 +87,17 @@ const toCustomerPatch = (customer: CheckoutSessionCustomerPatch): CheckoutSessio
     };
 };
 
+const toShippingAddressPatch = (
+    address: CheckoutSessionShippingAddressPatch,
+): CheckoutSessionShippingAddressPatch => {
+    const picked = pickSet(address, SHIPPING_ADDRESS_KEYS, ['description']);
+    const lines = picked.address;
+    return {
+        ...picked,
+        ...(lines && { address: { ...pickSet(lines, ADDRESS_KEYS), country: lines.country } }),
+    };
+};
+
 const toCustomizationPatch = (
     customization: CheckoutSessionCustomizationPatch,
 ): CheckoutSessionCustomizationPatch => ({
@@ -104,22 +119,58 @@ const positional = <T, R extends object>(
 
 export interface CheckoutSessionEdit {
     customers?: (CheckoutSessionCustomerPatch | undefined)[];
+    /**
+     * Per customer, the positional shipping address entries: entry k edits address k, `{}` leaves
+     * it alone, one past the end adds and `null` removes one.
+     */
+    shipping_addresses?: ((CheckoutSessionShippingAddressPatch | null)[] | undefined)[];
     /** Per subscription, the customizations to send, each with its `pricing_plan_schedule_id`. */
     pricing_plan_subscriptions?: (CheckoutSessionCustomizationPatch[] | undefined)[];
+    /** Per subscription, the shipping address it is given by `reference`. */
+    shipping_address_references?: (string | undefined)[];
 }
+
+/** The entries of both arrays an edit keeps per customer or subscription, by position. */
+const zipped = <A, B>(
+    first: (A | undefined)[] | undefined,
+    second: (B | undefined)[] | undefined,
+): { first?: A; second?: B }[] =>
+    Array.from({ length: Math.max(first?.length ?? 0, second?.length ?? 0) }, (_, index) => ({
+        ...(first?.[index] !== undefined && { first: first[index] }),
+        ...(second?.[index] !== undefined && { second: second[index] }),
+    }));
 
 export function toCheckoutSessionPatch(
     expectedVersion: number,
     edit: CheckoutSessionEdit,
 ): CheckoutSessionPatchBody {
-    const customers = positional(edit.customers, (customer) => {
-        const patch = toCustomerPatch(customer);
-        return Object.keys(patch).length ? { customer: patch } : untouched;
-    });
-    const subscriptions = positional(edit.pricing_plan_subscriptions, (customizations) =>
-        customizations.length
-            ? { pricing_plan_schedule_customizations: customizations.map(toCustomizationPatch) }
-            : untouched,
+    const customers = positional(
+        zipped(edit.customers, edit.shipping_addresses),
+        ({ first: customer, second: addresses }): CheckoutSessionCustomerEntryPatch => {
+            const patch = customer && toCustomerPatch(customer);
+            return {
+                ...(patch && Object.keys(patch).length > 0 ? { customer: patch } : {}),
+                ...(addresses?.length
+                    ? {
+                          shipping_addresses: addresses.map((address) =>
+                              address ? toShippingAddressPatch(address) : null,
+                          ),
+                      }
+                    : {}),
+            };
+        },
+    );
+    const subscriptions = positional(
+        zipped(edit.pricing_plan_subscriptions, edit.shipping_address_references),
+        ({ first: customizations, second: reference }): CheckoutSessionSubscriptionEntryPatch => ({
+            ...(customizations?.length
+                ? {
+                      pricing_plan_schedule_customizations:
+                          customizations.map(toCustomizationPatch),
+                  }
+                : {}),
+            ...(reference ? { shipping_address_reference: reference } : {}),
+        }),
     );
 
     return {

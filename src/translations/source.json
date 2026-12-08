@@ -703,6 +703,30 @@
     "defaultMessage": "Shipping address",
     "description": "Label above the address an order is shipped to in the checkout form"
   },
+  "checkout.shipping_addresses.add_button.label": {
+    "defaultMessage": "Add shipping address",
+    "description": "Label of the button that adds a shipping address to the order"
+  },
+  "checkout.shipping_addresses.address.title": {
+    "defaultMessage": "Shipping address",
+    "description": "The heading above one shipping address of the order"
+  },
+  "checkout.shipping_addresses.choice.label": {
+    "defaultMessage": "Ship to",
+    "description": "Label above the shipping addresses one subscription can be shipped to"
+  },
+  "checkout.shipping_addresses.choice.missing": {
+    "defaultMessage": "Choose where this is shipped to.",
+    "description": "Error shown under the shipping address choice while none is chosen"
+  },
+  "checkout.shipping_addresses.missing": {
+    "defaultMessage": "A shipping address is needed to complete this order.",
+    "description": "Shown above the shipping addresses when the order still needs one"
+  },
+  "checkout.shipping_addresses.remove_button.label": {
+    "defaultMessage": "Remove",
+    "description": "Label of the button that takes a shipping address off the order"
+  },
   "checkout.shipping_attention_name.label": {
     "defaultMessage": "Contact person",
     "description": "Label of the person at the company a shipped order is for the attention of"

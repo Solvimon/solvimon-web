@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `createScreen` and `createComponent` now hand back a `mounted` promise alongside `unmount()`, saying whether the element attached, the entry failed to load, or the mount was cancelled. A failed result carries the error and a `retry()`, so a host can show its own fallback and offer another go instead of a blank page. A failed chunk load is no longer an unhandled rejection for a host without an `onLog` — such a host now hears about it through `mounted` rather than through the browser. `attached` means the element is in the container, not that its data is in: `solvimon-ready` still says that.
+- A checkout session shows the shipping addresses of each of its customers. Where the session leaves them editable the buyer fills them in with the form the checkout already uses, adds up to five and removes the ones they added themselves; where it marks them read only they are shown as text, and hidden they are left out. A subscription whose customer has more than one address asks which one it is shipped to, and an address or a choice the session still needs is shown before the payment rather than only disabling the pay button.
 
 ### Fixed
 

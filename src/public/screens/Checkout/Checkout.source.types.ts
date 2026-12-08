@@ -9,6 +9,8 @@ import type {
     Pricing,
     PricingPlanScheduleInfoExpanded,
     PricingPlanSubscriptionExpanded,
+    ShippingAddressAddress,
+    ShippingAddressRecipient,
     TimePeriod,
 } from '@solvimon/solvimon-types';
 import type { CheckoutFormState } from '@/components/customer/CheckoutForm/CheckoutForm.types';
@@ -16,6 +18,7 @@ import type { CheckoutFormDisplay } from '@/components/customer/CheckoutForm/Che
 import type { useCheckoutForm } from '@/components/customer/CheckoutForm/useCheckoutForm';
 import type { OrderSummaryInvoiceSection } from '@/components/subscriptions/OrderSummaryInvoice.types';
 import type { PaymentAuthorizationContext } from '@/components/payments/PaymentIntegrationForm/PaymentIntegrationForm.types';
+import type { ShippingAddressFields } from '@/components/customer/ShippingAddressForm/useShippingAddressFields';
 
 /** `CHANGED`: the customer changed the order while the payment waited for its price. */
 export type PriceSettlement = 'SETTLED' | 'CHANGED' | 'FAILED';
@@ -66,6 +69,45 @@ export interface CheckoutPayment {
 
 export type PaymentRecovery = 'PRICE_CHANGED';
 
+/** One shipping address of a customer, as the checkout shows it or lets it be changed. */
+export interface CheckoutShippingAddress {
+    key: string;
+    /** The address as the order holds it; absent for one the buyer added that is not stored yet. */
+    stored?: {
+        reference: string;
+        recipient?: ShippingAddressRecipient;
+        address: ShippingAddressAddress;
+    };
+    /** The fields, bound live; absent while the addresses are only shown. */
+    fields?: ShippingAddressFields;
+    canRemove: boolean;
+}
+
+/** Which of a customer's shipping addresses one subscription of the order is shipped to. */
+export interface CheckoutShippingAddressChoice {
+    key: string;
+    /** Names the subscription when the customer has several. */
+    title?: string;
+    /** The `reference` of the address chosen. */
+    reference: Ref<string | undefined>;
+    /** Whether the order cannot be paid until one is chosen. */
+    isMissing: Readonly<Ref<boolean>>;
+}
+
+/** The shipping addresses of one customer of the order. */
+export interface CheckoutShippingAddresses {
+    /** Whether the buyer may change the addresses, rather than only see them. */
+    isEditable: Readonly<Ref<boolean>>;
+    addresses: Readonly<Ref<CheckoutShippingAddress[]>>;
+    /** Whether another address may be added; the API stores only so many per customer. */
+    canAdd: Readonly<Ref<boolean>>;
+    add: () => void;
+    remove: (key: string) => void;
+    /** Whether the order cannot be paid until this customer has an address. */
+    isMissing: Readonly<Ref<boolean>>;
+    choices: Readonly<Ref<CheckoutShippingAddressChoice[]>>;
+}
+
 /** The form of one customer of the order. */
 export interface CheckoutCustomerForm {
     key: string;
@@ -74,6 +116,8 @@ export interface CheckoutCustomerForm {
     isTypeLocked?: boolean;
     /** Names the section when the order has several customers. */
     title?: string;
+    /** Left out by a flow that does not ship, or for a customer whose addresses are hidden. */
+    shippingAddresses?: CheckoutShippingAddresses;
 }
 
 /** The quantities of one subscription of the order, and the promotion code it takes. */

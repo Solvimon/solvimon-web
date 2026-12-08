@@ -16,6 +16,7 @@ import type {
     CheckoutSessionPreview,
 } from '@/types/checkoutSession';
 import { providerMockLogger } from '@/test-utils/providerMock';
+import type { CheckoutShippingAddress } from '@/public/screens/Checkout/Checkout.source.types';
 
 const {
     mockGet,
@@ -98,6 +99,7 @@ const createSession = (overrides: Partial<CheckoutSession> = {}): CheckoutSessio
                 tax_ids: 'EDITABLE',
                 email: 'EDITABLE',
                 custom_fields: 'HIDDEN',
+                shipping_addresses: 'HIDDEN',
             },
         },
     ],
@@ -493,6 +495,7 @@ describe('useCheckoutSession', () => {
                                 tax_ids: 'HIDDEN',
                                 email: 'READ_ONLY',
                                 custom_fields: 'HIDDEN',
+                                shipping_addresses: 'HIDDEN',
                             },
                         },
                     ],
@@ -1077,6 +1080,7 @@ describe('useCheckoutSession', () => {
                     tax_ids: 'HIDDEN' as const,
                     email: 'HIDDEN' as const,
                     custom_fields: 'HIDDEN' as const,
+                    shipping_addresses: 'HIDDEN' as const,
                 },
             };
             mockGet.mockResolvedValue(
@@ -2705,6 +2709,261 @@ describe('useCheckoutSession', () => {
             const { endState } = await loaded();
 
             expect(endState.value).toBeUndefined();
+        });
+    });
+
+    describe('shipping addresses', () => {
+        const storedAddress = (
+            reference: string,
+            source: 'PLATFORM' | 'CHECKOUT_PAGE' = 'PLATFORM',
+        ) => ({
+            reference,
+            source,
+            recipient: {
+                type: 'ORGANIZATION' as const,
+                organization: { company_name: 'Acme' },
+                phone_number: '+31612345678',
+                email: 'ship@acme.test',
+            },
+            address: {
+                line1: 'Oudegracht 1',
+                postal_code: '3511AA',
+                city: 'Utrecht',
+                country: 'NL',
+            },
+        });
+
+        const shippingSession = (
+            display: 'EDITABLE' | 'READ_ONLY' | 'HIDDEN',
+            addresses: ReturnType<typeof storedAddress>[] = [],
+            overrides: Partial<CheckoutSession> = {},
+        ): Partial<CheckoutSession> => ({
+            customers: [
+                {
+                    ...createSession().customers[0],
+                    effective_display: {
+                        ...createSession().customers[0].effective_display!,
+                        shipping_addresses: display,
+                    },
+                    shipping_addresses: addresses,
+                },
+            ],
+            ...overrides,
+        });
+
+        const shippingOf = (result: ReturnType<typeof useCheckoutSession>, index = 0) =>
+            result.source.customerForms!.value[index].shippingAddresses;
+
+        /** Fills in everything an address needs, so it is ready to be sent. */
+        const fillIn = (fields: NonNullable<CheckoutShippingAddress['fields']>, line1: string) => {
+            Object.assign(fields.form.value, {
+                type: 'ORGANIZATION',
+                companyLegalName: 'Acme',
+                email: 'ship@acme.test',
+                shippingCountry: 'NL',
+                shippingAddressLine1: line1,
+                shippingPostalCode: '3511AA',
+                shippingCity: 'Utrecht',
+                shippingPhoneNumber: '+31612345678',
+            });
+        };
+
+        it('gives each address of the customer fields to change while they are editable', async () => {
+            mockGet.mockResolvedValue(portalUrl(shippingSession('EDITABLE', [storedAddress('a')])));
+            const result = await loaded();
+            const shipping = shippingOf(result)!;
+
+            expect(shipping.isEditable.value).toBe(true);
+            expect(shipping.addresses.value).toHaveLength(1);
+            expect(shipping.addresses.value[0].fields!.form.value.shippingAddressLine1).toBe(
+                'Oudegracht 1',
+            );
+            expect(shipping.addresses.value[0].canRemove).toBe(false);
+        });
+
+        it('shows an address as text while it may only be read', async () => {
+            mockGet.mockResolvedValue(
+                portalUrl(shippingSession('READ_ONLY', [storedAddress('a')])),
+            );
+            const result = await loaded();
+            const shipping = shippingOf(result)!;
+
+            expect(shipping.isEditable.value).toBe(false);
+            expect(shipping.addresses.value[0].fields).toBeUndefined();
+            expect(shipping.addresses.value[0].stored?.reference).toBe('a');
+            expect(shipping.canAdd.value).toBe(false);
+        });
+
+        it('leaves the addresses off the customer while they are hidden', async () => {
+            mockGet.mockResolvedValue(portalUrl(shippingSession('HIDDEN', [storedAddress('a')])));
+            const result = await loaded();
+
+            expect(shippingOf(result)).toBeUndefined();
+        });
+
+        it('sends a changed address in full, at its own position', async () => {
+            mockGet.mockResolvedValue(portalUrl(shippingSession('EDITABLE', [storedAddress('a')])));
+            mockUpdate.mockResolvedValue(
+                portalUrl(shippingSession('EDITABLE', [storedAddress('a')], { version: 2 })),
+            );
+            const result = await loaded();
+
+            shippingOf(result)!.addresses.value[0].fields!.form.value.shippingAddressLine1 =
+                'Oudegracht 2';
+            await settleEdits();
+
+            expect(mockUpdate).toHaveBeenCalledWith(PORTAL_URL_ID, {
+                checkout_session: {
+                    expected_version: 1,
+                    customers: [
+                        {
+                            shipping_addresses: [
+                                {
+                                    recipient: {
+                                        type: 'ORGANIZATION',
+                                        organization: { company_name: 'Acme' },
+                                        phone_number: '+31612345678',
+                                        email: 'ship@acme.test',
+                                    },
+                                    address: {
+                                        line1: 'Oudegracht 2',
+                                        postal_code: '3511AA',
+                                        city: 'Utrecht',
+                                        country: 'NL',
+                                    },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            });
+        });
+
+        it('adds an address the buyer filled in past the end of the list', async () => {
+            mockGet.mockResolvedValue(portalUrl(shippingSession('EDITABLE', [storedAddress('a')])));
+            mockUpdate.mockResolvedValue(
+                portalUrl(
+                    shippingSession(
+                        'EDITABLE',
+                        [storedAddress('a'), storedAddress('cust-ref-shipping-1', 'CHECKOUT_PAGE')],
+                        { version: 2 },
+                    ),
+                ),
+            );
+            const result = await loaded();
+            const shipping = shippingOf(result)!;
+
+            shipping.add();
+            await flushPromises();
+            fillIn(shipping.addresses.value[1].fields!, 'Neude 4');
+            await settleEdits();
+
+            const [, body] = mockUpdate.mock.calls[0];
+            expect(body.checkout_session.customers).toEqual([
+                {
+                    shipping_addresses: [
+                        {},
+                        expect.objectContaining({
+                            address: expect.objectContaining({ line1: 'Neude 4' }),
+                        }),
+                    ],
+                },
+            ]);
+            // The address the API stored is the one the buyer added, not another on top of it.
+            expect(shippingOf(result)!.addresses.value).toHaveLength(2);
+            expect(shippingOf(result)!.addresses.value[1].stored?.reference).toBe(
+                'cust-ref-shipping-1',
+            );
+        });
+
+        it('keeps an address that is still being filled in to itself', async () => {
+            mockGet.mockResolvedValue(portalUrl(shippingSession('EDITABLE', [storedAddress('a')])));
+            const result = await loaded();
+            const shipping = shippingOf(result)!;
+
+            shipping.add();
+            await flushPromises();
+            shipping.addresses.value[1].fields!.form.value.shippingAddressLine1 = 'Neude';
+            await settleEdits();
+
+            expect(mockUpdate).not.toHaveBeenCalled();
+        });
+
+        it('removes only an address the buyer added on the checkout page', async () => {
+            mockGet.mockResolvedValue(
+                portalUrl(
+                    shippingSession('EDITABLE', [
+                        storedAddress('a'),
+                        storedAddress('b', 'CHECKOUT_PAGE'),
+                    ]),
+                ),
+            );
+            mockUpdate.mockResolvedValue(
+                portalUrl(shippingSession('EDITABLE', [storedAddress('a')], { version: 2 })),
+            );
+            const result = await loaded();
+            const shipping = shippingOf(result)!;
+
+            expect(shipping.addresses.value.map(({ canRemove }) => canRemove)).toEqual([
+                false,
+                true,
+            ]);
+
+            shipping.remove(shipping.addresses.value[1].key);
+            await settleEdits();
+
+            expect(mockUpdate).toHaveBeenCalledWith(PORTAL_URL_ID, {
+                checkout_session: {
+                    expected_version: 1,
+                    customers: [{ shipping_addresses: [{}, null] }],
+                },
+            });
+            expect(shippingOf(result)!.addresses.value).toHaveLength(1);
+        });
+
+        it('sends the address a subscription is shipped to once the buyer chooses it', async () => {
+            const session = shippingSession('EDITABLE', [storedAddress('a'), storedAddress('b')]);
+            mockGet.mockResolvedValue(portalUrl(session));
+            mockUpdate.mockResolvedValue(portalUrl({ ...session, version: 2 }));
+            const result = await loaded();
+            const [choice] = shippingOf(result)!.choices.value;
+
+            expect(choice.title).toBeUndefined();
+            choice.reference.value = 'b';
+            await settleEdits();
+
+            expect(mockUpdate).toHaveBeenCalledWith(PORTAL_URL_ID, {
+                checkout_session: {
+                    expected_version: 1,
+                    pricing_plan_subscriptions: [{ shipping_address_reference: 'b' }],
+                },
+            });
+        });
+
+        it('asks nothing to be chosen while the customer has one address', async () => {
+            mockGet.mockResolvedValue(portalUrl(shippingSession('EDITABLE', [storedAddress('a')])));
+            const result = await loaded();
+
+            expect(shippingOf(result)!.choices.value).toEqual([]);
+        });
+
+        it('shows what the session still misses before the payment', async () => {
+            mockGet.mockResolvedValue(
+                portalUrl(
+                    shippingSession('EDITABLE', [storedAddress('a'), storedAddress('b')], {
+                        missing_fields: [
+                            'checkout_session.customers.0.shipping_addresses',
+                            'checkout_session.pricing_plan_subscriptions.0.shipping_address_reference',
+                        ],
+                    }),
+                ),
+            );
+            const result = await loaded();
+            const shipping = shippingOf(result)!;
+
+            expect(shipping.isMissing.value).toBe(true);
+            expect(shipping.choices.value[0].isMissing.value).toBe(true);
+            expect(result.source.canPay!.value).toBe(false);
         });
     });
 });

@@ -56,7 +56,12 @@ export type SolvimonMountResult =
     | {
           status: 'failed';
           error: unknown;
-          /** Mounts the same thing again into the same container: the retry to offer a customer. */
+          /**
+           * Mounts the same thing again into the same container: the retry to offer a customer.
+           * The same instance however often it is called, so a button pressed twice does not put
+           * two elements in the container. It throws where `createScreen` would — a container
+           * named by a selector that has since left the page.
+           */
           retry: () => SolvimonMountInstance;
       }
     | { status: 'cancelled' };
@@ -73,7 +78,8 @@ export interface SolvimonMountInstance {
     unmount: () => void;
     /**
      * Settles once the element is attached, its entry failed to load, or the mount was cancelled.
-     * It never rejects, so a host that does not care can leave it alone.
+     * It never rejects — a throw while the element is built is handed back as `failed` too — so a
+     * host that does not care can leave it alone.
      */
     mounted: Promise<SolvimonMountResult>;
 }

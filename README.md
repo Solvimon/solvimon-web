@@ -121,7 +121,8 @@ instance whose `unmount()` removes the element, or cancels the mount if the elem
 yet; `const { unmount } = solvimon.createScreen(…)` works too.
 
 The instance's `mounted` promise says how the mount ended, so a failed entry does not leave the page
-blank. It never rejects.
+blank. It never rejects: a chunk that fails to load and a throw while the element is built both come
+back as `failed`.
 
 ```ts
 const result = await checkout.mounted;
@@ -134,7 +135,12 @@ if (result.status === 'failed') {
 
 `status` is `'attached'` once the element is in the container — which is not the same as its data
 being there: for that, listen for `solvimon-ready`. It is `'cancelled'` when `unmount()` was called,
-or the container left the page, before the entry loaded.
+or the container left the page, before the entry loaded. A container that was never in the page
+still mounts, so a host can build its subtree before attaching it.
+
+`retry()` returns the same instance however often it is called, so a button pressed twice mounts
+once. Like `createScreen` itself, it throws when the container was named by a selector that no
+longer matches.
 
 ### When an element fails
 

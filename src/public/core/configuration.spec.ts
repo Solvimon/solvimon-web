@@ -267,6 +267,61 @@ describe('createSolvimonCore', () => {
         expect(container.children).toHaveLength(1);
     });
 
+    it('mounts once however often a host presses its retry', async () => {
+        mockEnsureDefined.mockReturnValueOnce(Promise.reject(new Error('chunk 404')));
+
+        const result = await createSolvimonCore({ environment: 'TEST' }).createComponent(
+            'invoices-list',
+            { container, portalObject },
+        ).mounted;
+
+        if (result.status !== 'failed') throw new Error('expected the first mount to fail');
+
+        // A customer pressing the retry button twice: one element, and one handle to take it back.
+        const first = result.retry();
+        const second = result.retry();
+        await Promise.all([first.mounted, second.mounted]);
+
+        expect(container.children).toHaveLength(1);
+        expect(second).toBe(first);
+    });
+
+    it('mounts into a container the host has not put in the page yet', async () => {
+        const offscreen = document.createElement('div');
+
+        const result = await createSolvimonCore({ environment: 'TEST' }).createComponent(
+            'invoices-list',
+            { container: offscreen, portalObject },
+        ).mounted;
+
+        // Building a subtree before attaching it is a host's business, not a cancelled mount.
+        expect(result.status).toBe('attached');
+        expect(offscreen.children).toHaveLength(1);
+    });
+
+    it('hands back a failure instead of rejecting when building the element throws', async () => {
+        const unhandled = vi.fn();
+        window.addEventListener('unhandledrejection', unhandled);
+        // A host's own property setter or a listener that is not one throws in here; in the browser
+        // `addEventListener(name, undefined)` is a TypeError, which this stands in for.
+        const create = vi.spyOn(document, 'createElement').mockImplementationOnce(() => {
+            throw new TypeError('not a listener');
+        });
+
+        const result = await createSolvimonCore({ environment: 'TEST' }).createComponent(
+            'invoices-list',
+            { container, portalObject },
+        ).mounted;
+
+        create.mockRestore();
+        window.removeEventListener('unhandledrejection', unhandled);
+
+        expect(result).toMatchObject({ status: 'failed' });
+        // Nothing half-built is left behind, and the host hears about it through the result.
+        expect(container.children).toHaveLength(0);
+        expect(unhandled).not.toHaveBeenCalled();
+    });
+
     it('reports a failed screen mount the same way, with a retry', async () => {
         mockEnsureDefined.mockReturnValueOnce(Promise.reject(new Error('chunk 404')));
 

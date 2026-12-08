@@ -30,7 +30,13 @@ const { validation, form, updateInitialState, submit, hasChanges, isRequired } =
         onSubmit: ({ customerId, payload }) => props.updateCustomer({ customerId, payload }),
     });
 
-const taxIdCheck = useTaxIDValidationCheck(form, createCustomerService().checkTaxID);
+// Not the platform's setting: this form offers the check and holds nothing back on its outcome.
+const taxIdCheck = useTaxIDValidationCheck(
+    form,
+    createCustomerService().checkTaxID,
+    true,
+    'VALIDATE',
+);
 
 const fields = reactive({
     email: formControlModel(form, 'email', asOptionalText),

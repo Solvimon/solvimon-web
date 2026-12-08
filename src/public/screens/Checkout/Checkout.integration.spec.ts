@@ -81,6 +81,9 @@ vi.mock('@solvimon/solvimon-ui', async () => {
  * The screen leans on its view composable for everything it renders, so it is the one thing that has
  * to be steered: the fields below are what the template reads to decide what to show.
  */
+/** What a platform requiring a valid tax id holds a payment back for. */
+const holdsBack = (status?: string) => !!status && status !== 'VALID';
+
 vi.mock('./useCheckout.view', async () => {
     const { ref: r, computed: c } = await import('vue');
 
@@ -110,6 +113,11 @@ vi.mock('./useCheckout.view', async () => {
                 taxIdCheck: {
                     settleTaxIDCheck,
                     taxIdCheckStatus: c(() => taxIdCheckStatus.value),
+                    // As a platform that requires a valid tax id: anything but VALID holds back.
+                    isBlockingOutcome: holdsBack,
+                    blockingTaxIdStatus: c(() =>
+                        holdsBack(taxIdCheckStatus.value) ? taxIdCheckStatus.value : undefined,
+                    ),
                     isTaxIDCheckPending: c(() => isTaxIDCheckPending.value),
                 },
                 getIsFieldRequired: () => false,

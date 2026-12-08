@@ -43,6 +43,10 @@ import { useLogger } from '@/components/providers';
 import { useHostEvent } from '@/components/providers/HostElementProvider/composables/useHostEvent';
 import type { PortalLinkEnding } from '@/components/providers/AuthProvider/AuthProvider.lib';
 import { useCheckoutForm } from '@/components/customer/CheckoutForm/useCheckoutForm';
+import {
+    readTaxIdValidation,
+    type TaxIdValidationSetting,
+} from '@/composables/useTaxIDValidationCheck';
 import { getInitialState } from '@/components/customer/CheckoutForm/CheckoutForm.lib';
 import { useWatchDebounced } from '@/composables/useWatchDebounced';
 import { usePaymentMethodOptions } from '@/composables/usePaymentMethodOptions';
@@ -233,6 +237,31 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
 
     const { checkTaxID } = createCustomerService();
 
+    /**
+     * What is asked of one customer's tax id. A customer is not the subscription at its own
+     * position — it may buy several, or none — so each subscription is matched to the customer it
+     * names, and the strictest of what they ask is what the form goes by.
+     */
+    const taxIdValidationOf = (index: number): TaxIdValidationSetting | undefined => {
+        const customer = session.value?.customers[index];
+        if (!customer) return undefined;
+
+        const asked = (session.value?.pricing_plan_subscriptions ?? [])
+            .filter((entry) => {
+                const { customer_reference: reference, customer_id: id } =
+                    entry.pricing_plan_subscription;
+                return (
+                    (!!reference && customer.customer?.reference === reference) ||
+                    (!!id && customer.customer_id === id)
+                );
+            })
+            .map((entry) => readTaxIdValidation(entry));
+
+        return asked.includes('REQUIRE_VALID')
+            ? 'REQUIRE_VALID'
+            : asked.find((setting) => setting !== undefined);
+    };
+
     const createForm = (index: number) =>
         useCheckoutForm({
             initialState: {},
@@ -240,6 +269,8 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
             // Every change is saved to the session, not only those that move the price.
             onRequiredFieldChange: () => {},
             display: () => displayOf(index),
+            // What the subscriptions this customer buys ask of their tax id.
+            taxIdValidation: () => taxIdValidationOf(index),
             alsoRequired: () => missingFormFields.value[index] ?? [],
             // A guess would be saved into the merchant's session as the customer's country.
             guessCountry: false,

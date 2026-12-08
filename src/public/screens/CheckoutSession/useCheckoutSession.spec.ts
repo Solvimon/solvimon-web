@@ -2707,4 +2707,66 @@ describe('useCheckoutSession', () => {
             expect(endState.value).toBeUndefined();
         });
     });
+
+    describe('tax id validation', () => {
+        /** A customer of the session, and a subscription of theirs that asks what it is given. */
+        const buyer = (reference: string) => ({
+            ...createSession().customers[0],
+            customer: {
+                ...createSession().customers[0].customer!,
+                reference,
+            },
+        });
+
+        const boughtBy = (reference: string, taxIdValidation?: string) => ({
+            ...createSession().pricing_plan_subscriptions[0],
+            pricing_plan_subscription: {
+                reference: `sub-${reference}`,
+                customer_reference: reference,
+            },
+            ...(taxIdValidation ? { tax_settings: { tax_id_validation: taxIdValidation } } : {}),
+        });
+
+        it('asks of each customer what the subscriptions they buy ask, not what their position does', async () => {
+            mockGet.mockResolvedValue(
+                portalUrl({
+                    customers: [buyer('cust-a'), buyer('cust-b')],
+                    // In the other order: by position, each customer would read the other's setting.
+                    pricing_plan_subscriptions: [
+                        boughtBy('cust-b', 'REQUIRE_VALID'),
+                        boughtBy('cust-a'),
+                    ],
+                }),
+            );
+            const { source } = await loaded();
+            const forms = source.customerForms!.value;
+
+            expect(forms[0].form.taxIdCheck.isValidationOn.value).toBe(false);
+            expect(forms[1].form.taxIdCheck.isValidationOn.value).toBe(true);
+        });
+
+        it('goes by the strictest of several subscriptions of one customer', async () => {
+            mockGet.mockResolvedValue(
+                portalUrl({
+                    customers: [buyer('cust-a')],
+                    pricing_plan_subscriptions: [
+                        boughtBy('cust-a', 'VALIDATE'),
+                        {
+                            ...boughtBy('cust-a', 'REQUIRE_VALID'),
+                            pricing_plan_subscription: {
+                                reference: 'sub-cust-a-2',
+                                customer_reference: 'cust-a',
+                            },
+                        },
+                    ],
+                }),
+            );
+            const { source } = await loaded();
+
+            // REQUIRE_VALID is what holds a rejected number back; VALIDATE alone would not.
+            const { taxIdCheck } = source.customerForms!.value[0].form;
+            expect(taxIdCheck.isValidationOn.value).toBe(true);
+            expect(taxIdCheck.isBlockingOutcome('NOT_VALID')).toBe(true);
+        });
+    });
 });

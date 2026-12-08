@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The checkout now asks the subscription it sells whether VAT numbers are checked at all. `tax_settings.tax_id_validation` on the template subscription says `VALIDATE`, which offers a Check button by the VAT number and shows what came back without holding the payment back, or `REQUIRE_VALID`, which also waits for a check that says the number is valid before the payment goes out. A subscription that says nothing checks nothing: no Check button, no VIES notice, and no check on the submit.
+- Where a valid tax id is required, the VAT number in the form is checked again on the submit before anything is authorized, so a number changed after it was checked by hand is never paid on unchecked.
+
 ### Fixed
 
 - A Stripe checkout with nothing to pay now opens the payment form: at a zero amount the Payment Element is mounted to set the method up rather than to charge it, which is how such an authorization is carried out. Stripe refuses a payment of zero, so a free trial or a checkout session with a total of zero had no form to fill in. Paying one needs the API to authorize a zero amount through a SetupIntent, which is not released yet.

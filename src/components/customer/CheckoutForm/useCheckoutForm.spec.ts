@@ -5,6 +5,7 @@ import * as addressFormat from './addressFormat';
 import { useCheckoutForm } from './useCheckoutForm';
 import type { CheckoutFormState } from './CheckoutForm.types';
 import type { CheckoutFormDisplay } from './CheckoutForm.lib';
+import type { TaxIdValidationSetting } from '@/composables/useTaxIDValidationCheck';
 
 const { mockGetGeoLocation } = vi.hoisted(() => ({
     mockGetGeoLocation: vi.fn<() => Promise<{ country: string }>>(),
@@ -42,10 +43,12 @@ const mountForm = (
         isShippingAddressRequired = false,
         display,
         checkTaxID,
+        taxIdValidation,
     }: {
         isShippingAddressRequired?: boolean;
         display?: CheckoutFormDisplay;
         checkTaxID?: (payload: never) => Promise<never>;
+        taxIdValidation?: TaxIdValidationSetting;
     } = {},
 ) => {
     let result: ReturnType<typeof useCheckoutForm> | undefined;
@@ -58,6 +61,7 @@ const mountForm = (
                 isShippingAddressRequired,
                 display,
                 checkTaxID: checkTaxID as never,
+                taxIdValidation,
             });
         },
         render: () => h('div'),
@@ -443,13 +447,21 @@ describe('useCheckoutForm', () => {
     });
 
     describe('the VAT number check', () => {
-        it('asks about a number the customer can edit', async () => {
-            const checkTaxID = vi.fn().mockResolvedValue({ data: [] });
-            const form = mountForm(vi.fn(), { checkTaxID })();
+        /** A company purchase with a VAT number, which is what the check asks about. */
+        const aCompanyPurchase = async (form: ReturnType<typeof useCheckoutForm>) => {
             form.form.value.type = 'ORGANIZATION';
             form.form.value.companyLegalName = 'Acme B.V.';
             form.form.value.companyVatNumber = 'NL863950310B01';
             await nextTick();
+        };
+
+        it('asks about a number the customer can edit', async () => {
+            const checkTaxID = vi.fn().mockResolvedValue({ data: [] });
+            const form = mountForm(vi.fn(), {
+                checkTaxID,
+                taxIdValidation: 'REQUIRE_VALID',
+            })();
+            await aCompanyPurchase(form);
 
             await form.taxIdCheck.settleTaxIDCheck();
 
@@ -460,16 +472,39 @@ describe('useCheckoutForm', () => {
             const checkTaxID = vi.fn().mockResolvedValue({ data: [] });
             const form = mountForm(vi.fn(), {
                 checkTaxID,
+                taxIdValidation: 'REQUIRE_VALID',
                 display: { tax_ids: 'READ_ONLY' },
             })();
-            form.form.value.type = 'ORGANIZATION';
-            form.form.value.companyLegalName = 'Acme B.V.';
-            form.form.value.companyVatNumber = 'NL863950310B01';
-            await nextTick();
+            await aCompanyPurchase(form);
 
             await expect(form.taxIdCheck.settleTaxIDCheck()).resolves.toBeUndefined();
 
             expect(checkTaxID).not.toHaveBeenCalled();
+        });
+
+        it('asks nothing for a platform that does not have its tax ids checked', async () => {
+            const checkTaxID = vi.fn().mockResolvedValue({ data: [] });
+            const form = mountForm(vi.fn(), { checkTaxID, taxIdValidation: 'OFF' })();
+            await aCompanyPurchase(form);
+
+            await expect(form.taxIdCheck.settleTaxIDCheck()).resolves.toBeUndefined();
+
+            expect(checkTaxID).not.toHaveBeenCalled();
+            expect(form.taxIdCheck.showViesCheckNotice.value).toBeFalsy();
+        });
+
+        it('checks a number without holding the payment back where no valid one is required', async () => {
+            const checkTaxID = vi.fn().mockResolvedValue({
+                data: [{ validation_date: '', source: 'VIES', valid: 'NOT_VALID', message: '' }],
+            });
+            const form = mountForm(vi.fn(), { checkTaxID, taxIdValidation: 'VALIDATE' })();
+            await aCompanyPurchase(form);
+
+            await form.taxIdCheck.settleTaxIDCheck();
+
+            expect(checkTaxID).toHaveBeenCalledTimes(1);
+            expect(form.taxIdCheck.taxIdCheckStatus.value).toBe('NOT_VALID');
+            expect(form.taxIdCheck.blockingTaxIdStatus.value).toBeUndefined();
         });
     });
 });

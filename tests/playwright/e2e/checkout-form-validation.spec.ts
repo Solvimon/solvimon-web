@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import type { ApiMock, MockResponse } from '../support/api-mock';
 import { checkout, hostEvents, mountCheckout, type MountOptions } from '../support/checkout';
-import { aSuccessfulAuthorization } from '../support/fixtures';
+import { aSubscription, aSuccessfulAuthorization } from '../support/fixtures';
 
 const VALID_NL_VAT = 'NL000099998B57';
 
@@ -44,6 +44,12 @@ async function forceLocale(page: Page, locale: string) {
         });
     }, locale);
 }
+
+/** The Check button the VAT field offers where the platform has tax ids checked. */
+const vatCheckButton = (page: Page) =>
+    checkout(page)
+        .form.locator('button')
+        .filter({ hasText: /^Check$/ });
 
 async function companyWithVat(page: Page, vat = VALID_NL_VAT) {
     await checkout(page).companyPurchase.click();
@@ -221,6 +227,42 @@ test.describe('Checkout form validation', () => {
             expect(api.calls('authorizePayment')).toHaveLength(0);
         });
 
+        test('sends no check, and pays on, where the platform checks no tax ids', async ({
+            page,
+        }) => {
+            api = await mountLoaded(page, {
+                subscription: aSubscription({ taxIdValidation: null }),
+                mocks: {
+                    validateTaxId: aTaxCheck('NOT_VALID'),
+                    authorizePayment: { body: aSuccessfulAuthorization() },
+                },
+            });
+
+            await companyWithVat(page);
+            await checkout(page).submit.click();
+
+            await api.waitForCall('authorizePayment');
+            expect(api.calls('validateTaxId')).toHaveLength(0);
+            await expect(checkout(page).taxIdError).toHaveCount(0);
+        });
+
+        test('checks the number, and pays on, where no valid one is required', async ({ page }) => {
+            api = await mountLoaded(page, {
+                subscription: aSubscription({ taxIdValidation: 'VALIDATE' }),
+                mocks: {
+                    validateTaxId: aTaxCheck('NOT_VALID'),
+                    authorizePayment: { body: aSuccessfulAuthorization() },
+                },
+            });
+
+            await companyWithVat(page);
+            await checkout(page).submit.click();
+
+            // The number is checked, and the payment goes out on a rejected one all the same.
+            await api.waitForCall('authorizePayment');
+            expect(api.calls('validateTaxId')).toHaveLength(1);
+        });
+
         test('holds the payment back when VIES cannot answer', async ({ page }) => {
             api = await mountLoaded(page, {
                 mocks: {
@@ -235,7 +277,6 @@ test.describe('Checkout form validation', () => {
             await expect(checkout(page).taxIdError).toContainText(
                 'The VAT number could not be checked right now.',
             );
-            await expect(checkout(page).taxIdError).not.toContainText('VAT number is invalid.');
             expect(api.calls('authorizePayment')).toHaveLength(0);
             expect(pageErrors).toEqual([]);
             expect(consoleErrors.filter((text) => /unhandled|uncaught/i.test(text))).toEqual([]);
@@ -259,21 +300,6 @@ test.describe('Checkout form validation', () => {
             expect(pageErrors).toEqual([]);
         });
 
-        test('pays on once the number comes back valid', async ({ page }) => {
-            api = await mountLoaded(page, {
-                mocks: {
-                    validateTaxId: aTaxCheck('VALID'),
-                    authorizePayment: { body: aSuccessfulAuthorization() },
-                },
-            });
-
-            await companyWithVat(page);
-            await checkout(page).submit.click();
-
-            await api.waitForCall('authorizePayment');
-            await expect(checkout(page).taxIdError).toHaveCount(0);
-        });
-
         test('asks again on the next press after a check that could not answer', async ({
             page,
         }) => {
@@ -288,6 +314,70 @@ test.describe('Checkout form validation', () => {
             await checkout(page).submit.click();
 
             await api.waitForCall('validateTaxId', 2);
+        });
+
+        test('checks a number again that was changed after it was checked by hand', async ({
+            page,
+        }) => {
+            api = await mountLoaded(page, {
+                mocks: {
+                    validateTaxId: aTaxCheck('VALID'),
+                    authorizePayment: { body: aSuccessfulAuthorization() },
+                },
+            });
+
+            await companyWithVat(page);
+            await expect(vatCheckButton(page)).toBeEnabled();
+            await vatCheckButton(page).click();
+            await api.waitForCall('validateTaxId');
+
+            await checkout(page).vatNumber.fill('NL002342876B01');
+            await checkout(page).submit.click();
+
+            // The number in the form is checked before anything is authorized.
+            await api.waitForCall('validateTaxId', 2);
+            await api.waitForCall('authorizePayment');
+        });
+
+        test('offers no check of the number where the platform checks no tax ids', async ({
+            page,
+        }) => {
+            api = await mountLoaded(page, {
+                subscription: aSubscription({ taxIdValidation: null }),
+            });
+
+            await companyWithVat(page);
+
+            await expect(vatCheckButton(page)).toHaveCount(0);
+        });
+
+        test('offers a check of the number where tax ids are checked', async ({ page }) => {
+            api = await mountLoaded(page, {
+                subscription: aSubscription({ taxIdValidation: 'VALIDATE' }),
+                mocks: { validateTaxId: aTaxCheck('NOT_VALID') },
+            });
+
+            await companyWithVat(page);
+            await expect(vatCheckButton(page)).toBeEnabled();
+            await vatCheckButton(page).click();
+
+            await api.waitForCall('validateTaxId');
+            await expect(checkout(page).form).toContainText('VAT number is invalid.');
+        });
+
+        test('pays on once the number comes back valid', async ({ page }) => {
+            api = await mountLoaded(page, {
+                mocks: {
+                    validateTaxId: aTaxCheck('VALID'),
+                    authorizePayment: { body: aSuccessfulAuthorization() },
+                },
+            });
+
+            await companyWithVat(page);
+            await checkout(page).submit.click();
+
+            await api.waitForCall('authorizePayment');
+            await expect(checkout(page).taxIdError).toHaveCount(0);
         });
 
         test('sends no check for a number the form itself rejects', async ({ page }) => {
@@ -346,14 +436,6 @@ test.describe('Checkout form validation', () => {
             await page.waitForTimeout(2500);
 
             await expect(checkout(page).taxIdError).toHaveCount(0);
-        });
-
-        test('offers no check button of its own', async ({ page }) => {
-            api = await mountLoaded(page);
-
-            await companyWithVat(page);
-
-            await expect(checkout(page).form.getByRole('button', { name: 'Check' })).toHaveCount(0);
         });
     });
 

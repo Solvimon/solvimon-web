@@ -71,6 +71,7 @@ import { getFirstPricingPlanScheduleOfType } from '@/utils/pricingPlanSchedule';
 import { splitInvoiceByRecurrence } from '@/utils/invoice';
 import { getSubscriptionName } from '@/utils/subscription';
 import { safeUrlRedirect, sanitizeUrl } from '@/utils/url';
+import { hasPaymentRedirectReturn } from '@/utils/paymentRedirect';
 import type { CheckoutFormState } from '@/components/customer/CheckoutForm/CheckoutForm.types';
 import type { OrderSummaryInvoiceSection } from '@/components/subscriptions/OrderSummaryInvoice.types';
 import type {
@@ -1145,8 +1146,13 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
     const successUrl = computed(() => withSessionId(session.value?.success_url));
     const isRedirecting = ref(false);
     const { dispatch, componentName } = useHostEvent();
-    /** Whether the customer paid here, which decides which completion the host is told of. */
-    let hasPaidHere = false;
+    /**
+     * Whether the customer paid here, which decides which completion the host is told of. A return
+     * from a gateway redirect counts: the payment was made on this page, and whether the session
+     * reads `PROCESSING` and is followed or has settled to `COMPLETED` already is the PSP's timing,
+     * not something a host should have to tell two different events apart by.
+     */
+    let hasPaidHere = hasPaymentRedirectReturn();
     let isCompletionSent = false;
     let isRedirectCancelled = false;
 

@@ -12,6 +12,8 @@ import type {
     PortalUrl,
     PricingPlanScheduleInfoExpanded,
     PricingPlanSubscription,
+    ShippingAddressAddress,
+    ShippingAddressRecipient,
     TaxIdentifier,
 } from '@solvimon/solvimon-types';
 
@@ -32,6 +34,7 @@ export type CheckoutSessionFieldDisplay = 'EDITABLE' | 'READ_ONLY' | 'HIDDEN';
 
 export interface CheckoutSessionEffectiveDisplay {
     customer_details: CheckoutSessionFieldDisplay;
+    shipping_addresses: CheckoutSessionFieldDisplay;
     address: CheckoutSessionFieldDisplay;
     tax_ids: CheckoutSessionFieldDisplay;
     email: CheckoutSessionFieldDisplay;
@@ -63,11 +66,26 @@ export interface CheckoutSessionNewCustomer {
     };
 }
 
+/** Who the platform added it: only one the buyer added on the checkout page may be removed again. */
+export type CheckoutSessionShippingAddressSource = 'PLATFORM' | 'CHECKOUT_PAGE';
+
+/** A shipping address of a session customer; a subscription chooses one by its `reference`. */
+export interface CheckoutSessionShippingAddress {
+    reference: string;
+    description?: string | null;
+    recipient?: ShippingAddressRecipient;
+    address: ShippingAddressAddress;
+    /** Read only. */
+    source?: CheckoutSessionShippingAddressSource | null;
+}
+
 export interface CheckoutSessionReadableCustomer {
     customer_id?: string;
     customer?: CheckoutSessionNewCustomer;
     /** Another customer of the session by `reference`, or an existing one by `id`. */
     parent_customer?: { id?: string; reference?: string };
+    /** At most five. */
+    shipping_addresses?: CheckoutSessionShippingAddress[];
     display?: Partial<CheckoutSessionEffectiveDisplay>;
     effective_display?: CheckoutSessionEffectiveDisplay | null;
 }
@@ -98,6 +116,10 @@ export interface CheckoutSessionSubscription {
         forward_customer_reference?: string;
     };
     pricing_plan_schedule_customizations?: CheckoutSessionScheduleCustomization[];
+    /** The `reference` of the shipping address, of the subscription's customer, it is shipped to. */
+    shipping_address_reference?: string;
+    /** Whether the session can only complete once the subscription has a shipping address. */
+    shipping_address_required?: boolean;
     options?: {
         edit_seats?: CheckoutSessionMeterBound[];
         edit_units?: CheckoutSessionMeterBound[];
@@ -155,6 +177,13 @@ export interface CheckoutSessionPortalUrlResponse {
 
 export type CheckoutSessionAddressPatch = Partial<Address>;
 
+/** The fields of a shipping address a buyer may send; `reference` is refused. */
+export interface CheckoutSessionShippingAddressPatch {
+    description?: string | null;
+    recipient?: ShippingAddressRecipient;
+    address?: ShippingAddressAddress;
+}
+
 /**
  * The customer keys a buyer may send: the rest (`type`, `reference`, `locale`, …) is refused, and
  * `null` only clears the lists that take it.
@@ -185,15 +214,27 @@ export interface CheckoutSessionCustomizationPatch {
     promotion_codes?: string[] | null;
 }
 
+/** `{}` leaves the customer alone; `shipping_addresses` is positional too, see the edit. */
+export interface CheckoutSessionCustomerEntryPatch {
+    customer?: CheckoutSessionCustomerPatch;
+    /**
+     * Entry k edits shipping address k, `{}` leaves it alone, one past the end adds an address and
+     * `null` removes one the buyer added.
+     */
+    shipping_addresses?: (CheckoutSessionShippingAddressPatch | null)[];
+}
+
+export interface CheckoutSessionSubscriptionEntryPatch {
+    pricing_plan_schedule_customizations?: CheckoutSessionCustomizationPatch[];
+    shipping_address_reference?: string;
+}
+
 /** Positional: entry i edits entry i, and `{}` leaves it alone. */
 export interface CheckoutSessionPatchBody {
     checkout_session: {
         expected_version: number;
-        customers?: ({ customer: CheckoutSessionCustomerPatch } | Record<string, never>)[];
-        pricing_plan_subscriptions?: (
-            | { pricing_plan_schedule_customizations: CheckoutSessionCustomizationPatch[] }
-            | Record<string, never>
-        )[];
+        customers?: CheckoutSessionCustomerEntryPatch[];
+        pricing_plan_subscriptions?: CheckoutSessionSubscriptionEntryPatch[];
     };
 }
 

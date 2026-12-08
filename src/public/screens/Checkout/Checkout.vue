@@ -62,6 +62,11 @@ const PaymentIntegrationForm = defineAsyncComponent(
  * notice — were measured and left alone: together they came to under 320 bytes, which does not pay
  * for a request of their own.
  */
+/** Only a flow that ships has addresses to show, so its fields stay out of every other checkout. */
+const CheckoutShippingAddresses = defineAsyncComponent(
+    () => import('@/components/checkout/CheckoutShippingAddresses.vue'),
+);
+
 const PlanCustomizationEditor = defineAsyncComponent(
     () => import('@/components/subscriptions/PlanCustomizationForm/PlanCustomizationEditor.vue'),
 );
@@ -936,24 +941,33 @@ const retryInvoicePreview = () => loadInvoicePreview().catch(() => {});
 
                 <!-- customer information form -->
                 <template v-if="customerForms">
-                    <CheckoutForm
-                        v-for="customerForm in customerForms"
-                        :key="customerForm.key"
-                        v-model="customerForm.form.form.value"
-                        class="sv-checkout__customer-form"
-                        :validation="customerForm.form.validation"
-                        :display="customerForm.display"
-                        :is-type-locked="customerForm.isTypeLocked"
-                        :title="customerForm.title"
-                        :show-customer-info-on-top="showCustomerInfoOnTop || isPaid"
-                        :is-billing-information-mandatory="
-                            isBillingInformationMandatoryIn(customerForm.form.form.value.country)
-                        "
-                        :get-is-field-required="customerForm.form.getIsFieldRequired"
-                        :shipping-address-format="customerForm.form.shippingAddressFormat.value"
-                        :read-only="isPaid"
-                        v-bind="orderLockAttrs"
-                    />
+                    <template v-for="customerForm in customerForms" :key="customerForm.key">
+                        <CheckoutForm
+                            v-model="customerForm.form.form.value"
+                            class="sv-checkout__customer-form"
+                            :validation="customerForm.form.validation"
+                            :display="customerForm.display"
+                            :is-type-locked="customerForm.isTypeLocked"
+                            :title="customerForm.title"
+                            :show-customer-info-on-top="showCustomerInfoOnTop || isPaid"
+                            :is-billing-information-mandatory="
+                                isBillingInformationMandatoryIn(
+                                    customerForm.form.form.value.country,
+                                )
+                            "
+                            :get-is-field-required="customerForm.form.getIsFieldRequired"
+                            :shipping-address-format="customerForm.form.shippingAddressFormat.value"
+                            :read-only="isPaid"
+                            v-bind="orderLockAttrs"
+                        />
+                        <CheckoutShippingAddresses
+                            v-if="customerForm.shippingAddresses"
+                            v-bind="orderLockAttrs"
+                            class="sv-checkout__customer-shipping-addresses"
+                            :shipping-addresses="customerForm.shippingAddresses"
+                            :read-only="isPaid"
+                        />
+                    </template>
                 </template>
                 <CheckoutForm
                     v-else

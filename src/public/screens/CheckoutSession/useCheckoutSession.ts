@@ -28,12 +28,21 @@ import {
     getScheduleId,
     toFormState,
 } from './checkoutSessionForm';
+import {
+    MAX_SHIPPING_ADDRESSES,
+    getMissingShippingAddresses,
+    getMissingShippingChoices,
+    getShippingAddressEdit,
+    toShippingFormState,
+} from './sessionShippingAddresses';
 import type {
     ChargedSchedule,
     CheckoutCustomerForm,
     CheckoutPayment,
     CheckoutPlanCustomization,
     CheckoutPromotionCode,
+    CheckoutShippingAddressChoice,
+    CheckoutShippingAddresses,
     CheckoutSource,
     PaymentRecovery,
     PriceSettlement,
@@ -43,6 +52,10 @@ import { useLogger } from '@/components/providers';
 import { useHostEvent } from '@/components/providers/HostElementProvider/composables/useHostEvent';
 import type { PortalLinkEnding } from '@/components/providers/AuthProvider/AuthProvider.lib';
 import { useCheckoutForm } from '@/components/customer/CheckoutForm/useCheckoutForm';
+import {
+    useShippingAddressFields,
+    type ShippingAddressFields,
+} from '@/components/customer/ShippingAddressForm/useShippingAddressFields';
 import { getInitialState } from '@/components/customer/CheckoutForm/CheckoutForm.lib';
 import { useWatchDebounced } from '@/composables/useWatchDebounced';
 import { usePaymentMethodOptions } from '@/composables/usePaymentMethodOptions';
@@ -67,6 +80,8 @@ import type {
     CheckoutSessionNewCustomer,
     CheckoutSessionPortalUrlResponse,
     CheckoutSessionPreview,
+    CheckoutSessionShippingAddress,
+    CheckoutSessionShippingAddressPatch,
     CheckoutSessionSubscription,
 } from '@/types/checkoutSession';
 
@@ -123,6 +138,7 @@ type CheckoutForm = ReturnType<typeof useCheckoutForm>;
 /** A customer that already exists cannot be edited, so its form asks for nothing. */
 const NOTHING_SHOWN: CheckoutSessionEffectiveDisplay = {
     customer_details: 'HIDDEN',
+    shipping_addresses: 'HIDDEN',
     address: 'HIDDEN',
     tax_ids: 'HIDDEN',
     email: 'HIDDEN',
@@ -224,6 +240,10 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
     const missingFormFields = computed(() =>
         getMissingFormFields(missingFields.value, session.value?.customers.length ?? 0),
     );
+    const missingShippingAddresses = computed(() =>
+        getMissingShippingAddresses(missingFields.value),
+    );
+    const missingShippingChoices = computed(() => getMissingShippingChoices(missingFields.value));
 
     const displayOf = (index: number) => {
         const customer = session.value?.customers[index];
@@ -257,6 +277,172 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
             ),
         );
         if (added?.length) forms.value = [...forms.value, ...added];
+    };
+
+    const shippingDisplayOf = (index: number) => displayOf(index)?.shipping_addresses ?? 'HIDDEN';
+
+    /** One shipping address of a customer: what the session holds and what the buyer is typing. */
+    interface SessionShippingAddress {
+        key: string;
+        /** The address of the session this one stands for; absent for one not stored yet. */
+        stored?: CheckoutSessionShippingAddress;
+        /** Absent while the addresses are only shown. */
+        fields?: ShippingAddressFields;
+        /** Removed by the buyer, and sent as such until the session no longer holds it. */
+        isRemoved?: boolean;
+    }
+
+    /** Per customer, in session order. */
+    const shippingAddresses = shallowRef<SessionShippingAddress[][]>([]);
+    let shippingAddressCount = 0;
+
+    const createShippingAddress = (
+        index: number,
+        stored?: CheckoutSessionShippingAddress,
+    ): SessionShippingAddress => {
+        const customer = session.value?.customers[index]?.customer;
+        const fields =
+            customer && shippingDisplayOf(index) === 'EDITABLE'
+                ? formsScope.run(() =>
+                      useShippingAddressFields(toShippingFormState(customer, stored)),
+                  )
+                : undefined;
+        return { key: `${index}-${++shippingAddressCount}`, stored, fields };
+    };
+
+    /** Each customer's addresses follow the session, by reference; what the buyer added waits at the end. */
+    const syncShippingAddresses = () => {
+        shippingAddresses.value = (session.value?.customers ?? []).map((customer, index) => {
+            const current = shippingAddresses.value[index] ?? [];
+            const byReference = new Map(
+                current.flatMap((entry) => (entry.stored ? [[entry.stored.reference, entry]] : [])),
+            );
+            const stored = (customer.shipping_addresses ?? []).map((address) => {
+                const existing = byReference.get(address.reference);
+                if (!existing) return createShippingAddress(index, address);
+                existing.stored = address;
+                return existing;
+            });
+            return [...stored, ...current.filter((entry) => !entry.stored && !entry.isRemoved)];
+        });
+    };
+
+    /**
+     * After a save: what went out lines up with what the session holds now, one entry each, so an
+     * address the API has just given a reference is the one the buyer added.
+     */
+    const applySavedShippingAddresses = (sent: SessionShippingAddress[][]) => {
+        sent.forEach((entries, index) => {
+            const stored = session.value?.customers[index]?.shipping_addresses ?? [];
+            const kept = entries.filter((entry) => !entry.isRemoved);
+            if (kept.length === stored.length) {
+                kept.forEach((entry, position) => (entry.stored = stored[position]));
+            }
+        });
+        syncShippingAddresses();
+    };
+
+    /** By subscription: the address the buyer chose, until the session holds it. */
+    const wantedShippingReferences = reactive(new Map<number, string>());
+
+    /** The customer of a subscription, by index in the session; `-1` for one that has none there. */
+    const customerIndexOf = (subscription: CheckoutSessionSubscription) => {
+        const { customer_reference: reference, customer_id: id } =
+            subscription.pricing_plan_subscription;
+        return (session.value?.customers ?? []).findIndex(
+            (customer) =>
+                (!!reference && customer.customer?.reference === reference) ||
+                (!!id && customer.customer_id === id),
+        );
+    };
+
+    /** What the checkout shows and changes of one customer's shipping addresses. */
+    const shippingSections = shallowRef<CheckoutShippingAddresses[]>([]);
+
+    const createShippingSection = (index: number): CheckoutShippingAddresses => {
+        const entries = computed(() =>
+            (shippingAddresses.value[index] ?? []).filter((entry) => !entry.isRemoved),
+        );
+        const choices = computed<CheckoutShippingAddressChoice[]>(() => {
+            const subscriptions = session.value?.pricing_plan_subscriptions ?? [];
+            const mine = subscriptions.flatMap((subscription, position) =>
+                customerIndexOf(subscription) === index ? [position] : [],
+            );
+            // Only a customer with more than one address leaves a subscription anything to choose.
+            if ((session.value?.customers[index]?.shipping_addresses?.length ?? 0) < 2) return [];
+            return mine.map((position) => {
+                const subscription = subscriptions[position];
+                return {
+                    key: `${position}`,
+                    ...(mine.length > 1 && {
+                        title:
+                            subscription.pricing_plan_subscription.name ??
+                            subscription.name ??
+                            subscription.pricing_plan_subscription.reference,
+                    }),
+                    reference: computed({
+                        get: () =>
+                            wantedShippingReferences.get(position) ??
+                            subscription.shipping_address_reference,
+                        set: (reference) => {
+                            if (reference) wantedShippingReferences.set(position, reference);
+                        },
+                    }),
+                    isMissing: computed(() => missingShippingChoices.value.has(position)),
+                };
+            });
+        });
+
+        return {
+            isEditable: computed(() => shippingDisplayOf(index) === 'EDITABLE'),
+            addresses: computed(() =>
+                entries.value.map(({ key, stored, fields }) => ({
+                    key,
+                    stored,
+                    fields,
+                    // Only an address the buyer added themselves may go again.
+                    canRemove: !stored || stored.source === 'CHECKOUT_PAGE',
+                })),
+            ),
+            canAdd: computed(
+                () =>
+                    shippingDisplayOf(index) === 'EDITABLE' &&
+                    entries.value.length < MAX_SHIPPING_ADDRESSES,
+            ),
+            add: () => {
+                shippingAddresses.value = shippingAddresses.value.map((list, position) =>
+                    position === index ? [...list, createShippingAddress(index)] : list,
+                );
+            },
+            remove: (key: string) => {
+                const removed = entries.value.find((entry) => entry.key === key);
+                if (!removed) return;
+                if (removed.stored) {
+                    removed.isRemoved = true;
+                    for (const [position, reference] of [...wantedShippingReferences]) {
+                        if (reference === removed.stored.reference) {
+                            wantedShippingReferences.delete(position);
+                        }
+                    }
+                }
+                shippingAddresses.value = shippingAddresses.value.map((list, position) =>
+                    position === index
+                        ? list.filter((entry) => entry !== removed || entry.stored)
+                        : list,
+                );
+            },
+            isMissing: computed(() => missingShippingAddresses.value.has(index)),
+            choices,
+        };
+    };
+
+    const createShippingSectionsFor = (count: number) => {
+        const added = formsScope.run(() =>
+            Array.from({ length: count - shippingSections.value.length }, (_, offset) =>
+                createShippingSection(shippingSections.value.length + offset),
+            ),
+        );
+        if (added?.length) shippingSections.value = [...shippingSections.value, ...added];
     };
 
     const scheduleIdOf = (index: number) => {
@@ -350,6 +536,9 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
                     : [[`customers.${index}.${key}`, value]],
             ),
         ),
+        ...(edit.shipping_addresses ?? []).flatMap((addresses, index): [string, unknown][] =>
+            addresses ? [[`customers.${index}.shipping_addresses`, addresses]] : [],
+        ),
         ...(edit.pricing_plan_subscriptions ?? []).flatMap((customizations, index) =>
             (customizations ?? []).flatMap((customization): [string, unknown][] =>
                 (['seats_values', 'units'] as const).flatMap((key) =>
@@ -387,6 +576,43 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
                 refusedParts.set(path, JSON.stringify(value));
             }
         }
+    };
+
+    /**
+     * What to send for one customer's addresses: an entry per address, `{}` for one left alone and
+     * `null` for one removed. An entry past the end adds an address, so one that is not filled in
+     * yet, and everything behind it, is left off until it is.
+     */
+    const getShippingAddressesEdit = (
+        index: number,
+    ): (CheckoutSessionShippingAddressPatch | null)[] | undefined => {
+        const customer = session.value?.customers[index];
+        if (!customer?.customer || shippingDisplayOf(index) !== 'EDITABLE') return undefined;
+
+        const storedCount = customer.shipping_addresses?.length ?? 0;
+        const isNothing = (entry: CheckoutSessionShippingAddressPatch | null) =>
+            entry !== null && Object.keys(entry).length === 0;
+        const entries = (shippingAddresses.value[index] ?? []).map((entry) => {
+            if (entry.isRemoved) return null;
+            if (!entry.fields || entry.fields.validation.value.$invalid) return {};
+            return (
+                getShippingAddressEdit(
+                    entry.fields.form.value,
+                    entry.fields.format.value,
+                    customer.customer!,
+                    entry.stored,
+                ) ?? {}
+            );
+        });
+        const unready = entries.findIndex(
+            (entry, position) => position >= storedCount && isNothing(entry),
+        );
+        const sent = unready === -1 ? entries : entries.slice(0, unready);
+        while (sent.length && isNothing(sent[sent.length - 1])) sent.pop();
+        if (!sent.length || isRefused(`customers.${index}.shipping_addresses`, sent)) {
+            return undefined;
+        }
+        return sent;
     };
 
     const getEdit = (): CheckoutSessionEdit => {
@@ -442,7 +668,18 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
             customers: forms.value.map((_, index) =>
                 withoutRefusedCustomerParts(getCustomerChange(index)?.patch, index),
             ),
+            shipping_addresses: current.customers.map((_, index) =>
+                getShippingAddressesEdit(index),
+            ),
             pricing_plan_subscriptions: subscriptions,
+            shipping_address_references: current.pricing_plan_subscriptions.map(
+                (subscription, index) => {
+                    const wanted = wantedShippingReferences.get(index);
+                    return wanted && wanted !== subscription.shipping_address_reference
+                        ? wanted
+                        : undefined;
+                },
+            ),
         };
     };
 
@@ -550,6 +787,7 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
         if (!key || key === settledKey.value) return;
 
         const sent = snapshotForms(true);
+        const sentAddresses = shippingAddresses.value.map((entries) => [...entries]);
         const sentCodes = new Map(wantedPromotionCodes);
 
         isSaving.value = true;
@@ -571,6 +809,7 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
                 );
             }
             refillForms(sent);
+            applySavedShippingAddresses(sentAddresses);
             // Saved, the session's own code shows, such as `SAVE10` for `save10`, and is not sent again.
             for (const [index, code] of sentCodes) {
                 if (wantedPromotionCodes.get(index) === code) wantedPromotionCodes.delete(index);
@@ -674,6 +913,8 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
             ? (getPromotionCodes(subscription, scheduleIdOf(index))?.[0] ?? null)
             : null;
     };
+
+    watch(session, syncShippingAddresses);
 
     watch(session, () => {
         for (const index of promotionCodeIndexes.value) {
@@ -937,6 +1178,7 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
         // Read once: the buyer changes quantities and codes, never the pricings a plan holds.
         readPlans(response);
         createFormsFor(response.checkout_session.customers.length);
+        createShippingSectionsFor(response.checkout_session.customers.length);
         // Set together with the form, so the form is never compared with a session it has not seen.
         portalUrl.value = response;
         fillForm();
@@ -1307,6 +1549,7 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
                 const form = forms.value[index];
                 // An existing customer cannot be edited, and the session gives nothing to show of it.
                 if (!customer.customer || !form || !shown.includes(customer)) return [];
+                const shipping = shippingSections.value[index];
                 return [
                     {
                         key: `${index}`,
@@ -1314,6 +1557,10 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
                         display: customer.effective_display ?? undefined,
                         isTypeLocked: true,
                         ...(shown.length > 1 && { title: titleOf(customer.customer) }),
+                        ...(shipping &&
+                            shippingDisplayOf(index) !== 'HIDDEN' && {
+                                shippingAddresses: shipping,
+                            }),
                     },
                 ];
             });

@@ -1,36 +1,16 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import {
-    getCustomerCountry,
-    isIndividual,
-    isOrganization,
-    useIntl,
-    useValidation,
-} from '@solvimon/solvimon-ui';
-import { requiredIf } from '@vuelidate/validators';
+import { getCustomerCountry, isIndividual, isOrganization } from '@solvimon/solvimon-ui';
 import type { ShippingAddressFormProps } from './ShippingAddressForm.types';
-import CheckoutAddressFields from '@/components/customer/CheckoutForm/CheckoutAddressFields.vue';
+import ShippingAddressFields from './ShippingAddressFields.vue';
+import { useShippingAddressFields } from './useShippingAddressFields';
 import type { CheckoutFormState } from '@/components/customer/CheckoutForm/CheckoutForm.types';
-import {
-    getInitialState,
-    getRequiredAddressFields,
-    toShippingAddressDetails,
-} from '@/components/customer/CheckoutForm/CheckoutForm.lib';
-import {
-    addressRules,
-    shippingRecipientRules,
-} from '@/components/customer/CheckoutForm/addressRules';
-import { useAddressFormats } from '@/components/customer/CheckoutForm/useAddressFormats';
-import HiddenLabelInput from '@/components/customer/HiddenLabelInput.vue';
-import { asOptionalText, formControlModel } from '@/utils/formControl';
+import { toShippingAddressDetails } from '@/components/customer/CheckoutForm/CheckoutForm.lib';
 import { randomUuid } from '@/utils/randomUuid';
 import { toAddress } from '@/utils/shippingAddress';
 import type { CreateShippingAddressPayload, ShippingAddress } from '@/types/shippingAddress';
 import { isCountryCode } from '@/utils/countryCode';
 
 const props = defineProps<ShippingAddressFormProps>();
-
-const { $t } = useIntl();
 
 /**
  * The checkout form's state, since its address fields are reused as they are. Only the shipping
@@ -81,52 +61,9 @@ const fromAddress = ({
     };
 };
 
-const form = ref<CheckoutFormState>(
-    getInitialState({
-        ...(props.address ? fromAddress(props.address) : fromCustomer()),
-        billingAddressSameAsShipping: true,
-    }),
+const fields = useShippingAddressFields(
+    props.address ? fromAddress(props.address) : fromCustomer(),
 );
-
-const { formatOf } = useAddressFormats({
-    isNeeded: () => true,
-    countries: [() => form.value.shippingCountry],
-});
-
-const format = computed(() => formatOf(form.value.shippingCountry));
-
-const isOrganizationRecipient = computed(() => form.value.type === 'ORGANIZATION');
-
-/** An organization is shipped to under its name, which the customer may not have on file. */
-const companyName = formControlModel(form, 'companyLegalName', asOptionalText);
-
-const requiredFields = computed<(keyof CheckoutFormState)[]>(() => [
-    ...getRequiredAddressFields('SHIPPING', form.value.shippingCountry, format.value),
-    'shippingCountry',
-    'shippingPhoneNumber',
-    ...(isOrganizationRecipient.value ? [] : (['shippingLastName'] as const)),
-]);
-
-const isRequired = (field: keyof CheckoutFormState) => requiredFields.value.includes(field);
-
-const validation = useValidation(
-    computed(() => ({
-        ...addressRules('SHIPPING', () => format.value, isRequired),
-        ...shippingRecipientRules(isRequired),
-        companyLegalName: { required: requiredIf(() => isOrganizationRecipient.value) },
-    })),
-    form,
-);
-
-const getOptionalSuffix = (field: keyof CheckoutFormState): string =>
-    isRequired(field)
-        ? ''
-        : ' ' +
-          $t({
-              defaultMessage: '(optional)',
-              id: 'checkout.optional_suffix.label',
-              description: 'The suffix for optional fields in the checkout form',
-          });
 
 defineExpose({
     /**
@@ -135,12 +72,12 @@ defineExpose({
      * customer, and an edit is stored as a new address next to the one it replaces.
      */
     submit: async (): Promise<CreateShippingAddressPayload | undefined> => {
-        if (!(await validation.value.$validate())) {
+        if (!(await fields.validation.value.$validate())) {
             return undefined;
         }
 
         return {
-            ...toShippingAddressDetails(form.value, randomUuid(), format.value),
+            ...toShippingAddressDetails(fields.form.value, randomUuid(), fields.format.value),
             customer_id: props.customer.id,
         };
     },
@@ -148,52 +85,5 @@ defineExpose({
 </script>
 
 <template>
-    <fieldset class="sv-shipping-address-form__fields grid grid-cols-1 gap-2" :disabled="disabled">
-        <HiddenLabelInput
-            v-if="isOrganizationRecipient"
-            v-model="companyName"
-            name="shipping_company_name"
-            class="sv-shipping-address-form__company-name"
-            autocomplete="shipping organization"
-            :label="
-                $t({
-                    defaultMessage: 'Company name',
-                    id: 'shipping_address_form.company_name.label',
-                    description: 'Label of the name of the company a shipping address is for',
-                })
-            "
-            :placeholder="
-                $t({
-                    defaultMessage: 'Company name',
-                    id: 'shipping_address_form.company_name.placeholder',
-                    description: 'Placeholder of the name of the company a shipping address is for',
-                })
-            "
-            :error="validation.companyLegalName.$errors"
-        />
-        <CheckoutAddressFields
-            v-model="form"
-            variant="SHIPPING"
-            with-country
-            country-before-address
-            :country-label="
-                $t({
-                    defaultMessage: 'Country',
-                    id: 'shipping_address_form.country.label',
-                    description: 'Label of the country of a shipping address',
-                })
-            "
-            :get-optional-suffix="getOptionalSuffix"
-            :format="format"
-            :errors="{
-                addressLine1: validation.shippingAddressLine1.$errors,
-                postalCode: validation.shippingPostalCode.$errors,
-                city: validation.shippingCity.$errors,
-                state: validation.shippingState.$errors,
-                country: validation.shippingCountry.$errors,
-                phoneNumber: validation.shippingPhoneNumber.$errors,
-                lastName: validation.shippingLastName.$errors,
-            }"
-        />
-    </fieldset>
+    <ShippingAddressFields :fields="fields" :disabled="disabled" />
 </template>

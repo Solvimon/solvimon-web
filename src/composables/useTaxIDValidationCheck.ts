@@ -12,20 +12,20 @@ export type TaxIDValidationCheck = ReturnType<typeof useTaxIDValidationCheck>;
 export type TaxIdValidationSetting = 'OFF' | 'VALIDATE' | 'REQUIRE_VALID';
 
 /**
- * The setting of the subscription a checkout sells, which the types do not carry yet.
- *
- * Unset means inherit from the billing entity and then the platform. Neither is on the portal
- * read, so it reads as OFF — what the platform level itself defaults to — and nothing is checked
- * until a platform sets it on the template.
+ * The setting of the subscription a checkout sells, which the types do not carry yet. Nothing is
+ * read for the levels above it: unset means inherit from the billing entity and then the platform,
+ * and the portal read exposes neither, so the check is left off, as the platform level defaults to.
  */
-export function readTaxIdValidation(subscription: object | undefined): TaxIdValidationSetting {
+export function readTaxIdValidation(
+    subscription: object | undefined,
+): TaxIdValidationSetting | undefined {
     // Read narrowly: the types carry no `tax_settings` on a subscription yet.
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
     const { tax_settings: taxSettings } = (subscription ?? {}) as {
         tax_settings?: { tax_id_validation?: string | null } | null;
     };
     const setting = taxSettings?.tax_id_validation;
-    return setting === 'VALIDATE' || setting === 'REQUIRE_VALID' ? setting : 'OFF';
+    return setting === 'VALIDATE' || setting === 'REQUIRE_VALID' ? setting : undefined;
 }
 
 /**
@@ -40,10 +40,11 @@ export function useTaxIDValidationCheck(
     isVatNumberEditable: MaybeRefOrGetter<boolean> = true,
     /**
      * What the platform asks of this form's tax ids; a getter, as a subscription arrives late.
-     * Left out, a number is checked and a rejected one held back, as it was before the setting.
+     * Nothing said is nothing checked, which is what a platform that has set none asks for.
      */
-    taxIdValidation: MaybeRefOrGetter<TaxIdValidationSetting> = 'REQUIRE_VALID',
+    taxIdValidation?: MaybeRefOrGetter<TaxIdValidationSetting | undefined>,
 ) {
+    const asked = computed<TaxIdValidationSetting>(() => toValue(taxIdValidation) ?? 'OFF');
     const check: CustomerService['checkTaxID'] = (payload) =>
         checkTaxID ? checkTaxID(payload) : Promise.resolve({ data: [] });
 
@@ -97,7 +98,7 @@ export function useTaxIDValidationCheck(
     });
 
     /** Nothing is sent anywhere for a platform that does not have its tax ids checked. */
-    const isValidationOn = computed(() => toValue(taxIdValidation) !== 'OFF');
+    const isValidationOn = computed(() => asked.value !== 'OFF');
 
     // A number the form does not show is not checked: the customer could not correct it.
     // Without a service there is no check to enable, and nothing may be held back for one.
@@ -124,7 +125,7 @@ export function useTaxIDValidationCheck(
      * under the field and the payment goes out on it.
      */
     const isBlockingOutcome = (status: TaxIdValidationStatus | undefined) =>
-        toValue(taxIdValidation) === 'REQUIRE_VALID' && !!status && status !== 'VALID';
+        asked.value === 'REQUIRE_VALID' && !!status && status !== 'VALID';
 
     /** The outcome holding the payment back, as the pay button says it. */
     const blockingTaxIdStatus = computed<TaxIdValidationStatus | undefined>(() =>

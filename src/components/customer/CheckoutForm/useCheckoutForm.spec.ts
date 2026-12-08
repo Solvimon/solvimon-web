@@ -447,16 +447,21 @@ describe('useCheckoutForm', () => {
     });
 
     describe('the VAT number check', () => {
+        /** A company purchase with a VAT number, which is what the check asks about. */
+        const aCompanyPurchase = async (form: ReturnType<typeof useCheckoutForm>) => {
+            form.form.value.type = 'ORGANIZATION';
+            form.form.value.companyLegalName = 'Acme B.V.';
+            form.form.value.companyVatNumber = 'NL863950310B01';
+            await nextTick();
+        };
+
         it('asks about a number the customer can edit', async () => {
             const checkTaxID = vi.fn().mockResolvedValue({ data: [] });
             const form = mountForm(vi.fn(), {
                 checkTaxID,
                 taxIdValidation: 'REQUIRE_VALID',
             })();
-            form.form.value.type = 'ORGANIZATION';
-            form.form.value.companyLegalName = 'Acme B.V.';
-            form.form.value.companyVatNumber = 'NL863950310B01';
-            await nextTick();
+            await aCompanyPurchase(form);
 
             await form.taxIdCheck.settleTaxIDCheck();
 
@@ -470,10 +475,7 @@ describe('useCheckoutForm', () => {
                 taxIdValidation: 'REQUIRE_VALID',
                 display: { tax_ids: 'READ_ONLY' },
             })();
-            form.form.value.type = 'ORGANIZATION';
-            form.form.value.companyLegalName = 'Acme B.V.';
-            form.form.value.companyVatNumber = 'NL863950310B01';
-            await nextTick();
+            await aCompanyPurchase(form);
 
             await expect(form.taxIdCheck.settleTaxIDCheck()).resolves.toBeUndefined();
 
@@ -483,10 +485,7 @@ describe('useCheckoutForm', () => {
         it('asks nothing for a platform that does not have its tax ids checked', async () => {
             const checkTaxID = vi.fn().mockResolvedValue({ data: [] });
             const form = mountForm(vi.fn(), { checkTaxID, taxIdValidation: 'OFF' })();
-            form.form.value.type = 'ORGANIZATION';
-            form.form.value.companyLegalName = 'Acme B.V.';
-            form.form.value.companyVatNumber = 'NL863950310B01';
-            await nextTick();
+            await aCompanyPurchase(form);
 
             await expect(form.taxIdCheck.settleTaxIDCheck()).resolves.toBeUndefined();
 
@@ -499,10 +498,7 @@ describe('useCheckoutForm', () => {
                 data: [{ validation_date: '', source: 'VIES', valid: 'NOT_VALID', message: '' }],
             });
             const form = mountForm(vi.fn(), { checkTaxID, taxIdValidation: 'VALIDATE' })();
-            form.form.value.type = 'ORGANIZATION';
-            form.form.value.companyLegalName = 'Acme B.V.';
-            form.form.value.companyVatNumber = 'NL863950310B01';
-            await nextTick();
+            await aCompanyPurchase(form);
 
             await form.taxIdCheck.settleTaxIDCheck();
 

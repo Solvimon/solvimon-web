@@ -900,17 +900,12 @@ export interface SessionCustomer {
     addressLine1?: string;
     /** The customer this one hangs under, by reference. */
     parentReference?: string;
-    /** `HIDDEN` everywhere, as the API answers for a customer that already exists. */
-    readOnly?: boolean;
 }
 
 export interface SessionSubscription {
     reference: string;
     customerReference: string;
     name?: string;
-    /** The seats the buyer may change, as `edit_seats` bounds. */
-    editSeats?: { configId: string; min: string; max: string; starting: string };
-    allowPromotionCodes?: boolean;
 }
 
 /**
@@ -928,7 +923,6 @@ export function aCheckoutSession({
     missingFields,
     successUrl = CHECKOUT_SESSION_SUCCESS_URL,
     note,
-    storePaymentMethod,
     usagePrices = false,
 }: {
     id?: string;
@@ -941,7 +935,6 @@ export function aCheckoutSession({
     missingFields?: string[];
     successUrl?: string;
     note?: string;
-    storePaymentMethod?: boolean;
     /** Gives every subscription a plan with usage prices on it. */
     usagePrices?: boolean;
 } = {}): Json {
@@ -961,36 +954,27 @@ export function aCheckoutSession({
             success_url: successUrl,
             ...(note ? { note } : {}),
             ...(missingFields ? { missing_fields: missingFields } : {}),
-            payment: {
-                payment_acceptor_ids: [PAYMENT_ACCEPTOR_ID],
-                ...(storePaymentMethod === undefined
-                    ? {}
-                    : { store_payment_method: storePaymentMethod }),
-            },
-            customers: customers.map((customer) =>
-                customer.readOnly
-                    ? { customer_id: `cus_${customer.reference}` }
-                    : {
-                          customer: {
-                              reference: customer.reference,
-                              type: 'ORGANIZATION',
-                              email: customer.email ?? 'buyer@acme.test',
-                              organization: {
-                                  legal_name: customer.legalName ?? 'Acme B.V.',
-                                  registered_address: {
-                                      country: customer.country ?? 'NL',
-                                      line1: customer.addressLine1 ?? 'Oudegracht 1',
-                                      postal_code: customer.postalCode ?? '3511 AA',
-                                      city: customer.city ?? 'Utrecht',
-                                  },
-                              },
-                          },
-                          ...(customer.parentReference
-                              ? { parent_customer: { reference: customer.parentReference } }
-                              : {}),
-                          effective_display: EVERY_FIELD_EDITABLE,
-                      },
-            ),
+            payment: { payment_acceptor_ids: [PAYMENT_ACCEPTOR_ID] },
+            customers: customers.map((customer) => ({
+                customer: {
+                    reference: customer.reference,
+                    type: 'ORGANIZATION',
+                    email: customer.email ?? 'buyer@acme.test',
+                    organization: {
+                        legal_name: customer.legalName ?? 'Acme B.V.',
+                        registered_address: {
+                            country: customer.country ?? 'NL',
+                            line1: customer.addressLine1 ?? 'Oudegracht 1',
+                            postal_code: customer.postalCode ?? '3511 AA',
+                            city: customer.city ?? 'Utrecht',
+                        },
+                    },
+                },
+                ...(customer.parentReference
+                    ? { parent_customer: { reference: customer.parentReference } }
+                    : {}),
+                effective_display: EVERY_FIELD_EDITABLE,
+            })),
             pricing_plan_subscriptions: subscriptions.map((subscription) => ({
                 template_pricing_plan_subscription_id: SUBSCRIPTION_ID,
                 pricing_plan_subscription: {
@@ -1002,48 +986,16 @@ export function aCheckoutSession({
                 billing_currency: 'EUR',
                 billing_period: MONTHLY,
                 pricing_plan_schedule_infos: scheduleInfos,
-                ...(subscription.editSeats || subscription.allowPromotionCodes
-                    ? {
-                          options: {
-                              ...(subscription.editSeats
-                                  ? {
-                                        edit_seats: [
-                                            {
-                                                pricing_item_config_id:
-                                                    subscription.editSeats.configId,
-                                                min: { number: subscription.editSeats.min },
-                                                max: { number: subscription.editSeats.max },
-                                            },
-                                        ],
-                                    }
-                                  : {}),
-                              ...(subscription.allowPromotionCodes
-                                  ? { allow_promotion_codes: 'SINGLE' }
-                                  : {}),
-                          },
-                      }
-                    : {}),
-                ...(subscription.editSeats
-                    ? {
-                          starting_values: [
-                              {
-                                  pricing_plan_schedule_id: DEFAULT_SCHEDULE_ID,
-                                  seats_values: [
-                                      {
-                                          pricing_item_config_id: subscription.editSeats.configId,
-                                          number: subscription.editSeats.starting,
-                                      },
-                                  ],
-                              },
-                          ],
-                      }
-                    : {}),
             })),
         },
     };
 }
 
-/** `POST /portal/portal-urls/{id}/preview`: the combined total the buyer pays. */
+/**
+ * `POST /portal/portal-urls/{id}/preview`: the combined total the buyer pays. One invoice covering
+ * every subscription, with `per_subscription` beside it, which is what the order summary breaks
+ * down per customer.
+ */
 export function aCheckoutSessionPreview({
     version = 1,
     total = '121.00',
@@ -1062,6 +1014,7 @@ export function aCheckoutSessionPreview({
     subscriptionReferences?: string[];
 } = {}): Json {
     const excludingTax = (Number(total) - Number(tax)).toFixed(2);
+    const perSubscriptionTotal = (Number(total) / subscriptionReferences.length).toFixed(2);
 
     return {
         invoices: [
@@ -1071,6 +1024,16 @@ export function aCheckoutSessionPreview({
                 pricing_plan_subscription_references: subscriptionReferences,
             },
         ],
+        // What each subscription contributes: the shared invoice's lines name only the template.
+        per_subscription: subscriptionReferences.map((reference) => ({
+            pricing_plan_subscription_reference: reference,
+            invoice_infos: [
+                {
+                    pricing_plan_schedule_id: DEFAULT_SCHEDULE_ID,
+                    invoices: [anInvoice({ total: perSubscriptionTotal, tax: '0.00', currency })],
+                },
+            ],
+        })),
         total: {
             currency,
             amount_excl_tax: excludingTax,

@@ -43,6 +43,7 @@ import { useLogger } from '@/components/providers';
 import { useHostEvent } from '@/components/providers/HostElementProvider/composables/useHostEvent';
 import type { PortalLinkEnding } from '@/components/providers/AuthProvider/AuthProvider.lib';
 import { useCheckoutForm } from '@/components/customer/CheckoutForm/useCheckoutForm';
+import { readTaxIdValidation } from '@/composables/useTaxIDValidationCheck';
 import { getInitialState } from '@/components/customer/CheckoutForm/CheckoutForm.lib';
 import { useWatchDebounced } from '@/composables/useWatchDebounced';
 import { usePaymentMethodOptions } from '@/composables/usePaymentMethodOptions';
@@ -233,6 +234,9 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
 
     const { checkTaxID } = createCustomerService();
 
+    /** The subscription a customer buys: one per customer, both in the session's order. */
+    const subscriptionOf = (index: number) => session.value?.pricing_plan_subscriptions[index];
+
     const createForm = (index: number) =>
         useCheckoutForm({
             initialState: {},
@@ -240,6 +244,8 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
             // Every change is saved to the session, not only those that move the price.
             onRequiredFieldChange: () => {},
             display: () => displayOf(index),
+            // The subscription this customer buys, which arrives with the session.
+            taxIdValidation: () => readTaxIdValidation(subscriptionOf(index)),
             alsoRequired: () => missingFormFields.value[index] ?? [],
             // A guess would be saved into the merchant's session as the customer's country.
             guessCountry: false,

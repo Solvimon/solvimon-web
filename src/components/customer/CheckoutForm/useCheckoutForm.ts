@@ -25,7 +25,10 @@ import {
     type CheckoutFormDisplay,
 } from './CheckoutForm.lib';
 import { useWatchDebounced } from '@/composables/useWatchDebounced';
-import { useTaxIDValidationCheck } from '@/composables/useTaxIDValidationCheck';
+import {
+    useTaxIDValidationCheck,
+    type TaxIdValidationSetting,
+} from '@/composables/useTaxIDValidationCheck';
 import type { CustomerService } from '@/services/customer';
 import { createGeoLocationService } from '@/services/geolocation';
 
@@ -37,6 +40,7 @@ export function useCheckoutForm({
     alsoRequired,
     guessCountry = true,
     checkTaxID,
+    taxIdValidation,
 }: {
     initialState: Partial<CheckoutFormState>;
     onRequiredFieldChange: (form: CheckoutFormState) => void;
@@ -49,6 +53,8 @@ export function useCheckoutForm({
     guessCountry?: boolean;
     /** Passed in by the screen: a form made outside `setup()` cannot inject the service itself. */
     checkTaxID?: CustomerService['checkTaxID'];
+    /** What the platform asks of this customer's tax id; the subscription it buys says so. */
+    taxIdValidation?: MaybeRefOrGetter<TaxIdValidationSetting>;
 }) {
     const isShipped = computed<boolean>(() => toValue(isShippingAddressRequired) ?? false);
 
@@ -270,6 +276,7 @@ export function useCheckoutForm({
         form,
         checkTaxID,
         () => getFieldDisplay(toValue(display), 'companyVatNumber') === 'EDITABLE',
+        () => toValue(taxIdValidation) ?? 'OFF',
     );
 
     return {

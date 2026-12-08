@@ -8,6 +8,26 @@ import type { CustomerService } from '@/services/customer';
 
 export type TaxIDValidationCheck = ReturnType<typeof useTaxIDValidationCheck>;
 
+/** How a level has its customers' tax ids checked, as the platform configures it. */
+export type TaxIdValidationSetting = 'OFF' | 'VALIDATE' | 'REQUIRE_VALID';
+
+/**
+ * The setting of the subscription a checkout sells, which the types do not carry yet.
+ *
+ * Unset means inherit from the billing entity and then the platform. Neither is on the portal
+ * read, so it reads as OFF — what the platform level itself defaults to — and nothing is checked
+ * until a platform sets it on the template.
+ */
+export function readTaxIdValidation(subscription: object | undefined): TaxIdValidationSetting {
+    // Read narrowly: the types carry no `tax_settings` on a subscription yet.
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+    const { tax_settings: taxSettings } = (subscription ?? {}) as {
+        tax_settings?: { tax_id_validation?: string | null } | null;
+    };
+    const setting = taxSettings?.tax_id_validation;
+    return setting === 'VALIDATE' || setting === 'REQUIRE_VALID' ? setting : 'OFF';
+}
+
 /**
  * The service is passed in because a checkout session makes its later customer forms after its
  * read, outside `setup()`, where `createCustomerService()` could not inject the config. Without
@@ -18,6 +38,11 @@ export function useTaxIDValidationCheck(
     checkTaxID?: CustomerService['checkTaxID'],
     /** Whether the customer can edit the VAT number; a getter, as a session's display arrives late. */
     isVatNumberEditable: MaybeRefOrGetter<boolean> = true,
+    /**
+     * What the platform asks of this form's tax ids; a getter, as a subscription arrives late.
+     * Left out, a number is checked and a rejected one held back, as it was before the setting.
+     */
+    taxIdValidation: MaybeRefOrGetter<TaxIdValidationSetting> = 'REQUIRE_VALID',
 ) {
     const check: CustomerService['checkTaxID'] = (payload) =>
         checkTaxID ? checkTaxID(payload) : Promise.resolve({ data: [] });
@@ -71,6 +96,9 @@ export function useTaxIDValidationCheck(
         return isEUCountry(countryCode.value ?? '');
     });
 
+    /** Nothing is sent anywhere for a platform that does not have its tax ids checked. */
+    const isValidationOn = computed(() => toValue(taxIdValidation) !== 'OFF');
+
     // A number the form does not show is not checked: the customer could not correct it.
     // Without a service there is no check to enable, and nothing may be held back for one.
     const isTaxIDCheckEnabled = computed(
@@ -80,13 +108,24 @@ export function useTaxIDValidationCheck(
                 legalName.value &&
                 countryCode.value &&
                 isVatNumberAsked.value &&
+                isValidationOn.value &&
                 checkTaxID
             ),
     );
 
     const showViesCheckNotice = computed(() => {
-        return isSelectedCountryEU.value && taxId.value;
+        return isValidationOn.value && isSelectedCountryEU.value && taxId.value;
     });
+
+    /**
+     * The outcome that holds a payment back, which only a platform that requires a valid tax id
+     * has. A rejected number still shows under the field where a platform merely checks.
+     */
+    const blockingTaxIdStatus = computed<TaxIdValidationStatus | undefined>(() =>
+        toValue(taxIdValidation) === 'REQUIRE_VALID' && taxIdCheckStatus.value === 'NOT_VALID'
+            ? taxIdCheckStatus.value
+            : undefined,
+    );
 
     /** Whether the answer was still about the details in the form when it arrived. */
     async function runTaxIDCheck(): Promise<boolean> {
@@ -114,7 +153,8 @@ export function useTaxIDValidationCheck(
 
     /**
      * The outcome for the details now in the form, asked for unless an answer about them is held
-     * already. Blocking: a submit waits for it.
+     * already. Blocking: a submit waits for it. Whether it holds the payment back is
+     * `blockingTaxIdStatus`: a platform that only checks tax ids shows the outcome and sells on.
      *
      * UNKNOWN is not an answer but a check that did not happen, so it is asked again: VIES fails
      * for a moment at a time, and holding on to its failure would leave a customer who changes
@@ -140,6 +180,7 @@ export function useTaxIDValidationCheck(
         settleTaxIDCheck,
         taxIdValidationData,
         taxIdCheckStatus,
+        blockingTaxIdStatus,
         isTaxIDCheckPending,
         isTaxIDCheckEnabled,
         showViesCheckNotice,

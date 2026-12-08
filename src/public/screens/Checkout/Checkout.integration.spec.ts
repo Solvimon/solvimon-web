@@ -110,6 +110,9 @@ vi.mock('./useCheckout.view', async () => {
                 taxIdCheck: {
                     settleTaxIDCheck,
                     taxIdCheckStatus: c(() => taxIdCheckStatus.value),
+                    blockingTaxIdStatus: c(() =>
+                        taxIdCheckStatus.value === 'NOT_VALID' ? 'NOT_VALID' : undefined,
+                    ),
                     isTaxIDCheckPending: c(() => isTaxIDCheckPending.value),
                 },
                 getIsFieldRequired: () => false,

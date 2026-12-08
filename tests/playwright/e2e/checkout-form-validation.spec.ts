@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import type { ApiMock, MockResponse } from '../support/api-mock';
 import { checkout, hostEvents, mountCheckout, type MountOptions } from '../support/checkout';
-import { aSuccessfulAuthorization } from '../support/fixtures';
+import { aSubscription, aSuccessfulAuthorization } from '../support/fixtures';
 
 const VALID_NL_VAT = 'NL000099998B57';
 
@@ -219,6 +219,42 @@ test.describe('Checkout form validation', () => {
 
             await expect(checkout(page).taxIdError).toContainText('VAT number is invalid.');
             expect(api.calls('authorizePayment')).toHaveLength(0);
+        });
+
+        test('sends no check, and pays on, where the platform checks no tax ids', async ({
+            page,
+        }) => {
+            api = await mountLoaded(page, {
+                subscription: aSubscription({ taxIdValidation: null }),
+                mocks: {
+                    validateTaxId: aTaxCheck('NOT_VALID'),
+                    authorizePayment: { body: aSuccessfulAuthorization() },
+                },
+            });
+
+            await companyWithVat(page);
+            await checkout(page).submit.click();
+
+            await api.waitForCall('authorizePayment');
+            expect(api.calls('validateTaxId')).toHaveLength(0);
+            await expect(checkout(page).taxIdError).toHaveCount(0);
+        });
+
+        test('checks the number, and pays on, where no valid one is required', async ({ page }) => {
+            api = await mountLoaded(page, {
+                subscription: aSubscription({ taxIdValidation: 'VALIDATE' }),
+                mocks: {
+                    validateTaxId: aTaxCheck('NOT_VALID'),
+                    authorizePayment: { body: aSuccessfulAuthorization() },
+                },
+            });
+
+            await companyWithVat(page);
+            await checkout(page).submit.click();
+
+            // The number is checked, and the payment goes out on a rejected one all the same.
+            await api.waitForCall('authorizePayment');
+            expect(api.calls('validateTaxId')).toHaveLength(1);
         });
 
         test('pays on when VIES cannot answer', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { nextTick, ref } from 'vue';
-import { useTaxIDValidationCheck } from './useTaxIDValidationCheck';
+import { readTaxIdValidation, useTaxIDValidationCheck } from './useTaxIDValidationCheck';
 import type { CheckoutFormState } from '@/components/customer/CheckoutForm/CheckoutForm.types';
 
 const mockCheckTaxID = vi.fn();
@@ -160,6 +160,94 @@ describe('useTaxIDValidationCheck', () => {
 
         expect(composable.taxIdCheckStatus.value).toBe('UNKNOWN');
         expect(composable.isTaxIDCheckPending.value).toBe(false);
+    });
+
+    describe('what the platform asks of a tax id', () => {
+        it('asks nothing, and shows nothing, where tax ids are not checked', async () => {
+            const composable = useTaxIDValidationCheck(createForm(), mockCheckTaxID, true, 'OFF');
+
+            await expect(composable.settleTaxIDCheck()).resolves.toBeUndefined();
+
+            expect(mockCheckTaxID).not.toHaveBeenCalled();
+            expect(composable.isTaxIDCheckEnabled.value).toBe(false);
+            expect(composable.showViesCheckNotice.value).toBeFalsy();
+            expect(composable.blockingTaxIdStatus.value).toBeUndefined();
+        });
+
+        it('checks a number, and holds nothing back, where no valid one is required', async () => {
+            mockCheckTaxID.mockResolvedValue(aResult('NOT_VALID'));
+            const composable = useTaxIDValidationCheck(
+                createForm(),
+                mockCheckTaxID,
+                true,
+                'VALIDATE',
+            );
+
+            await composable.runTaxIDCheck();
+
+            expect(composable.taxIdCheckStatus.value).toBe('NOT_VALID');
+            expect(composable.showViesCheckNotice.value).toBeTruthy();
+            expect(composable.blockingTaxIdStatus.value).toBeUndefined();
+        });
+
+        it('holds a rejected number back where a valid one is required', async () => {
+            mockCheckTaxID.mockResolvedValue(aResult('NOT_VALID'));
+            const composable = useTaxIDValidationCheck(
+                createForm(),
+                mockCheckTaxID,
+                true,
+                'REQUIRE_VALID',
+            );
+
+            await expect(composable.settleTaxIDCheck()).resolves.toBe('NOT_VALID');
+            expect(composable.blockingTaxIdStatus.value).toBe('NOT_VALID');
+        });
+
+        it('holds nothing back on a check that could not be answered', async () => {
+            mockCheckTaxID.mockResolvedValue(aResult('UNKNOWN'));
+            const composable = useTaxIDValidationCheck(
+                createForm(),
+                mockCheckTaxID,
+                true,
+                'REQUIRE_VALID',
+            );
+
+            await composable.runTaxIDCheck();
+
+            expect(composable.taxIdCheckStatus.value).toBe('UNKNOWN');
+            expect(composable.blockingTaxIdStatus.value).toBeUndefined();
+        });
+
+        it('follows the setting as it arrives with the subscription', async () => {
+            const setting = ref<'OFF' | 'REQUIRE_VALID'>('OFF');
+            const composable = useTaxIDValidationCheck(
+                createForm(),
+                mockCheckTaxID,
+                true,
+                () => setting.value,
+            );
+
+            expect(composable.isTaxIDCheckEnabled.value).toBe(false);
+
+            setting.value = 'REQUIRE_VALID';
+            await nextTick();
+
+            expect(composable.isTaxIDCheckEnabled.value).toBe(true);
+        });
+    });
+
+    describe('the setting a subscription carries', () => {
+        it('reads the one the platform set on it', () => {
+            expect(readTaxIdValidation({ tax_settings: { tax_id_validation: 'VALIDATE' } })).toBe(
+                'VALIDATE',
+            );
+        });
+
+        it('checks nothing for a subscription that leaves it to the level above', () => {
+            expect(readTaxIdValidation({ tax_settings: {} })).toBe('OFF');
+            expect(readTaxIdValidation({})).toBe('OFF');
+            expect(readTaxIdValidation(undefined)).toBe('OFF');
+        });
     });
 
     describe('the outcome a submit waits for', () => {

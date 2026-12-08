@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A Stripe checkout with nothing to pay now opens the payment form: at a zero amount the Payment Element is mounted to set the method up rather than to charge it, which is how such an authorization is carried out. Stripe refuses a payment of zero, so a free trial or a checkout session with a total of zero had no form to fill in. Paying one needs the API to authorize a zero amount through a SetupIntent, which is not released yet.
+
 ### Security
 
 - Fixed the reported `minimatch` cache-key advisory (GHSA-3924-r96c-gp9w) in development dependencies.
@@ -21,10 +25,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The pay button works while a VAT number is with the check, so a press is visibly doing something.
 - The promotion code, what it and the payment report, and the pay button sit closer together: they are one block now, rather than each taking the gap the aside puts between its sections.
 - A report that the Adyen drop-in has no methods to show now says what they were asked for: the country, the currency and whether the amount was zero. An acceptor that offers nothing anywhere read the same as one that offers nothing in that country.
-
-### Fixed
-
-- A Stripe checkout with nothing to pay now opens the payment form: at a zero amount the Payment Element is mounted to set the method up rather than to charge it, which is how such an authorization is carried out. Stripe refuses a payment of zero, so a free trial or a checkout session with a total of zero showed no form at all.
 
 ## [0.1.0-alpha.35] - 2026-12-03
 

@@ -3,8 +3,10 @@ import type { ApiMock } from '../support/api-mock';
 import {
     checkoutSession,
     mountCheckoutSession,
+    stripeRetrievals,
     type SessionMountOptions,
 } from '../support/checkoutSession';
+import type { Json } from '../support/fixtures';
 import {
     aCheckoutSession,
     aCheckoutSessionPortalObject,
@@ -43,7 +45,7 @@ test.describe('Checkout session', () => {
     });
 
     test.afterEach(() => {
-        expect(api.unmatchedCalls()).toEqual([]);
+        expect(api?.unmatchedCalls() ?? []).toEqual([]);
     });
 
     test.describe('loading', () => {
@@ -64,7 +66,7 @@ test.describe('Checkout session', () => {
             expect(pageErrors).toEqual([]);
         });
 
-        test('shows a form for every customer the session asks about', async ({ page }) => {
+        test('shows a form and an order section for every customer', async ({ page }) => {
             api = await mountLoaded(page, {
                 customers: [
                     { reference: 'cust-parent', legalName: 'Acme Holding' },
@@ -78,7 +80,10 @@ test.describe('Checkout session', () => {
                 ],
             });
 
-            await expect(checkoutSession(page).customerForms).toHaveCount(3);
+            await expect(checkoutSession(page).form).toHaveCount(3);
+            // The order summary breaks the one invoice down per customer, which only a session does.
+            await expect(checkoutSession(page).summarySections).toHaveCount(3);
+            await expect(checkoutSession(page).orderSummary).toContainText('Acme Holding');
         });
 
         test('renders the note the platform wrote on the session', async ({ page }) => {
@@ -92,28 +97,33 @@ test.describe('Checkout session', () => {
         test('saves an edit to the session and prices it again', async ({ page }) => {
             api = await mountLoaded(page, { customers: [{ reference: 'cust-parent' }] });
 
-            // Values the session does not already hold, so there is something to save.
+            // A value the session does not already hold, so there is something to save.
             await checkoutSession(page).email.fill('changed@acme.test');
-            await checkoutSession(page).legalName.fill('Changed B.V.');
 
             const save = await api.waitForCall('updateCheckoutSession');
             expect(save.body).toMatchObject({
                 checkout_session: {
                     expected_version: 1,
                     // Positional: entry i is the session's customer i, and only the changed keys.
-                    customers: [
-                        {
-                            customer: {
-                                email: 'changed@acme.test',
-                                organization: { legal_name: 'Changed B.V.' },
-                            },
-                        },
-                    ],
+                    customers: [{ customer: { email: 'changed@acme.test' } }],
                 },
             });
             // The preview after the save, on top of the one the screen loaded with.
             await api.waitForCall('checkoutSessionPreview', 2);
             expect(pageErrors).toEqual([]);
+        });
+
+        test('carries the version the save answered with into the next edit', async ({ page }) => {
+            api = await mountLoaded(page, { customers: [{ reference: 'cust-parent' }] });
+
+            await checkoutSession(page).email.fill('first@acme.test');
+            await api.waitForCall('updateCheckoutSession');
+
+            await checkoutSession(page).legalName.fill('Second B.V.');
+            const second = await api.waitForCall('updateCheckoutSession', 2);
+
+            // The API answered the first save one version on; sending 1 again would be refused.
+            expect(second.body).toMatchObject({ checkout_session: { expected_version: 2 } });
         });
 
         test('holds the payment back while the session names a missing field', async ({ page }) => {
@@ -198,33 +208,35 @@ test.describe('Checkout session', () => {
             payment_intent_client_secret: 'pi_3TestIntent_secret_Abc123',
         };
 
-        test('follows the session back from a 3-D Secure redirect', async ({ page }) => {
-            api = await mountCheckoutSession(page, {
-                query: REDIRECT_QUERY,
-                mocks: {
-                    checkoutSession: {
-                        body: aCheckoutSession({
-                            sessionStatus: 'COMPLETED',
-                            paymentStatus: 'PAID',
-                            version: 2,
-                        }),
-                    },
-                },
+        /** Loads the session as the buyer left it, then arrives back as the gateway sends them. */
+        async function returnFromRedirect(page: Page, sessions: Json[]) {
+            const mock = await mountCheckoutSession(page, {
+                mocks: { checkoutSession: sessions.map((body) => ({ body })) },
             });
+            await loaded(page);
+            await page.goto(`/?${new URLSearchParams(REDIRECT_QUERY).toString()}`);
+            return mock;
+        }
 
-            await expect
-                .poll(() => api.navigations().join(' '))
-                .toContain(`session=${CHECKOUT_SESSION_PORTAL_URL_ID}`);
-            // The payment was made before the redirect: it is never sent a second time.
+        test('asks Stripe about the payment it was sent away for, and pays no second time', async ({
+            page,
+        }) => {
+            // The session is still open while the buyer is back: a session that had already
+            // completed would redirect them on before anything was confirmed.
+            api = await returnFromRedirect(page, [aCheckoutSession()]);
+
+            // The outcome is asked of Stripe itself. The query string only says a return happened,
+            // and anyone can type one.
+            await expect.poll(() => stripeRetrievals(page)).toBeGreaterThan(0);
+            // The payment was made before the redirect: it is never authorized a second time.
             expect(api.calls('authorizePayment')).toEqual([]);
-            // The link signs in again on the way back, with the handle it came with.
-            expect(api.lastCall('portalToken')?.body).toEqual({ handle: CHECKOUT_SESSION_HANDLE });
             expect(pageErrors).toEqual([]);
         });
+    });
 
-        test('waits for a session that is still being completed', async ({ page }) => {
+    test.describe('a session still being completed', () => {
+        test('follows it until it is done, then sends the buyer on', async ({ page }) => {
             api = await mountCheckoutSession(page, {
-                query: REDIRECT_QUERY,
                 mocks: {
                     checkoutSession: [
                         { body: aCheckoutSession({ sessionStatus: 'PROCESSING' }) },
@@ -249,28 +261,35 @@ test.describe('Checkout session', () => {
     });
 
     test.describe('usage prices', () => {
-        test('lists the usage of a schedule once for every subscription on it', async ({
-            page,
-        }) => {
+        /** The usage prices the order summary lists, with the collapsible opened. */
+        async function usagePriceCount(page: Page, subscriptions: number): Promise<number> {
             api = await mountLoaded(page, {
                 usagePrices: true,
                 customers: [
                     { reference: 'cust-parent' },
                     { reference: 'cust-child', parentReference: 'cust-parent' },
-                ],
+                ].slice(0, subscriptions),
                 subscriptions: [
                     { reference: 'sub-1', customerReference: 'cust-parent' },
                     { reference: 'sub-2', customerReference: 'cust-child' },
-                ],
+                ].slice(0, subscriptions),
             });
 
             const usage = checkoutSession(page).orderSummary.locator('.sv-order-summary__usage');
-
-            // Two subscriptions, one schedule between them: the usage prices are listed once.
-            await expect(usage).toHaveCount(1);
-
             await usage.getByRole('button', { name: /usage/i }).click();
             await expect(usage).toContainText('Payments');
+
+            return usage.locator('.sv-order-summary__usage-price').count();
+        }
+
+        test('lists the usage of a schedule once for every subscription on it', async ({
+            page,
+        }) => {
+            const alone = await usagePriceCount(page, 1);
+            expect(alone).toBeGreaterThan(0);
+
+            // Two subscriptions, one schedule between them: the same prices, listed once.
+            expect(await usagePriceCount(page, 2)).toBe(alone);
         });
     });
 

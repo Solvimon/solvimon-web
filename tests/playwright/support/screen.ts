@@ -92,6 +92,14 @@ export function stripeElementsOptions(page: Page): Promise<Record<string, unknow
     });
 }
 
+/** How often the SDK asked Stripe about an intent it was redirected back from. */
+export function stripeRetrievals(page: Page): Promise<number> {
+    return page.evaluate(() => {
+        const count: unknown = Reflect.get(window, '__STRIPE_STUB_RETRIEVALS__');
+        return typeof count === 'number' ? count : 0;
+    });
+}
+
 /** What the SDK asked the stubbed Stripe to change in place, in order. */
 export function stripeElementsUpdates(page: Page): Promise<Record<string, unknown>[]> {
     return page.evaluate(() => {

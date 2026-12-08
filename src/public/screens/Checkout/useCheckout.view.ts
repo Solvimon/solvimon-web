@@ -32,6 +32,7 @@ import {
 import type { CheckoutAuthorizationContext } from '@/components/payments/PaymentIntegrationForm/PaymentIntegrationForm.types';
 import { usePaymentMethodOptions } from '@/composables/usePaymentMethodOptions';
 import { useHostPage } from '@/components/providers/ConfigProvider/composables/useHostPage';
+import { readTaxIdValidation } from '@/composables/useTaxIDValidationCheck';
 import type { CheckoutFormState } from '@/components/customer/CheckoutForm/CheckoutForm.types';
 import {
     getFirstPricingPlanScheduleOfType,
@@ -271,6 +272,8 @@ export function useCheckoutView({
         // The host decides whether the country may be looked up: it is the one request the SDK
         // makes to anyone but Solvimon, and a host that did not ask for it should not field it.
         guessCountry: useHostPage().value.guessCountry,
+        // A getter: the subscription that says so is read after the form is made.
+        taxIdValidation: () => readTaxIdValidation(subscription.value),
         initialState: {
             country: validatedCountry,
             email: validatedEmail,

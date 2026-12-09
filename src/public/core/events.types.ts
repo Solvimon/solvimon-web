@@ -80,6 +80,35 @@ export interface SolvimonShippingAddressSavedDetail {
     shippingAddressId: string;
 }
 
+/**
+ * The `detail` of `solvimon-billing-information-saved`. `changed` says whether anything was
+ * written: a submit of a form the customer did not touch stores nothing, and a host refreshing on
+ * every submit is as wrong as one that never hears about a real change.
+ */
+export interface SolvimonBillingInformationSavedDetail {
+    /** The tag name of the element the details were saved in. */
+    componentName: string;
+    /** The customer whose billing information the form was for. */
+    customerId: string;
+    /** `false` when the submit found nothing to store, so nothing was sent. */
+    changed: boolean;
+}
+
+/** What a confirmed subscription change was. */
+export type SolvimonSubscriptionChange = 'plan' | 'pricings';
+
+/**
+ * The `detail` of `solvimon-subscription-changed`. Sent once the API has confirmed the change, not
+ * when the form has sent it, so a host that reloads on it reads the subscription as it now is.
+ */
+export interface SolvimonSubscriptionChangedDetail {
+    /** The tag name of the element the subscription was changed in. */
+    componentName: string;
+    subscriptionId: string;
+    /** `plan` moved it to another plan in its group; `pricings` started a new schedule on it. */
+    change: SolvimonSubscriptionChange;
+}
+
 export interface SolvimonPaymentAcceptorChangedDetail {
     componentName: string;
     operation: 'created' | 'updated' | 'archived';
@@ -128,6 +157,16 @@ export interface SolvimonEventMap {
     'solvimon-payment-method-added': CustomEvent<SolvimonPaymentMethodAddedDetail>;
     /** The customer added or changed a shipping address in `shipping-address-form`. */
     'solvimon-shipping-address-saved': CustomEvent<SolvimonShippingAddressSavedDetail>;
+    /**
+     * Billing information was submitted and the API confirmed it. `detail.changed` says whether
+     * there was anything to store, so a host refreshes on a real write and not on every submit.
+     */
+    'solvimon-billing-information-saved': CustomEvent<SolvimonBillingInformationSavedDetail>;
+    /**
+     * A subscription change the API confirmed, in subscription management: `detail.change` says
+     * whether the subscription moved to another plan or started a new schedule of pricings.
+     */
+    'solvimon-subscription-changed': CustomEvent<SolvimonSubscriptionChangedDetail>;
     /** A customer payment acceptor was created, updated, or archived. */
     'solvimon-payment-acceptor-changed': CustomEvent<SolvimonPaymentAcceptorChangedDetail>;
     /** A subscription's assignment was saved. */

@@ -16,6 +16,7 @@ import type {
 import type { SubscriptionManagementProps } from './SubscriptionManagement.types';
 import { ContentWithAsideLayout } from '@/layouts';
 import { useActionDispatchProvider, useLogger, usePortal } from '@/components/providers';
+import { useHostEvent } from '@/components/providers/HostElementProvider/composables/useHostEvent';
 import { useSubscription } from '@/composables/useSubscription';
 import { useSubscriptionActions } from '@/composables/useSubscriptionActions';
 import { useCustomer } from '@/composables/useCustomer';
@@ -89,6 +90,7 @@ const { $t } = useIntl();
 const portal = usePortal();
 const logger = useLogger();
 const { dispatchAction } = useActionDispatchProvider();
+const { dispatch, componentName } = useHostEvent();
 const { createPricingPlanSchedule } = createPricingPlanSchedulesService();
 const { changeSubscriptionPlan, setSubscriptionPaymentMethod } = createSubscriptionsService();
 
@@ -509,6 +511,12 @@ const handleUpdate = async () => {
         }
 
         isUpdated.value = true;
+        // Confirmed by the API, so a host reloading the subscription on this reads it as it is now.
+        dispatch('solvimon-subscription-changed', {
+            componentName,
+            subscriptionId: subscription.value.id,
+            change: isChangingPlan.value ? 'plan' : 'pricings',
+        });
     } catch (error) {
         if (isChangingPlan.value) {
             logger.error(

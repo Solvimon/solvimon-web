@@ -62,6 +62,45 @@ describe('ensureCustomElementDefined', () => {
         });
     });
 
+    describe('a tag prefix the host chose', () => {
+        /**
+         * An entry module holds the tag it registered, and the tests above have already had every
+         * entry register its canonical one. A fresh module graph is a second SDK bundle arriving on
+         * a page where the first one's tags are taken, which is what a prefix is for.
+         */
+        const freshRegistry = async () => {
+            vi.resetModules();
+            return import('./registry.ce');
+        };
+
+        afterEach(() => {
+            vi.resetModules();
+        });
+
+        it('registers the element under that prefix instead of solvimon-', async () => {
+            const id = componentIds[0];
+            const { ensureCustomElementDefined: ensure } = await freshRegistry();
+
+            await expect(ensure(id, 'component', 'acme')).resolves.toBe(`acme-${id}`);
+            expect(customElements.get(`acme-${id}`)).toBeDefined();
+        });
+
+        it('takes a prefix written with its dash the same way', async () => {
+            const id = componentIds[1];
+            const { ensureCustomElementDefined: ensure } = await freshRegistry();
+
+            await expect(ensure(id, 'component', 'acme2-')).resolves.toBe(`acme2-${id}`);
+        });
+
+        it('refuses a canonical tag another bundle already holds, rather than using it', async () => {
+            const id = componentIds[2];
+            const { ensureCustomElementDefined: ensure } = await freshRegistry();
+
+            // No prefix, and the tests above left `solvimon-<id>` registered to the first bundle.
+            await expect(ensure(id, 'component')).rejects.toThrow(/already defined by another/);
+        });
+    });
+
     it('throws at the call site for an unknown id instead of returning a rejected promise', () => {
         expect(() => ensureCustomElementDefined('does-not-exist', 'component')).toThrow(
             /unknown component id "does-not-exist"/,

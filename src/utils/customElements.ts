@@ -8,6 +8,7 @@ import {
     supportsConstructedStyleSheets,
 } from '@/utils/styleSheets';
 import { getComponentName } from '@/utils/component';
+import { SolvimonTagConflictError } from '@/utils/tagConflict';
 
 type CustomElementComponent = Parameters<typeof defineCustomElementVue>[0] & {
     styles?: string[];
@@ -73,10 +74,13 @@ export function defineCustomElement(
  * The one thing every SDK entry exports: an idempotent define for its custom element.
  *
  * `tagName` is the escape hatch for a page that already has an element by the canonical name, and
- * is the only thing exporting the class itself ever bought a host. Registering a name twice throws,
- * so a name already taken is left alone. So does registering one class under a second name, which
- * is what the core would do after a host defined the element under its own: the class keeps the
- * first name, and `define` returns the name it is registered under.
+ * is the only thing exporting the class itself ever bought a host. Registering one class under a
+ * second name throws, which is what the core would do after a host defined the element under its
+ * own: the class keeps the first name, and `define` returns the name it is registered under.
+ *
+ * A name some other class holds is a conflict rather than a fallback. Two SDK bundles on one page —
+ * two versions, or a host embedding a page that embeds us — each find the other's tag registered,
+ * and reporting it as their own is how they came to mount each other's components.
  */
 export function createSolvimonElement(component: CustomElementComponent, id: string) {
     const element = defineCustomElement(component);
@@ -89,10 +93,11 @@ export function createSolvimonElement(component: CustomElementComponent, id: str
 
             const name = tagName ?? defaultTagName;
 
-            if (!customElements.get(name)) {
-                customElements.define(name, element);
-                registeredTagName = name;
-            }
+            // Nothing else registers this class, so a tag already taken is always another script's.
+            if (customElements.get(name)) throw new SolvimonTagConflictError(name);
+
+            customElements.define(name, element);
+            registeredTagName = name;
 
             return name;
         },

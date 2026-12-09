@@ -37,6 +37,13 @@ export interface SharedSolvimonMountConfig {
     /** The Solvimon environment the portal object belongs to. An element without one renders nothing. */
     environment: Environment;
     /**
+     * Registers this SDK's custom elements under `<prefix>-<id>` instead of `solvimon-<id>`, for a
+     * page that has to carry two SDK bundles — two versions, or a host embedding a page that embeds
+     * the SDK. Without it the second bundle finds the first one's tags taken and refuses to mount
+     * rather than render the wrong element.
+     */
+    tagPrefix?: string;
+    /**
      * Base URLs for the Solvimon services this element calls, each replacing the one its
      * `environment` would use. For a host that routes SDK traffic itself — through a proxy, or to
      * an environment of its own — rather than by replacing `window.fetch` for the whole page. It

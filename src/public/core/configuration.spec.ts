@@ -34,6 +34,42 @@ describe('createSolvimonCore', () => {
         container.remove();
     });
 
+    it('passes the tag prefix a host chose to the registry', () => {
+        createSolvimonCore({ environment: 'TEST', tagPrefix: 'acme' }).createComponent(
+            'invoices-list',
+            { container, portalObject },
+        );
+
+        expect(mockEnsureDefined).toHaveBeenCalledWith('invoices-list', 'component', 'acme');
+    });
+
+    it('keeps the tag prefix off the element, which it does not configure', async () => {
+        const { mounted } = createSolvimonCore({
+            environment: 'TEST',
+            tagPrefix: 'acme',
+        }).createComponent('invoices-list', { container, portalObject });
+        await mounted;
+
+        const element = container.firstElementChild;
+        expect(element).not.toBeNull();
+        expect(Object.hasOwn(element!, 'tagPrefix')).toBe(false);
+        expect(Reflect.get(element!, 'environment')).toBe('TEST');
+    });
+
+    it('hands a tag another script holds back to the host as a failed mount', async () => {
+        const conflict = new Error('Solvimon: the custom element "solvimon-invoices-list" …');
+        mockEnsureDefined.mockReturnValueOnce(Promise.reject(conflict));
+
+        const { mounted } = createSolvimonCore({ environment: 'TEST' }).createComponent(
+            'invoices-list',
+            { container, portalObject },
+        );
+
+        // Reported, not rendered: the element under that tag belongs to another script.
+        await expect(mounted).resolves.toMatchObject({ status: 'failed', error: conflict });
+        expect(container.firstElementChild).toBeNull();
+    });
+
     it('appends the element once its entry has loaded', async () => {
         const entry = deferred<string>();
         mockEnsureDefined.mockReturnValueOnce(entry.promise);
@@ -98,7 +134,7 @@ describe('createSolvimonCore', () => {
         });
 
         expect(mockEnsureDefined).toHaveBeenCalledTimes(1);
-        expect(mockEnsureDefined).toHaveBeenCalledWith('invoices-list', 'component');
+        expect(mockEnsureDefined).toHaveBeenCalledWith('invoices-list', 'component', undefined);
     });
 
     it('still mounts for a JavaScript host that leaves the configuration out', async () => {

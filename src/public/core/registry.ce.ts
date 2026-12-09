@@ -1,4 +1,5 @@
 import type { RegisteredScreenId, RegisteredComponentId } from './types';
+import { getComponentName } from '@/utils/component';
 
 type DefineFn = (tagName?: string) => string;
 type DefineLoader = () => Promise<DefineFn>;
@@ -123,6 +124,7 @@ function isRegisteredComponentId(id: string): id is RegisteredComponentId {
 export function ensureCustomElementDefined(
     viewId: string,
     type: 'screen' | 'component',
+    tagPrefix?: string,
 ): Promise<string> {
     const load =
         type === 'screen'
@@ -137,5 +139,10 @@ export function ensureCustomElementDefined(
         );
     }
 
-    return load().then((define) => define());
+    // `acme` and `acme-` both mean the same thing to a host; a custom element name needs the dash.
+    const prefix = tagPrefix?.replace(/-+$/, '');
+
+    return load().then((define) =>
+        define(prefix ? getComponentName(viewId, `${prefix}-`) : undefined),
+    );
 }

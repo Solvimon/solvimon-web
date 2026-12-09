@@ -1,24 +1,21 @@
-import { parse } from 'yaml';
 import { findPublishProblems, readWorkflows } from './check-publish-lockdown.mjs';
 
-/** A workflow as the checker reads one: its text, and the document parsed from it. */
-const workflow = (steps: string[], job = '        environment: npm\n') => {
-    const source = [
-        'jobs:',
-        '    release:',
-        job.trimEnd(),
-        '        permissions:',
-        '            contents: write',
-        '            id-token: write',
-        '        steps:',
-        ...steps.map((step) => `            - run: ${step}`),
-        '',
-    ].join('\n');
+const RELEASE = 'create-release-tag.yml';
 
-    return [{ name: 'release.yml', source, document: parse(source) }];
-};
+/** The release workflow as it holds today, which each case below takes something away from. */
+const releaseWorkflow = [
+    'jobs:',
+    '    release:',
+    '        environment: npm',
+    '        permissions:',
+    '            contents: write',
+    '            id-token: write',
+    '        steps:',
+    '            - run: npm publish --tag next',
+    '',
+].join('\n');
 
-const PUBLISH = 'npm publish --tag next';
+const check = (source: string, name = RELEASE) => findPublishProblems([{ name, source }]);
 
 describe('the publish lockdown', () => {
     it('passes the workflows this repository has', () => {
@@ -26,41 +23,50 @@ describe('the publish lockdown', () => {
     });
 
     it('accepts a publish through trusted publishing, behind its environment', () => {
-        expect(findPublishProblems(workflow([PUBLISH]))).toEqual([]);
-    });
-
-    it('refuses a publish nobody has to approve', () => {
-        expect(findPublishProblems(workflow([PUBLISH], ''))).toEqual([
-            expect.stringContaining('outside an environment'),
-        ]);
+        expect(check(releaseWorkflow)).toEqual([]);
     });
 
     it.each([
-        ['npm config set //registry.npmjs.org/:_authToken $NPM_TOKEN'],
-        ['echo "NODE_AUTH_TOKEN" && npm config set //registry.npmjs.org/:_authToken x'],
-    ])('refuses the token path back in, as "%s"', (line) => {
-        expect(findPublishProblems(workflow([line, PUBLISH])).join('\n')).toContain('with a token');
+        ['            id-token: write\n', 'OIDC token'],
+        ['        environment: npm\n', 'approval'],
+        ['            - run: npm publish --tag next\n', 'trusted publisher'],
+    ])('refuses the release workflow without "%s"', (line) => {
+        expect(check(releaseWorkflow.replace(line, ''))).not.toEqual([]);
     });
 
-    it('refuses a secret that names an npm token, whatever it is called', () => {
-        const source = [
-            'jobs:',
-            '    release:',
-            '        environment: npm',
-            '        permissions:',
-            '            id-token: write',
-            '        steps:',
-            '            - run: npm publish',
-            '              env:',
-            '                  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}',
-            '',
-        ].join('\n');
+    it.each([
+        ['npm config set //registry.npmjs.org/:_authToken $TOKEN'],
+        ['npm config set //registry.npmjs.org/:_authToken ${{ secrets.ANYTHING }}'],
+    ])('refuses an auth token for npm, as "%s"', (line) => {
+        const source = releaseWorkflow.replace(
+            '            - run: npm publish --tag next',
+            `            - run: ${line}\n            - run: npm publish --tag next`,
+        );
 
-        expect(
-            findPublishProblems([{ name: 'release.yml', source, document: parse(source) }]).join(
-                '\n',
-            ),
-        ).toContain('with a token');
+        expect(check(source).join('\n')).toContain('with a token');
+    });
+
+    it('refuses NODE_AUTH_TOKEN whatever the secret behind it is called', () => {
+        // `setup-node` already points npm at registry.npmjs.org, so this alone restores token
+        // auth — the secret does not have to have "npm" in its name.
+        const source = releaseWorkflow.replace(
+            '            - run: npm publish --tag next',
+            [
+                '            - run: npm publish --tag next',
+                '              env:',
+                '                  NODE_AUTH_TOKEN: ${{ secrets.PUBLISH_CREDENTIAL }}',
+            ].join('\n'),
+        );
+
+        expect(check(source).join('\n')).toContain('NODE_AUTH_TOKEN');
+    });
+
+    it('holds when the publish moves out of a step it can read', () => {
+        // The guarantees are asserted of the workflow npm trusts, not of whatever line says
+        // `npm publish`, so hiding the publish behind a script does not take the check with it.
+        const source = releaseWorkflow.replace('npm publish --tag next', 'npm run release');
+
+        expect(check(source).join('\n')).toContain('no longer runs');
     });
 
     it('leaves the GitLab registry alone, which is where the SDK installs from', () => {
@@ -72,8 +78,8 @@ describe('the publish lockdown', () => {
             '',
         ].join('\n');
 
-        expect(findPublishProblems([{ name: 'ci.yml', source, document: parse(source) }])).toEqual(
-            [],
-        );
+        expect(check(source, 'ci.yml')).toEqual([
+            expect.stringContaining('create-release-tag.yml is missing'),
+        ]);
     });
 });

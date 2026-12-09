@@ -1,7 +1,7 @@
 import { defineComponent, defineCustomElement as defineCustomElementVue } from 'vue';
 import { componentStyles } from '@solvimon/solvimon-ui/component-styles';
 import { createSolvimonElement, defineCustomElement } from './customElements';
-import { SolvimonTagConflictError } from '@/utils/tagConflict';
+import { SolvimonTagConflictError } from '@/public/core/tagConflict';
 
 vi.mock('vue', async (importOriginal) => {
     const actual = await importOriginal<typeof import('vue')>();

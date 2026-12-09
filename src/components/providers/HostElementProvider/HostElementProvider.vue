@@ -11,7 +11,13 @@ const instance = getCurrentInstance();
 
 // Resolved during setup so the providers below can log, dispatch and adopt styles while they
 // mount; `onMounted` here runs only after all of them have.
-const hostRef = ref<HTMLElement | null>(getCustomElementHost(instance));
+const host = getCustomElementHost(instance);
+const hostRef = ref<HTMLElement | null>(host);
+
+// The tag the element is actually registered under, which a host that gave this bundle a
+// `tagPrefix` of its own has changed. Every event and log entry names it, and on a page carrying
+// two SDK bundles the canonical name would make their elements indistinguishable.
+const tagName = host?.tagName.toLowerCase() ?? customElementName;
 
 onMounted(() => {
     if (hostRef.value) return;
@@ -27,7 +33,7 @@ onUnmounted(() => {
     hostRef.value = null;
 });
 
-provide(HOST_ELEMENT_PROVIDER_INJECTION_KEY, { hostRef, customElementName });
+provide(HOST_ELEMENT_PROVIDER_INJECTION_KEY, { hostRef, customElementName: tagName });
 
 function getHtmlHost(root: ShadowRoot): HTMLElement | null {
     return root.host instanceof HTMLElement ? root.host : null;

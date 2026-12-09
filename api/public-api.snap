@@ -375,7 +375,7 @@ export type PublicEnvironment = Extract<Environment, 'TEST' | 'LIVE'>;
 export type InternalEnvironment = Exclude<Environment, PublicEnvironment>;
 
 // types/index.d.ts
-export { createSolvimonCore, getRegisteredScreenIds, getRegisteredComponentIds, } from './public/core';
+export { createSolvimonCore, getRegisteredScreenIds, getRegisteredComponentIds, SolvimonTagConflictError, } from './public/core';
 export type { SolvimonMountConfig, CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, ActionRequestDetail, ActionRequestEvent, } from './public/core';
 export type { Amount, CheckoutPagePortalUrl, CheckoutPagePortalUrlPayload, CountryCode, CustomerPortalUrl, CustomerPortalUrlPayload, PlatformBranding, PortalUrl, } from './vendor/@solvimon/solvimon-types/index';
 export type { IntlMessages, Environment } from './public/types';
@@ -1008,7 +1008,7 @@ declare global {
  * into your own container without using web components directly.
  */
 export { createSolvimonCore } from './configuration';
-export { SolvimonTagConflictError } from '../../utils/tagConflict';
+export { SolvimonTagConflictError } from './tagConflict';
 export { getRegisteredScreenIds, getRegisteredComponentIds } from './registry';
 export type { CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountConfig, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, } from './types';
 export type { ActionRequestDetail, ActionRequestDetailAddPaymentMethod, ActionRequestDetailEditBillingInformation, ActionRequestDetailManageSubscription, ActionRequestDetailPayInvoice, ActionRequestDetailViewAllPaymentMethods, ActionRequestDetailViewCustomerOverview, ActionRequestDetailViewAllSubscriptions, ActionRequestDetailViewInvoice, ActionRequestDetailViewSubscriptionDetails, ActionRequestEvent, } from './action-request.types';
@@ -1024,6 +1024,20 @@ export type { LogEntry, LogLevel, LogSink, ErrorCode, WarnCode, } from '../../co
 import { RegisteredScreenId, RegisteredComponentId } from './types';
 export declare function getRegisteredScreenIds(): RegisteredScreenId[];
 export declare function getRegisteredComponentIds(): RegisteredComponentId[];
+
+// types/public/core/tagConflict.d.ts
+/**
+ * A tag that belongs to a class this SDK did not define. Thrown rather than reported as a name,
+ * because the one thing that must not happen is mounting it: the element under that tag is another
+ * script's, and a host asking the SDK for a checkout would silently get whatever it renders.
+ *
+ * It lives apart from `customElements.ts` so that the core can export it for a host to catch
+ * without pulling in the element machinery and the stylesheet that module carries.
+ */
+export declare class SolvimonTagConflictError extends Error {
+    readonly tagName: string;
+    constructor(tagName: string);
+}
 
 // types/public/core/types.d.ts
 import { SolvimonEventListeners } from './events.types';

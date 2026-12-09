@@ -2,6 +2,7 @@ export {
     createSolvimonCore,
     getRegisteredScreenIds,
     getRegisteredComponentIds,
+    SolvimonTagConflictError,
 } from './public/core';
 export type {
     SolvimonMountConfig,

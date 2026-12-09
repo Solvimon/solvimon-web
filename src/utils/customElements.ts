@@ -8,7 +8,7 @@ import {
     supportsConstructedStyleSheets,
 } from '@/utils/styleSheets';
 import { getComponentName } from '@/utils/component';
-import { SolvimonTagConflictError } from '@/utils/tagConflict';
+import { SolvimonTagConflictError } from '@/public/core/tagConflict';
 
 type CustomElementComponent = Parameters<typeof defineCustomElementVue>[0] & {
     styles?: string[];

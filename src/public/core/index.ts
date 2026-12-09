@@ -7,7 +7,7 @@
 
 export { createSolvimonCore } from './configuration';
 // A host that mounts two SDK bundles catches this to tell a tag clash from any other mount failure.
-export { SolvimonTagConflictError } from '@/utils/tagConflict';
+export { SolvimonTagConflictError } from './tagConflict';
 export { getRegisteredScreenIds, getRegisteredComponentIds } from './registry';
 export type {
     CoreConfiguration,

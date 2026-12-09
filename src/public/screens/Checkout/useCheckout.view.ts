@@ -280,7 +280,7 @@ export function useCheckoutView({
         checkTaxID,
         // The host decides whether the country may be looked up: it is the one request the SDK
         // makes to anyone but Solvimon, and a host that did not ask for it should not field it.
-        guessCountry: useHostPage().guessCountry,
+        guessCountry: useHostPage().value.guessCountry,
         initialState: {
             country: validatedCountry,
             email: validatedEmail,

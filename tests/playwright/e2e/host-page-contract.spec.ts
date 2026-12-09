@@ -60,7 +60,10 @@ test.describe('The host page contract', () => {
         // No country set, which is the only state that makes the SDK look one up.
         api = await mountCheckout(page, { disableCountryLookup: true });
 
+        // Waited for on the effect the lookup would have had, so this cannot pass by being early:
+        // the country stays empty, where a lookup would have filled it in.
         await expect(checkout(page).submit).toBeVisible();
+        await expect(checkout(page).country).toHaveAttribute('placeholder', 'Billing country');
 
         // `api.country.is` is the one host other than Solvimon the SDK contacts.
         expect(api.calls('geoLocation')).toEqual([]);

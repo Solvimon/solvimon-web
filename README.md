@@ -401,8 +401,16 @@ each of these is yours to control.
 
 Once a redirect return has been read, the SDK takes those parameters off the address with
 `history.replaceState`, so a reload or a shared link cannot hand the same result to a gateway
-twice. Nothing else is written: no pushes, no navigation except the success URL after a payment,
-which the cancelable `solvimon-payment-succeeded` lets you stop.
+twice. Nothing is ever pushed onto the history.
+
+It navigates away in three places, and each is yours to stop:
+
+- after a payment, to the success URL — cancel `solvimon-payment-succeeded`;
+- on a checkout session that is already complete when the page opens or when a save says so —
+  cancel `solvimon-checkout-session-completed`;
+- when the customer presses Cancel on a checkout, which follows the cancel URL set in Solvimon
+  Desk. That one is an ordinary link, so leave it out of the session or the checkout if you would
+  rather the customer stayed.
 
 ### Where the customer comes back to
 

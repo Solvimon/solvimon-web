@@ -434,6 +434,18 @@ const committedPlanChange = ref<SubscriptionPlanOption | undefined>();
 const isUpdated = ref(false);
 
 /**
+ * Leaving the confirmation. The portal is sent to the customer overview and never sees what
+ * follows, but a host embedding this screen may have no overview to go to — so the screen also
+ * leaves its success state, which puts the subscription, as the change left it, back on screen
+ * rather than a button that does nothing.
+ */
+const handleDone = () => {
+    dispatchAction({ action: 'view-customer-overview' });
+    isUpdated.value = false;
+    committedPlanChange.value = undefined;
+};
+
+/**
  * Only a change whose price the customer has seen can be committed, and only once there is a
  * payment method to charge it to. A plan change only needs a plan to move to; a change on the
  * current plan needs pricings to enable that differ from what it bills.
@@ -815,7 +827,7 @@ const submitButtonAttrs = computed(() => {
                 size="lg"
                 class="sv-action sv-action--primary sv-action--full-width sv-subscription-management__done w-full"
                 type="button"
-                @click="dispatchAction({ action: 'view-customer-overview' })"
+                @click="handleDone"
             >
                 {{
                     $t({

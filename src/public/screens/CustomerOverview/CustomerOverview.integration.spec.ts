@@ -152,7 +152,7 @@ vi.mock('@/public/components/SubscriptionsList/SubscriptionsList.vue', () => ({
 vi.mock('@/public/components/InvoicesList/InvoicesList.vue', () => ({
     default: defineComponent({
         name: 'InvoicesListStub',
-        props: ['invoices', 'hasMoreItems', 'isLoading'],
+        props: ['invoices', 'hasMoreItems', 'isLoading', 'configuration'],
         setup: () => () => h('div'),
     }),
 }));
@@ -525,5 +525,27 @@ describe('CustomerOverview — payment acceptors', () => {
 
         expect(acceptors.exists()).toBe(true);
         expect(acceptors.props('customerId')).toBe('cust_1');
+    });
+});
+
+describe('CustomerOverview — invoices', () => {
+    const invoicesList = (wrapper: Awaited<ReturnType<typeof mountOverview>>) =>
+        wrapper.findComponent({ name: 'InvoicesListStub' });
+
+    it('hides the invoice actions a host embedding the overview has nowhere to send', async () => {
+        const wrapper = await mountOverview({
+            invoices: { showPayButton: false, showViewButton: false },
+        });
+
+        expect(invoicesList(wrapper).props('configuration')).toStrictEqual({
+            showPayButton: false,
+            showViewButton: false,
+        });
+    });
+
+    it('leaves the actions to the list to default, so the portal is unchanged', async () => {
+        const wrapper = await mountOverview();
+
+        expect(invoicesList(wrapper).props('configuration')).toBeUndefined();
     });
 });

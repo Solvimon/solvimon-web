@@ -366,6 +366,23 @@ container.addEventListener('solvimon-action-request', ({ detail }) => {
 `view-all-payment-methods`, `add-payment-method` and `view-customer-overview`. None of them
 does anything unless you handle it.
 
+An action you have nowhere to send is better hidden than left doing nothing. `invoices-list` takes
+`configuration.showPayButton` and `configuration.showViewButton`, and `customer-overview` takes the
+same two under `configuration.invoices` for the list it embeds:
+
+```ts
+solvimon.createScreen('customer-overview', {
+    container: '#account',
+    portalObject,
+    configuration: { invoices: { showPayButton: false, showViewButton: false } },
+});
+```
+
+The one action with something behind it is `view-customer-overview`, sent by the Done button once a
+subscription change is confirmed. Leave it unhandled and the screen simply returns to the
+subscription as the change left it, so the button still does something for a host with no overview
+to go to.
+
 ## CSS overrides
 
 Solvimon components render inside shadow DOM, so CSS from the host page cannot style them directly. Pass `cssOverrides` to `createSolvimonCore` to inject customer CSS into each SDK shadow root.

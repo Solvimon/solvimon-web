@@ -222,6 +222,7 @@ useActiveScheduleWarning(subscriptions.items);
         <template #content>
             <InvoicesList
                 class="sv-customer-overview__invoices"
+                :configuration="props.configuration?.invoices"
                 :invoices="invoices.items.value"
                 :has-more-items="invoices.hasNextBatch.value"
                 :is-loading="isLoading || invoices.isPending.value"

@@ -16,6 +16,7 @@ const {
     mockCreatePricingPlanSchedule,
     mockDispatch,
     mockSetSubscriptionPaymentMethod,
+    mockDispatchAction,
 } = vi.hoisted(() => ({
     mockUseSubscription: vi.fn(),
     mockUseLoadInitialData: vi.fn(),
@@ -24,6 +25,7 @@ const {
     mockCreatePricingPlanSchedule: vi.fn(),
     mockDispatch: vi.fn(() => true),
     mockSetSubscriptionPaymentMethod: vi.fn(),
+    mockDispatchAction: vi.fn(),
 }));
 
 vi.mock('@/components/providers/HostElementProvider/composables/useHostEvent', () => ({
@@ -102,7 +104,7 @@ vi.mock('@/components/providers', async () => {
         ...createProviderMock(),
         usePortal: () => ref(createPortal()),
         useLogger: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
-        useActionDispatchProvider: () => ({ dispatchAction: vi.fn() }),
+        useActionDispatchProvider: () => ({ dispatchAction: mockDispatchAction }),
     };
 });
 
@@ -409,6 +411,26 @@ describe('SubscriptionManagement committing a change', () => {
                     expect.objectContaining({ change: 'payment-method' }),
                 ],
             ]);
+        });
+
+        it('asks the host for the overview on Done, and leaves a usable screen behind', async () => {
+            mockDispatchAction.mockClear();
+            mockCreatePricingPlanSchedule.mockResolvedValue({});
+            const wrapper = mountComponent({ currentPricingId: 'pri_5000' });
+            await flushPromises();
+
+            await wrapper.find('.sv-subscription-management__form').trigger('submit');
+            await flushPromises();
+            expect(wrapper.find('.sv-subscription-management__done').exists()).toBe(true);
+
+            await wrapper.find('.sv-subscription-management__done').trigger('click');
+            await flushPromises();
+
+            // The portal is sent to the overview and never sees what follows.
+            expect(mockDispatchAction).toHaveBeenCalledWith({ action: 'view-customer-overview' });
+            // A host with no overview to go to is left with the subscription, not a dead button.
+            expect(wrapper.find('.sv-subscription-management__done').exists()).toBe(false);
+            expect(wrapper.find('.sv-subscription-management__form').exists()).toBe(true);
         });
 
         it('commits once when the form is submitted twice in a row', async () => {

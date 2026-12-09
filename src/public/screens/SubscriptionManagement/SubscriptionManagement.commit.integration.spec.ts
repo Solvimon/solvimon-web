@@ -15,6 +15,7 @@ const {
     mockGetInvoicePreview,
     mockCreatePricingPlanSchedule,
     mockDispatch,
+    mockSetSubscriptionPaymentMethod,
 } = vi.hoisted(() => ({
     mockUseSubscription: vi.fn(),
     mockUseLoadInitialData: vi.fn(),
@@ -22,6 +23,7 @@ const {
     mockGetInvoicePreview: vi.fn(),
     mockCreatePricingPlanSchedule: vi.fn(),
     mockDispatch: vi.fn(() => true),
+    mockSetSubscriptionPaymentMethod: vi.fn(),
 }));
 
 vi.mock('@/components/providers/HostElementProvider/composables/useHostEvent', () => ({
@@ -42,7 +44,10 @@ vi.mock('@/services/invoices', () => ({
 }));
 
 vi.mock('@/services/subscriptions', () => ({
-    createSubscriptionsService: () => ({ changeSubscriptionPlan: vi.fn() }),
+    createSubscriptionsService: () => ({
+        changeSubscriptionPlan: vi.fn(),
+        setSubscriptionPaymentMethod: mockSetSubscriptionPaymentMethod,
+    }),
 }));
 
 // A plan in no group, so the screen offers what the plan can be customised with and nothing else.
@@ -244,7 +249,9 @@ const mountComponent = ({
 } = {}) => {
     mockUseSubscription.mockReturnValue({
         subscription: ref(sub),
-        get: vi.fn(),
+        // The screen reloads the subscription after a change and catches a failed reload, so this
+        // has to answer with a promise rather than undefined.
+        get: vi.fn(() => Promise.resolve(sub)),
         error: ref(null),
     });
     mockUsePaymentMethods.mockReturnValue({ items: ref(paymentMethods), fetchAll: vi.fn() });
@@ -378,6 +385,30 @@ describe('SubscriptionManagement committing a change', () => {
                 'solvimon-subscription-changed',
                 expect.anything(),
             );
+        });
+
+        it('tells the host the method was linked, even when the change after it fails', async () => {
+            mockDispatch.mockClear();
+            mockSetSubscriptionPaymentMethod.mockResolvedValue({});
+            mockCreatePricingPlanSchedule.mockRejectedValue(new Error('nope'));
+            // A second method, which the stub selects on mount: another one than the
+            // subscription's own, so it is linked before the change is sent.
+            const other = { ...activeMethod, id: 'pm_other' } as PaymentMethod;
+            const wrapper = mountComponent({
+                currentPricingId: 'pri_5000',
+                paymentMethods: [other, activeMethod],
+            });
+            await flushPromises();
+            await wrapper.find('.sv-subscription-management__form').trigger('submit');
+            await flushPromises();
+
+            // The method is linked either way, so a host's copy must not stay stale on it.
+            expect(mockDispatch.mock.calls).toEqual([
+                [
+                    'solvimon-subscription-changed',
+                    expect.objectContaining({ change: 'payment-method' }),
+                ],
+            ]);
         });
 
         it('commits once when the form is submitted twice in a row', async () => {

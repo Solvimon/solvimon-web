@@ -94,8 +94,12 @@ export interface SolvimonBillingInformationSavedDetail {
     changed: boolean;
 }
 
-/** What a confirmed subscription change was. */
-export type SolvimonSubscriptionChange = 'plan' | 'pricings';
+/**
+ * What a confirmed subscription change was. A change charged to another payment method links that
+ * method first, which is a write of its own: the host hears it whether or not what it was linked
+ * for then lands, so one flow can report `payment-method` and then `plan` or `pricings`.
+ */
+export type SolvimonSubscriptionChange = 'plan' | 'pricings' | 'payment-method';
 
 /**
  * The `detail` of `solvimon-subscription-changed`. Sent once the API has confirmed the change, not
@@ -105,7 +109,10 @@ export interface SolvimonSubscriptionChangedDetail {
     /** The tag name of the element the subscription was changed in. */
     componentName: string;
     subscriptionId: string;
-    /** `plan` moved it to another plan in its group; `pricings` started a new schedule on it. */
+    /**
+     * `plan` moved it to another plan in its group, `pricings` started a new schedule on it, and
+     * `payment-method` linked another method to it.
+     */
     change: SolvimonSubscriptionChange;
 }
 

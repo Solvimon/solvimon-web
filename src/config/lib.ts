@@ -68,14 +68,13 @@ const readApiUrls = (overrides: Partial<ServiceApiUrls>): Partial<ServiceApiUrls
         );
     }
 
-    const isService = (key: string): key is keyof ServiceApiUrls =>
-        SERVICE_NAMES.some((service) => service === key);
-    const unknown = Object.keys(overrides).filter((key) => !isService(key));
-    if (unknown.length) {
+    // The first is enough to act on: fixing it and running again names the next.
+    const unknown = Object.keys(overrides).find(
+        (key) => !SERVICE_NAMES.some((service) => service === key),
+    );
+    if (unknown !== undefined) {
         throw new Error(
-            `Unknown Solvimon API URL ${unknown.length > 1 ? 'services' : 'service'} ${unknown
-                .map((key) => `"${key}"`)
-                .join(', ')}. Supported services are ${SERVICE_NAMES.join(', ')}.`,
+            `Unknown Solvimon API URL service "${unknown}". Supported services are ${SERVICE_NAMES.join(', ')}.`,
         );
     }
 

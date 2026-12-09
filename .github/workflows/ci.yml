@@ -251,6 +251,8 @@ jobs:
             - run: npm run build
             - name: Check the bundle names no internal infrastructure
               run: npm run bundle:check-contents
+            - name: Check nothing can publish with a token beside trusted publishing
+              run: npm run publish:check-lockdown
             - name: Check the published types reach no unresolvable private types
               run: npm run types:check-published
             - name: Check what a consumer of the packed package gets

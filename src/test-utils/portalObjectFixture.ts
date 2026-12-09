@@ -17,12 +17,6 @@ export const createTestPortalObject = (customerId = 'cus_123'): CustomerPortalUr
             pricing_plan_subscriptions: true,
             payment_acceptors: true,
         },
-        options: {
-            edit_customer_details: true,
-            download_invoice: true,
-            pay_open_invoice: true,
-            combine_open_invoices: true,
-        },
     },
     widgets: {
         usage: '',

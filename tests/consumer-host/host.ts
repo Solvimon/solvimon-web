@@ -55,7 +55,7 @@ const record = (id: string, result: SolvimonMountResult) => {
     });
 };
 
-const listen = (container: Element) => {
+const listen = (container: HTMLElement) => {
     const names = [
         'solvimon-ready',
         'solvimon-error',
@@ -78,8 +78,12 @@ const listen = (container: Element) => {
 };
 
 async function run() {
-    const first = document.querySelector('#first');
-    const second = document.querySelector('#second');
+    if (scenario.name === 'tag-conflict') {
+        customElements.define('solvimon-checkout-session', class extends HTMLElement {});
+    }
+
+    const first = document.querySelector<HTMLElement>('#first');
+    const second = document.querySelector<HTMLElement>('#second');
     if (!first || !second) return;
 
     listen(first);
@@ -115,6 +119,20 @@ async function run() {
     if (scenario.name === 'two-instances') {
         const two = solvimon.createScreen('checkout-session', { container: second, portalObject });
         record('second', await two.mounted);
+    }
+
+    if (scenario.name === 'tag-conflict') {
+        // With a prefix of its own it mounts beside whatever owns the canonical tag.
+        const prefixed = createSolvimonCore({
+            environment: 'TEST',
+            locale: 'en-US',
+            tagPrefix: 'acme',
+        });
+        record(
+            'prefixed',
+            await prefixed.createScreen('checkout-session', { container: second, portalObject })
+                .mounted,
+        );
     }
 }
 

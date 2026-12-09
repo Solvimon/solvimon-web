@@ -55,6 +55,7 @@
         "publish:guard": "node scripts/publish-guard.mjs",
         "test:consumer-host": "playwright test --config=playwright.consumer.config.ts",
         "test:consumer-host:build": "node scripts/ci/build-consumer-host.mjs",
+        "test:consumer-host:types": "tsc --noEmit -p tests/consumer-host/tsconfig.json",
         "test:coverage": "vitest --run --coverage",
         "test:e2e": "playwright test",
         "test:e2e:ci": "playwright test",

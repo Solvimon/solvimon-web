@@ -1,6 +1,6 @@
 import { createReadStream, existsSync, statSync } from 'fs';
 import { createServer } from 'http';
-import { extname, join, normalize } from 'path';
+import { extname, join, normalize, sep } from 'path';
 import { buildConsumerHost } from './build-consumer-host.mjs';
 
 const TYPES = {
@@ -18,7 +18,7 @@ createServer((request, response) => {
     const path = new URL(request.url ?? '/', 'http://127.0.0.1').pathname;
     // Normalised and confirmed inside the served directory before anything is read from disk.
     const file = normalize(join(root, path === '/' ? 'index.html' : path));
-    if (!file.startsWith(root + '/') && file !== join(root, 'index.html')) {
+    if (!file.startsWith(root + sep)) {
         response.writeHead(403).end('Forbidden');
         return;
     }

@@ -306,6 +306,10 @@ export default defineConfig({
 });
 ```
 
+`__VUE_OPTIONS_API__: 'true'` is Vue's own default and the safe value. `'false'` drops a few
+kilobytes of Vue, and breaks at runtime — in your production build only — if anything you bundle
+still uses the Options API. Set it once you know nothing does.
+
 ### Server-side rendering (SSR / isomorphic)
 
 Importing an entry on the server is safe — the module has no top-level browser access. It is

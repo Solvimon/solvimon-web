@@ -23,7 +23,6 @@ import {
 interface Scenario {
     name: string;
     portalObject?: Json;
-    screen?: string;
     tagPrefix?: string;
     cancelEvents?: string[];
 }
@@ -141,6 +140,27 @@ test.describe('A host that is not us', () => {
         // One tag, defined once, and an element of it in each container.
         await expect(page.locator('#first > solvimon-checkout-session')).toHaveCount(1);
         await expect(page.locator('#second > solvimon-checkout-session')).toHaveCount(1);
+    });
+
+    test('refuses a tag another script owns, and takes a prefix of its own instead', async ({
+        page,
+    }) => {
+        api = await open(page, {
+            name: 'tag-conflict',
+            portalObject: aCheckoutSessionPortalObject(),
+        });
+
+        await expect
+            .poll(() => hostState(page).then(({ results }) => results.map(({ id }) => id)))
+            .toEqual(['first', 'prefixed']);
+
+        const { results } = await hostState(page);
+        // Another script owns `solvimon-checkout-session` here. The SDK says so, rather than
+        // mounting that script's element and leaving the host to wonder whose checkout it has.
+        expect(results[0]).toMatchObject({ status: 'failed', isTagConflict: true });
+        // With tags of its own it mounts beside whatever took the canonical one.
+        expect(results[1]).toMatchObject({ status: 'attached' });
+        await expect(page.locator('#second > acme-checkout-session')).toHaveCount(1);
     });
 
     test('keeps the sv- styling hooks a host writes CSS against', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { execFileSync } from 'child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
@@ -34,8 +34,11 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
  * and every bundler resolve from a file's real path, so a fixture inside the repo walks up into
  * this repository's own `node_modules` and finds packages no consumer can install. Built there, it
  * would prove nothing.
+ *
+ * A directory of its own per run, so two suites on one machine cannot empty each other's build
+ * halfway through.
  */
-export const CONSUMER_HOST_DIR = join(tmpdir(), 'solvimon-consumer-host');
+const consumerHostDir = () => mkdtempSync(join(tmpdir(), 'solvimon-consumer-host-'));
 
 /** What a host installs beside the SDK: its peer dependency, and the bundler it builds with. */
 const HOST_DEPENDENCIES = ['vue', 'vite'];
@@ -47,8 +50,7 @@ const HOST_DEPENDENCIES = ['vue', 'vite'];
  * `files` and `exports`, so an entry point left out of either fails here rather than at a customer.
  */
 export function buildConsumerHost() {
-    rmSync(CONSUMER_HOST_DIR, { recursive: true, force: true });
-    mkdirSync(CONSUMER_HOST_DIR, { recursive: true });
+    const CONSUMER_HOST_DIR = consumerHostDir();
 
     const packageDir = join(CONSUMER_HOST_DIR, 'node_modules', '@solvimon', 'solvimon-web');
     mkdirSync(packageDir, { recursive: true });

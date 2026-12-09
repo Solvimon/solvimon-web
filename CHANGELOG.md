@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `configuration.invoices` on `customer-overview`, carrying the `showPayButton` and `showViewButton` options its embedded invoices list already took standalone. A host embedding the overview could not hide either, so it got buttons whose actions it had nowhere to send.
 - `tagPrefix` on `createSolvimonCore`, which registers this SDK's custom elements as `<prefix>-<id>` rather than `solvimon-<id>`, so a page can carry two SDK bundles — two versions, or a host embedding a page that already embeds the SDK — each on its own tags. `SolvimonTagConflictError` is exported for a host to tell a tag clash from any other mount failure.
 - `solvimon-billing-information-saved` and `solvimon-subscription-changed`, so a host can refresh its own copy of a customer or a subscription when the SDK writes one. Both are sent once the API has confirmed the change rather than when the form has sent it, and the billing event carries `changed`, which is `false` for a submit that found nothing to store — a host refreshing on every submit is as wrong as one that never hears about a real write. Until now both writes were visible only inside the SDK's own UI.
 - `solvimon-checkout-session-completed`, a cancelable event the checkout session sends when it finds a session that was already complete rather than one paid here, such as a link opened a second time. The session's redirect to its success URL now asks the host on every path that can reach a completed session — the first read, a save that answers completed, and the polling after a payment — where only the last of the three was cancelable before, so a host could lose control of navigation through no fault of its own. A payment made here still sends `solvimon-payment-succeeded`, so the two remain distinguishable.
@@ -18,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The Done button shown once a subscription change is confirmed no longer depends on the host having a customer overview to navigate to. It still asks for one, which is what the portal follows, and now also returns the screen to the subscription as the change left it, so an embed that does not handle the action is no longer left with a button that does nothing.
 - Two SDK bundles on one page no longer mount each other's components. A tag already defined by another script was reported as this bundle's own, so the core then created the _other_ bundle's element — a host asking for a checkout could get whatever that one renders. A tag owned by another constructor is now a `SolvimonTagConflictError`, reported through the mount result rather than used.
 - A Stripe checkout with nothing to pay now opens the payment form: at a zero amount the Payment Element is mounted to set the method up rather than to charge it, which is how such an authorization is carried out. Stripe refuses a payment of zero, so a free trial or a checkout session with a total of zero had no form to fill in. Paying one needs the API to authorize a zero amount through a SetupIntent, which is not released yet.
 

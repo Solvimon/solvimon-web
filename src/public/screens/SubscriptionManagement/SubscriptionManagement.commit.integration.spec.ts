@@ -17,6 +17,7 @@ const {
     mockDispatch,
     mockSetSubscriptionPaymentMethod,
     mockDispatchAction,
+    mockFetchSubscription,
 } = vi.hoisted(() => ({
     mockUseSubscription: vi.fn(),
     mockUseLoadInitialData: vi.fn(),
@@ -26,6 +27,7 @@ const {
     mockDispatch: vi.fn(() => true),
     mockSetSubscriptionPaymentMethod: vi.fn(),
     mockDispatchAction: vi.fn(),
+    mockFetchSubscription: vi.fn(),
 }));
 
 vi.mock('@/components/providers/HostElementProvider/composables/useHostEvent', () => ({
@@ -253,7 +255,7 @@ const mountComponent = ({
         subscription: ref(sub),
         // The screen reloads the subscription after a change and catches a failed reload, so this
         // has to answer with a promise rather than undefined.
-        get: vi.fn(() => Promise.resolve(sub)),
+        get: mockFetchSubscription.mockResolvedValue(sub),
         error: ref(null),
     });
     mockUsePaymentMethods.mockReturnValue({ items: ref(paymentMethods), fetchAll: vi.fn() });
@@ -419,9 +421,13 @@ describe('SubscriptionManagement committing a change', () => {
             const wrapper = mountComponent({ currentPricingId: 'pri_5000' });
             await flushPromises();
 
+            mockFetchSubscription.mockClear();
             await wrapper.find('.sv-subscription-management__form').trigger('submit');
             await flushPromises();
             expect(wrapper.find('.sv-subscription-management__done').exists()).toBe(true);
+            // Read again before the confirmation, so the form Done returns to is not the one from
+            // before the change, with that change still selected and ready to be sent twice.
+            expect(mockFetchSubscription).toHaveBeenCalled();
 
             await wrapper.find('.sv-subscription-management__done').trigger('click');
             await flushPromises();

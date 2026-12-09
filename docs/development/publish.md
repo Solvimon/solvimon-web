@@ -168,6 +168,31 @@ environment stops publishing until the trusted publisher is updated to match.
 Trusted publishing needs npm 11.5.1 or later, which the Node version in `.nvmrc`
 ships.
 
+An unused trusted publisher **expires**. The first OIDC release failed with
+`E404` on `npm publish` for exactly that reason, a week after it was set up,
+with every field matching. If a release fails that way, check the publisher's
+status on npmjs.com before looking anywhere else.
+
+### Closing the token path
+
+Trusted publishing is what the repository uses. What stops anything else from
+publishing is in two places:
+
+- **In the repository**, `npm run publish:check-lockdown` fails the build if a
+  workflow ever authenticates to `registry.npmjs.org` with a token, or if the
+  job that runs `npm publish` loses `id-token: write` or its `npm` environment.
+  That is the half a pull request can change by accident.
+- **On npmjs.com**, under `@solvimon/solvimon-web` → Settings, publishing access
+  must be set to **"Require two-factor authentication and disallow tokens"**,
+  and the old `NPM_TOKEN` credential must be revoked under the account's access
+  tokens. Neither is visible from here, and neither can be checked by CI.
+
+Until both account settings are made, a granular access token can still publish
+this package: OIDC is what we use, not yet what we require. npm also stops
+letting 2FA-bypass tokens publish directly around **January 2027**, after which
+such a token can only stage a publish for a human to approve — so a token left
+alive is a release that one day falls back onto a path that no longer works.
+
 ## Node Version
 
 CI and the publish run on the version in `.nvmrc`, the latest Node LTS. Its npm

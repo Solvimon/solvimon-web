@@ -177,7 +177,7 @@ or with another library's on the same page.
 | `solvimon-invoice-created`                        | subscription details, when an on-demand order creates an invoice                                                                                                                                  | `{ invoiceId, paymentStatus }`                                |
 | `solvimon-payment-method-added`                   | `payment-method-form`, `payment-methods-management`, and the add-method step of an on-demand order, a top-up or an auto top-up (in subscription details, customer overview and `wallet-balances`) | `{ componentName }`                                           |
 | `solvimon-shipping-address-saved`                 | `shipping-address-form`, once the address is stored                                                                                                                                               | `{ componentName, shippingAddressId }`                        |
-| `solvimon-billing-information-saved`              | the billing information form, once the API has the details                                                                                                                                        | `{ componentName, customerId, changed }`                      |
+| `solvimon-billing-information-saved`              | the billing information form, and the same form inside customer overview, once the API has the details                                                                                            | `{ componentName, customerId, changed }`                      |
 | `solvimon-subscription-changed`                   | subscription management, once the API has confirmed the change                                                                                                                                    | `{ componentName, subscriptionId, change }`                   |
 | `solvimon-payment-acceptor-changed`               | customer payment acceptors, subscription payment acceptors when adding an acceptor, and the same blocks inside existing screens                                                                   | `{ componentName, operation, customerId, paymentAcceptorId }` |
 | `solvimon-subscription-payment-acceptors-changed` | subscription payment acceptors and the block in subscription details                                                                                                                              | `{ componentName, subscriptionId, assignment }`               |
@@ -199,7 +199,10 @@ every submit is as wrong as never hearing about a real write. A submit the form 
 sends no event at all, since nothing was written.
 
 `solvimon-subscription-changed` carries `change`: `plan` where the subscription moved to another
-plan in its group, and `pricings` where a new schedule of pricings started on it.
+plan in its group, `pricings` where a new schedule of pricings started on it, and `payment-method`
+where another method was linked to it. A change charged to another method links it first, so one
+flow can send `payment-method` and then `plan` or `pricings` — and sends the first even if the
+second fails, because that method is linked either way.
 
 `solvimon-ready` is sent whether the customer can pay yet, has paid already or has nothing to pay
 with, and not again when the price or the payment form reloads.

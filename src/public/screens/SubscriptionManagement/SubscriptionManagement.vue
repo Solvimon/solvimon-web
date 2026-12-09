@@ -17,6 +17,7 @@ import type { SubscriptionManagementProps } from './SubscriptionManagement.types
 import { ContentWithAsideLayout } from '@/layouts';
 import { useActionDispatchProvider, useLogger, usePortal } from '@/components/providers';
 import { useHostEvent } from '@/components/providers/HostElementProvider/composables/useHostEvent';
+import type { SolvimonSubscriptionChange } from '@/public/core/events.types';
 import { useSubscription } from '@/composables/useSubscription';
 import { useSubscriptionActions } from '@/composables/useSubscriptionActions';
 import { useCustomer } from '@/composables/useCustomer';
@@ -469,6 +470,15 @@ const handleUpdate = async () => {
             description: 'Error shown when committing a subscription change fails',
         });
 
+    const subscriptionId = subscription.value.id;
+    // Read before anything awaits, as `isLinkingPaymentMethod` is: a plan group reloading under
+    // the request would otherwise have a plan change tell the host it changed pricings.
+    const change: SolvimonSubscriptionChange =
+        isChangingPlan.value && pricingPlanId.value ? 'plan' : 'pricings';
+    /** Confirmed by the API, so a host reloading the subscription on this reads it as it is now. */
+    const told = (what: SolvimonSubscriptionChange) =>
+        dispatch('solvimon-subscription-changed', { componentName, subscriptionId, change: what });
+
     // The change is charged to the subscription's own method, so another one is linked first.
     const isLinkingPaymentMethod = Boolean(
         paymentMethodId.value && paymentMethodId.value !== subscription.value.payment_method_id,
@@ -480,6 +490,9 @@ const handleUpdate = async () => {
                 id: subscription.value.id,
                 paymentMethodId: paymentMethodId.value,
             });
+
+            // Written, so the host hears it whether or not the change it was linked for lands.
+            told('payment-method');
         } catch (error) {
             logger.error(
                 'SUBSCRIPTION_PAYMENT_METHOD_UPDATE_FAILED',
@@ -511,12 +524,7 @@ const handleUpdate = async () => {
         }
 
         isUpdated.value = true;
-        // Confirmed by the API, so a host reloading the subscription on this reads it as it is now.
-        dispatch('solvimon-subscription-changed', {
-            componentName,
-            subscriptionId: subscription.value.id,
-            change: isChangingPlan.value ? 'plan' : 'pricings',
-        });
+        told(change);
     } catch (error) {
         if (isChangingPlan.value) {
             logger.error(

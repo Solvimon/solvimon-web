@@ -255,8 +255,6 @@ jobs:
               run: npm run types:check-published
             - name: Check what a consumer of the packed package gets
               run: npm run types:check-consumer
-            - name: Run a host that is not us against the packed package
-              run: npx playwright install --with-deps chromium && npm run test:consumer-host
             - name: Check the public type surface against its snapshot
               run: npm run api:check
             - name: Measure bundle
@@ -268,6 +266,12 @@ jobs:
                   path: bundle-sizes.json
             - name: Check every entry fits its size budget
               run: node scripts/ci/check-bundle-budget.mjs bundle-sizes.json
+            # Last of the release gates: a browser step is the flakiest of them, and a flake here
+            # should not hide a public API diff or lose the size report uploaded above.
+            - name: Check the host fixture compiles as a consumer writes it
+              run: npm run test:consumer-host:types
+            - name: Run a host that is not us against the packed package
+              run: npx playwright install --with-deps chromium && npm run test:consumer-host
 
     translations-report:
         name: Translation Coverage Report

@@ -1,0 +1,12 @@
+{
+    "extends": "../../tsconfig.json",
+    "include": ["./**/*.ts"],
+    "exclude": [],
+    "compilerOptions": {
+        "types": ["node"],
+        "noEmit": true,
+        // `host.ts` imports the package by its published name, which only resolves where it is
+        // built: in the fixture, against the tarball. That build is what checks it.
+        "paths": { "@solvimon/solvimon-web/*": ["../../dist/*"] }
+    }
+}

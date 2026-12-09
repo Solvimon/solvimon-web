@@ -8,11 +8,17 @@
         "vitest.config.ts",
         "vitest.setup.ts",
         "playwright.config.ts",
+        "playwright.consumer.config.ts",
         "global.config.ts",
         "scripts/**/*.ts",
         "commitlint.config.ts"
     ],
-    "exclude": ["src/**/__tests__/*", "src/**/*.stories.ts", "tests/playwright/**/*"],
+    "exclude": [
+        "src/**/__tests__/*",
+        "src/**/*.stories.ts",
+        "tests/playwright/**/*",
+        "tests/consumer-host/**/*"
+    ],
     "vueCompilerOptions": {
         "strictTemplates": true
     },

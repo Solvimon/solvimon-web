@@ -255,6 +255,8 @@ jobs:
               run: npm run types:check-published
             - name: Check what a consumer of the packed package gets
               run: npm run types:check-consumer
+            - name: Run a host that is not us against the packed package
+              run: npx playwright install --with-deps chromium && npm run test:consumer-host
             - name: Check the public type surface against its snapshot
               run: npm run api:check
             - name: Measure bundle

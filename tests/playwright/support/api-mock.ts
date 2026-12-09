@@ -1,5 +1,5 @@
 import type { Page, Request, Route } from '@playwright/test';
-import { TEST_APP_HOST, TEST_APP_PORT } from '../../../global.config';
+import { TEST_APP_HOST, TEST_APP_PORT, CONSUMER_HOST_PORT } from '../../../global.config';
 import { stripeStubScript, type StripeStubConfig } from './stripe-stub';
 
 /**
@@ -18,6 +18,9 @@ import { stripeStubScript, type StripeStubConfig } from './stripe-stub';
  */
 
 const APP_ORIGIN = `https://${TEST_APP_HOST}:${TEST_APP_PORT}`;
+/** The consumer host suite serves its own static page; its assets are the page's, not the API's. */
+const CONSUMER_HOST_ORIGIN = `http://127.0.0.1:${CONSUMER_HOST_PORT}`;
+const PAGE_ORIGINS = new Set([APP_ORIGIN, CONSUMER_HOST_ORIGIN]);
 
 /** The endpoints the checkout reaches, matched on path so the environment stays out of the specs. */
 export const ENDPOINTS = {
@@ -198,11 +201,19 @@ async function recordOf(request: Request, order: number): Promise<RecordedCall> 
  * the screen never mounts and every test waits out its timeout.
  */
 const CORS_HEADERS = {
-    'access-control-allow-origin': APP_ORIGIN,
     'access-control-allow-credentials': 'true',
     'access-control-allow-methods': 'GET,POST,PATCH,OPTIONS',
     'access-control-allow-headers': 'Authorization,Content-Type,X-Client-Version',
 };
+
+/**
+ * The same headers, naming the page that asked. Two suites drive these mocks from two origins, and
+ * the origin cannot be a wildcard for the reason above, so it is echoed rather than hard-coded.
+ */
+const corsHeadersFor = (request: Request) => ({
+    ...CORS_HEADERS,
+    'access-control-allow-origin': request.headers().origin ?? APP_ORIGIN,
+});
 
 /**
  * Installs the route handlers on `page`. Must run before navigating, because the token exchange
@@ -250,8 +261,8 @@ export async function installApiMock(
         const request = route.request();
         const url = new URL(request.url());
 
-        // The app itself, its modules and its assets are served by the dev server as usual.
-        if (url.origin === APP_ORIGIN) {
+        // The page itself, its modules and its assets are served as usual, whichever page it is.
+        if (PAGE_ORIGINS.has(url.origin)) {
             return route.continue();
         }
 
@@ -259,7 +270,7 @@ export async function installApiMock(
         // Authorization header. Answered here rather than recorded — it is the browser's request,
         // not the SDK's.
         if (request.method() === 'OPTIONS') {
-            return route.fulfill({ status: 204, headers: CORS_HEADERS });
+            return route.fulfill({ status: 204, headers: corsHeadersFor(request) });
         }
 
         // The checkout sends the customer on to the merchant's success url when the payment goes
@@ -288,7 +299,7 @@ export async function installApiMock(
             return route.fulfill({
                 status: 200,
                 contentType: 'application/javascript',
-                headers: CORS_HEADERS,
+                headers: corsHeadersFor(request),
                 body: stripeStubScript(stripeConfig),
             });
         }
@@ -301,7 +312,7 @@ export async function installApiMock(
             return route.fulfill({
                 status: 501,
                 contentType: 'application/json',
-                headers: CORS_HEADERS,
+                headers: corsHeadersFor(request),
                 body: JSON.stringify({ message: `No mock declared for "${endpoint}"` }),
             });
         }
@@ -315,7 +326,7 @@ export async function installApiMock(
         return route.fulfill({
             status: response.status ?? 200,
             contentType: 'application/json',
-            headers: CORS_HEADERS,
+            headers: corsHeadersFor(request),
             body: JSON.stringify(response.body ?? {}),
         });
     };

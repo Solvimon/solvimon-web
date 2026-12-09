@@ -44,9 +44,8 @@ const props = withDefaults(defineProps<PaymentIntegrationFormStripeProps>(), {
 });
 const emit = defineEmits<PaymentIntegrationFormStripeEmits>();
 defineExpose({ submit });
-// Where the gateway sends the customer back to: the host's page where it named one, else ours.
+// Where the gateway sends the customer back to; undefined leaves it the page this element is on.
 const hostPage = useHostPage();
-const hostReturnUrl = () => hostPage.returnUrl ?? window.location.href;
 
 const PAYMENT_GATEWAY_VARIANT_STRIPE = 'STRIPE';
 
@@ -202,7 +201,7 @@ async function confirmWithToken(confirmationTokenId: string) {
     const paymentAcceptorId = props.paymentMethodOptionResponseEntry.payment_acceptor.id;
     const returnUrl = createReturnUrl({
         paymentAcceptorId,
-        redirectUrl: hostReturnUrl(),
+        redirectUrl: hostPage.value.returnUrl,
     });
 
     if (props.variant === 'AUTHORIZE') {

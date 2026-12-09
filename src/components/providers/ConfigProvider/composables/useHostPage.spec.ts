@@ -1,20 +1,20 @@
-import { defineComponent, h, provide } from 'vue';
+import { computed, defineComponent, h, provide } from 'vue';
 import { mount } from '@vue/test-utils';
 import { useHostPage } from './useHostPage';
 import { CONFIG_INJECTION_KEY } from '@/components/providers/ConfigProvider/ConfigProvider.lib';
 
 /** Mounts a probe under the configuration a host gave, or under none at all. */
 const read = (page?: { returnUrl?: string; guessCountry: boolean }) => {
-    let seen: ReturnType<typeof useHostPage> | undefined;
+    let seen: { returnUrl?: string; guessCountry: boolean } | undefined;
     const Probe = defineComponent({
         setup() {
-            seen = useHostPage();
+            seen = useHostPage().value;
             return () => h('span');
         },
     });
     const Host = defineComponent({
         setup() {
-            if (page) provide(CONFIG_INJECTION_KEY, { page } as never);
+            if (page) provide(CONFIG_INJECTION_KEY, { page: computed(() => page) } as never);
             return () => h(Probe);
         },
     });

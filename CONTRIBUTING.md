@@ -201,3 +201,22 @@ See the [publishing guide](docs/development/publish.md) for the full release flo
 4. GitHub Actions creates the release tag and publishes to npm automatically.
 
 **Publishing protection** — npm publishing uses npm trusted publishing (OIDC): the release workflow gets a short-lived credential per run, so no npm token is stored anywhere. npm 2FA is required on all accounts with publish access to `@solvimon`.
+
+## The consumer host suite
+
+`npm run test:consumer-host` builds a page that is not ours — plain TypeScript, no framework of its
+own — against the package as `npm pack` produces it, and drives it with Playwright. It is a
+separate configuration from the main e2e suite on purpose: that one runs our own Vue test app
+linked to the workspace, which is the thing this is here not to be.
+
+It runs in the Build job, beside the other release gates, and it fails the build when a host that
+is not us can no longer mount a screen, is left with a blank element instead of being told why, or
+loses the `sv-*` class names it writes CSS against.
+
+The fixture is built outside the repository, as the consumer type check is: Node and every bundler
+resolve from a file's real path, so a fixture inside the repo walks up into this repository's own
+`node_modules` and finds packages no consumer can install.
+
+What it does **not** cover: a payment put through a real gateway. The suite answers every request
+from a mock, so the gateway SDKs are stubbed. A release is still to be smoke-tested against TEST
+before it is promoted — see DD-4094.

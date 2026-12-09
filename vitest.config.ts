@@ -24,7 +24,13 @@ export default mergeConfig(
         test: {
             environment: 'jsdom',
             globals: true,
-            exclude: [...configDefaults.exclude, 'tests/playwright/**', '**/config.test.ts'],
+            exclude: [
+                ...configDefaults.exclude,
+                'tests/playwright/**',
+                // Driven by Playwright against a built, tarball-installed host, not by Vitest.
+                'tests/consumer-host/**',
+                '**/config.test.ts',
+            ],
             root: rootDir,
             // `.sdk/tailwind.css` is emitted by `npm run build:css` and is not in the repository,
             // so importing it fails wherever that build has not run — a fresh clone, and the CI

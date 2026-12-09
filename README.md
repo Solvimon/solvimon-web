@@ -287,6 +287,25 @@ The setting belongs to the element, not the page: two elements may call differen
 neither needs `window.fetch` replaced. Elements that share a portal token but not their service URLs
 keep their sessions apart, since an access token one service issued is not another's to accept.
 
+### Bundling the SDK
+
+`vue` is a peer dependency, so your bundler builds it along with your app. Vue's bundler build
+reads three compile-time flags, and nothing defines them unless you use `@vitejs/plugin-vue` —
+which you have no reason to add if you are only mounting the SDK's elements. Left undefined, the
+page throws `__VUE_PROD_DEVTOOLS__ is not defined` and the element renders nothing.
+
+Define them wherever you configure your bundler. In Vite:
+
+```ts
+export default defineConfig({
+    define: {
+        __VUE_OPTIONS_API__: 'true',
+        __VUE_PROD_DEVTOOLS__: 'false',
+        __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
+    },
+});
+```
+
 ### Server-side rendering (SSR / isomorphic)
 
 Importing an entry on the server is safe — the module has no top-level browser access. It is

@@ -13,6 +13,29 @@ const createProbe = (seen: (HTMLElement | null | undefined)[]) =>
     });
 
 describe('HostElementProvider', () => {
+    it('names the tag the element is registered under, not the canonical one', () => {
+        // A host that gave this bundle its own `tagPrefix`: events and logs have to name that tag,
+        // or two SDK bundles on one page report the same componentName for different elements.
+        const seen: (string | undefined)[] = [];
+        const Probe = defineComponent({
+            setup() {
+                seen.push(inject(HOST_ELEMENT_PROVIDER_INJECTION_KEY)?.customElementName);
+                return () => h('span');
+            },
+        });
+        const Entry = defineComponent({
+            setup: () => () =>
+                h(HostElementProvider, { customElementName: 'solvimon-prefixed' }, () => h(Probe)),
+        });
+
+        customElements.define('acme-prefixed', defineCustomElement(Entry));
+        const element = document.createElement('acme-prefixed');
+        document.body.appendChild(element);
+
+        expect(seen).toStrictEqual(['acme-prefixed']);
+        element.remove();
+    });
+
     it('knows the custom element it renders in while the tree below it sets up', () => {
         const seen: (HTMLElement | null | undefined)[] = [];
         const Probe = createProbe(seen);

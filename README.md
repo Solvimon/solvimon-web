@@ -81,8 +81,8 @@ document.querySelector('#checkout')?.append(checkout);
 This is the lighter of the two: you download only the entries you name.
 
 If the page already has an element called `solvimon-checkout` — two copies of the SDK, say — pass
-your own tag name instead. Registering a name that is already taken does nothing, so without this
-the second registration is silently ignored.
+your own tag name instead. A name another script already defined throws a `SolvimonTagConflictError`
+rather than being adopted, since the element under it is not this SDK's to mount.
 
 ```ts
 defineSolvimonCheckout('acme-checkout');
@@ -287,6 +287,8 @@ export default function Page({ portalObject }: { portalObject: CheckoutPagePorta
     const checkout = useRef<HTMLElement>(null);
 
     useEffect(() => {
+        // Throws if another script on the page already defined `solvimon-checkout`; pass a tag of
+        // your own, as above, where the page has to carry two SDK bundles.
         defineSolvimonCheckout();
     }, []);
 

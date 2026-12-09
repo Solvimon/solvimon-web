@@ -121,6 +121,28 @@ function isRegisteredComponentId(id: string): id is RegisteredComponentId {
  * An unknown id throws synchronously, as it always did — that is a caller's mistake and should
  * surface at the call site rather than inside a rejected promise.
  */
+/**
+ * The prefix a host gave, as a custom element name begins. `acme` and `acme-` mean the same thing.
+ *
+ * Checked here rather than left to `customElements.define`, which would refuse it once per mount
+ * with a DOMException naming the tag instead of the setting. A prefix of nothing but dashes is the
+ * one that matters: it would collapse to the canonical tag the host asked to move away from.
+ */
+function readTagPrefix(tagPrefix: string | undefined): string | undefined {
+    if (tagPrefix === undefined) return undefined;
+
+    const prefix = tagPrefix.replace(/-+$/, '');
+    // The same rule a custom element name starts with: a lowercase letter, then no capitals.
+    if (!/^[a-z][a-z0-9._]*$/.test(prefix)) {
+        throw new Error(
+            `Solvimon: tagPrefix "${tagPrefix}" is not the start of a custom element name. ` +
+                'It must begin with a lowercase letter and hold no capitals or spaces.',
+        );
+    }
+
+    return `${prefix}-`;
+}
+
 export function ensureCustomElementDefined(
     viewId: string,
     type: 'screen' | 'component',
@@ -139,10 +161,7 @@ export function ensureCustomElementDefined(
         );
     }
 
-    // `acme` and `acme-` both mean the same thing to a host; a custom element name needs the dash.
-    const prefix = tagPrefix?.replace(/-+$/, '');
+    const prefix = readTagPrefix(tagPrefix);
 
-    return load().then((define) =>
-        define(prefix ? getComponentName(viewId, `${prefix}-`) : undefined),
-    );
+    return load().then((define) => define(prefix ? getComponentName(viewId, prefix) : undefined));
 }

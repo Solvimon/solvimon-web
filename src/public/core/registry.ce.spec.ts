@@ -94,10 +94,27 @@ describe('ensureCustomElementDefined', () => {
 
         it('refuses a canonical tag another bundle already holds, rather than using it', async () => {
             const id = componentIds[2];
+            // Registered here rather than relying on a test above having done it, so this stands
+            // on its own: another script owns the tag this bundle would take.
+            if (!customElements.get(`solvimon-${id}`)) {
+                customElements.define(`solvimon-${id}`, class extends HTMLElement {});
+            }
             const { ensureCustomElementDefined: ensure } = await freshRegistry();
 
-            // No prefix, and the tests above left `solvimon-<id>` registered to the first bundle.
             await expect(ensure(id, 'component')).rejects.toThrow(/already defined by another/);
+        });
+
+        it.each([
+            ['-', 'collapses to the canonical tag it was meant to avoid'],
+            ['Acme', 'holds a capital'],
+            ['1up', 'does not start with a letter'],
+            ['two words', 'holds a space'],
+        ])('refuses "%s", which %s', async (value) => {
+            const { ensureCustomElementDefined: ensure } = await freshRegistry();
+
+            expect(() => ensure(componentIds[0], 'component', value)).toThrow(
+                /is not the start of a custom element name/,
+            );
         });
     });
 

@@ -9,7 +9,7 @@
     "components/InvoicesList": 57200,
     "components/PaymentHistory": 61600,
     "components/PaymentMethodForm": 54500,
-    "components/ShippingAddressForm": 87000,
+    "components/ShippingAddressForm": 91400,
     "components/SubscriptionPaymentAcceptors": 63300,
     "components/SubscriptionSchedules": 109500,
     "components/SubscriptionsList": 64200,

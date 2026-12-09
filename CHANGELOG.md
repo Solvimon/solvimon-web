@@ -19,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `createScreen` and `createComponent` now hand back a `mounted` promise alongside `unmount()`, saying whether the element attached, the entry failed to load, or the mount was cancelled. A failed result carries the error and a `retry()`, so a host can show its own fallback and offer another go instead of a blank page. A failed chunk load is no longer an unhandled rejection for a host without an `onLog` — such a host now hears about it through `mounted` rather than through the browser. `attached` means the element is in the container, not that its data is in: `solvimon-ready` still says that.
 - A checkout session shows the shipping addresses of each of its customers. Where the session leaves them editable the buyer fills them in with the form the checkout already uses, adds up to five and removes the ones they added themselves; where it marks them read only they are shown as text, and hidden they are left out. A subscription whose customer has more than one address asks which one it is shipped to, and an address or a choice the session still needs is shown before the payment rather than only disabling the pay button.
 
+### Changed
+
+- The SDK is built against `@solvimon/solvimon-types` 3.0.0, up from 1.10.0, so the types it exports describe the current API. Among other things, `Payment['result']` can be `PENDING_REVERSE` or `PARTIALLY_REFUNDED`; a host that handles every result exhaustively has to handle both. The payment history on invoice details shows them as pending and refunded attempts.
+
+### Removed
+
+- `customer.options` (`edit_customer_details`, `download_invoice`, `pay_open_invoice`, `combine_open_invoices`) from `CustomerPortalUrl` and `CustomerPortalUrlPayload`. The API ignores it on create and no longer returns it, and the SDK never read it. A host that sets or reads it gets a compile error and can delete it; to restrict what a portal link may do, create the link with `customer.scopes`.
+
 ### Fixed
 
 - The Done button shown once a subscription change is confirmed no longer depends on the host having a customer overview to navigate to. It still asks for one, which is what the portal follows, and now also returns the screen to the subscription as the change left it, so an embed that does not handle the action is no longer left with a button that does nothing.

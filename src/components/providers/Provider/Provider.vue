@@ -59,6 +59,8 @@ defineSlots<ProviderSlots>();
                                     :key="configKey"
                                     :environment="environment"
                                     :api-urls="props.apiUrls"
+                                    :return-url="props.returnUrl"
+                                    :disable-country-lookup="props.disableCountryLookup"
                                 >
                                     <ExperimentalFeatureProvider
                                         :experimental-features="experimentalFeatures"

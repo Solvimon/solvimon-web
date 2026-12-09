@@ -19,6 +19,8 @@ const declaredProps = Object.entries(entries).map(([path, module]) => ({
 const BASE_PROPS = [
     'environment',
     'apiUrls',
+    'returnUrl',
+    'disableCountryLookup',
     'locale',
     'dateLocale',
     'messages',

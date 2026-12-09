@@ -27,6 +27,7 @@ import {
     isOutcomeUnknownAfterError,
 } from '@/utils/paymentOutcome';
 import { isCountryCode } from '@/utils/countryCode';
+import { useHostPage } from '@/components/providers/ConfigProvider/composables/useHostPage';
 
 const PAYMENT_GATEWAY_VARIANT_ADYEN = 'ADYEN';
 
@@ -34,6 +35,9 @@ const props = defineProps<ExpressPaymentMethodApplePayProps>();
 const emit = defineEmits<ExpressPaymentMethodEmits>();
 
 const applePayButtonRef = ref<HTMLDivElement>();
+// Where the gateway sends the customer back to: the host's page where it named one, else ours.
+const hostPage = useHostPage();
+const hostReturnUrl = () => hostPage.returnUrl ?? window.location.href;
 
 /** Held so the button can be taken down again, and rebuilt when what it charges changes. */
 let applePayInstance: { unmount: () => unknown } | undefined;
@@ -90,7 +94,7 @@ const handleSubmit = async (state: SubmitData, actions: SubmitActions) => {
             },
             amount: props.amount,
             ...(props.context ? { context: props.context } : {}),
-            return_url: createReturnUrl({ paymentAcceptorId, redirectUrl: window.location.href }),
+            return_url: createReturnUrl({ paymentAcceptorId, redirectUrl: hostReturnUrl() }),
         });
 
         if (isAuthorized(paymentResult)) {

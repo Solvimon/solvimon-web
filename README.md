@@ -383,6 +383,50 @@ subscription change is confirmed. Leave it unhandled and the screen simply retur
 subscription as the change left it, so the button still does something for a host with no overview
 to go to.
 
+## What the SDK does to your page
+
+An element is a guest on your page. Everything it does beyond its own container is listed here, and
+each of these is yours to control.
+
+### Query parameters it reads
+
+| Parameter                                                                                                         | Read by          | When                                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `coupon_code`                                                                                                     | the checkout     | on load, as the default for `configuration.couponCode`. Set that option and the address is not consulted.                                  |
+| `payment_acceptor_id`                                                                                             | any payment form | on return from a gateway redirect. The SDK puts it on the return URL itself, and a form only acts on a return naming **its own** acceptor. |
+| `redirectResult`                                                                                                  | an Adyen form    | on return from a gateway redirect.                                                                                                         |
+| `redirect_status`, `payment_intent`, `payment_intent_client_secret`, `setup_intent`, `setup_intent_client_secret` | a Stripe form    | on return from a gateway redirect.                                                                                                         |
+
+### What it writes
+
+Once a redirect return has been read, the SDK takes those parameters off the address with
+`history.replaceState`, so a reload or a shared link cannot hand the same result to a gateway
+twice. Nothing else is written: no pushes, no navigation except the success URL after a payment,
+which the cancelable `solvimon-payment-succeeded` lets you stop.
+
+### Where the customer comes back to
+
+A gateway that takes the customer away returns them to the page the element is on. Point them
+somewhere of your own with `returnUrl`:
+
+```ts
+createSolvimonCore({ environment: 'LIVE', returnUrl: 'https://shop.example/checkout/done' });
+```
+
+The SDK appends `payment_acceptor_id` to whatever you give, which is what lets two payment embeds
+on one page tell their own return from the other's. Two embeds using the **same** acceptor would
+both read the same return, so give each its own acceptor if both can be paid at once.
+
+### Hosts it contacts
+
+Only Solvimon's own services (see [Routing SDK traffic yourself](#routing-sdk-traffic-yourself)),
+the payment gateway's SDK for the methods you accept, and one other: `api.country.is`, called to
+fill in a country the customer has not chosen. Switch it off and nobody is asked:
+
+```ts
+createSolvimonCore({ environment: 'LIVE', disableCountryLookup: true });
+```
+
 ## CSS overrides
 
 Solvimon components render inside shadow DOM, so CSS from the host page cannot style them directly. Pass `cssOverrides` to `createSolvimonCore` to inject customer CSS into each SDK shadow root.

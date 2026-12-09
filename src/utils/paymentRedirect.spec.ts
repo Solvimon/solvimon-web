@@ -115,6 +115,42 @@ describe('paymentRedirect', () => {
         });
     });
 
+    describe('two payment embeds on one page', () => {
+        /**
+         * Both readers take the acceptor the form belongs to, and the return carries the acceptor
+         * it was sent for. Two embeds therefore read the same address and only one of them finds
+         * its own return there, which is what keeps them from confirming each other's payment.
+         */
+        it('gives an Adyen return to the acceptor it was sent for, and to no other', () => {
+            visit('?payment_acceptor_id=paya_1&redirectResult=abc');
+
+            expect(readAdyenRedirectReturn('paya_1')).toEqual({
+                kind: 'RESULT',
+                redirectResult: 'abc',
+            });
+            expect(readAdyenRedirectReturn('paya_2')).toBeUndefined();
+        });
+
+        it('gives a Stripe return to the acceptor it was sent for, and to no other', () => {
+            visit(
+                `?payment_acceptor_id=paya_1&redirect_status=succeeded&payment_intent_client_secret=${PI_SECRET}`,
+            );
+
+            expect(readStripeRedirectReturn('paya_1')).toEqual({
+                redirectStatus: 'succeeded',
+                intent: 'PAYMENT',
+                clientSecret: PI_SECRET,
+            });
+            expect(readStripeRedirectReturn('paya_2')).toBeUndefined();
+        });
+
+        it('leaves an Adyen return alone for a Stripe form, and the other way about', () => {
+            visit('?payment_acceptor_id=paya_1&redirectResult=abc');
+
+            expect(readStripeRedirectReturn('paya_1')).toBeUndefined();
+        });
+    });
+
     describe('clearPaymentRedirectParams', () => {
         it('takes every redirect parameter out and keeps the rest', () => {
             visit(

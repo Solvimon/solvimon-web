@@ -10,6 +10,8 @@ export type EntryBaseProps<PortalObjectType extends PortalObject> = Pick<
     ProviderProps,
     | 'environment'
     | 'apiUrls'
+    | 'returnUrl'
+    | 'disableCountryLookup'
     | 'locale'
     | 'dateLocale'
     | 'messages'

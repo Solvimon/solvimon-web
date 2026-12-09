@@ -45,6 +45,7 @@ import {
     type PaymentFailureParams,
 } from '@/utils/paymentFailure';
 import { clearPaymentRedirectParams, readAdyenRedirectReturn } from '@/utils/paymentRedirect';
+import { useHostPage } from '@/components/providers/ConfigProvider/composables/useHostPage';
 
 /**
  * The Adyen instances should be stored in plain objects to avoid issues with Vue's reactivity system.
@@ -65,6 +66,9 @@ const props = withDefaults(defineProps<PaymentIntegrationFormAdyenProps>(), {
 });
 const emit = defineEmits<PaymentIntegrationFormAdyenEmits>();
 defineExpose({ submit });
+// Where the gateway sends the customer back to: the host's page where it named one, else ours.
+const hostPage = useHostPage();
+const hostReturnUrl = () => hostPage.returnUrl ?? window.location.href;
 
 const PAYMENT_GATEWAY_VARIANT_ADYEN = 'ADYEN';
 
@@ -626,7 +630,7 @@ function handleOnSubmit(
             if (props.variant === 'AUTHORIZE') {
                 const returnUrl = createReturnUrl({
                     paymentAcceptorId: props.paymentMethodOptionResponseEntry.payment_acceptor.id,
-                    redirectUrl: window.location.href,
+                    redirectUrl: hostReturnUrl(),
                 });
 
                 authorizePayment({
@@ -708,7 +712,7 @@ function handleOnSubmit(
             if (props.variant === 'TOKENIZE') {
                 const returnUrl = createReturnUrl({
                     paymentAcceptorId: props.paymentMethodOptionResponseEntry.payment_acceptor.id,
-                    redirectUrl: window.location.href,
+                    redirectUrl: hostReturnUrl(),
                 });
 
                 if (!props.customerId) {

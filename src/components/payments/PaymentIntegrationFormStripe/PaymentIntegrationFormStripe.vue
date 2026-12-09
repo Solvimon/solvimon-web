@@ -32,6 +32,7 @@ import {
     isOutcomeUnknownAfterError,
 } from '@/utils/paymentOutcome';
 import { useLogger } from '@/components/providers';
+import { useHostPage } from '@/components/providers/ConfigProvider/composables/useHostPage';
 import {
     createPaymentFailureContext,
     createPaymentFailureError,
@@ -43,6 +44,9 @@ const props = withDefaults(defineProps<PaymentIntegrationFormStripeProps>(), {
 });
 const emit = defineEmits<PaymentIntegrationFormStripeEmits>();
 defineExpose({ submit });
+// Where the gateway sends the customer back to: the host's page where it named one, else ours.
+const hostPage = useHostPage();
+const hostReturnUrl = () => hostPage.returnUrl ?? window.location.href;
 
 const PAYMENT_GATEWAY_VARIANT_STRIPE = 'STRIPE';
 
@@ -198,7 +202,7 @@ async function confirmWithToken(confirmationTokenId: string) {
     const paymentAcceptorId = props.paymentMethodOptionResponseEntry.payment_acceptor.id;
     const returnUrl = createReturnUrl({
         paymentAcceptorId,
-        redirectUrl: window.location.href,
+        redirectUrl: hostReturnUrl(),
     });
 
     if (props.variant === 'AUTHORIZE') {

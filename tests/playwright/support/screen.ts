@@ -30,6 +30,10 @@ export interface ScreenOptions {
     cancelEvents?: string[];
     /** Service base URLs for this instance, in place of the ones its environment names. */
     apiUrls?: Record<string, string>;
+    /** Where a gateway returns to, in place of the page the element is on. */
+    returnUrl?: string;
+    /** Stops a form with no country from looking it up, which calls a third party. */
+    disableCountryLookup?: boolean;
 }
 
 /** Answered for every screen: each one exchanges the portal token before it does anything else. */
@@ -68,6 +72,8 @@ export async function mountScreen(
             configuration: options.configuration ?? {},
             ...(options.cancelEvents ? { cancelEvents: options.cancelEvents } : {}),
             ...(options.apiUrls ? { apiUrls: options.apiUrls } : {}),
+            ...(options.returnUrl ? { returnUrl: options.returnUrl } : {}),
+            ...(options.disableCountryLookup ? { disableCountryLookup: true } : {}),
         },
     );
 

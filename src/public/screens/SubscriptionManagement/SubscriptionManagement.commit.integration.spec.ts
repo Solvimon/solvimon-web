@@ -14,12 +14,21 @@ const {
     mockUsePaymentMethods,
     mockGetInvoicePreview,
     mockCreatePricingPlanSchedule,
+    mockDispatch,
 } = vi.hoisted(() => ({
     mockUseSubscription: vi.fn(),
     mockUseLoadInitialData: vi.fn(),
     mockUsePaymentMethods: vi.fn(),
     mockGetInvoicePreview: vi.fn(),
     mockCreatePricingPlanSchedule: vi.fn(),
+    mockDispatch: vi.fn(() => true),
+}));
+
+vi.mock('@/components/providers/HostElementProvider/composables/useHostEvent', () => ({
+    useHostEvent: () => ({
+        dispatch: mockDispatch,
+        componentName: 'solvimon-subscription-management',
+    }),
 }));
 
 vi.mock('@/services/pricingPlanSchedules', () => ({
@@ -337,6 +346,38 @@ describe('SubscriptionManagement committing a change', () => {
             await flushPromises();
 
             expect(isDisabled(wrapper)).toBe(true);
+        });
+
+        it('tells the host once the API has confirmed the change', async () => {
+            mockDispatch.mockClear();
+            mockCreatePricingPlanSchedule.mockResolvedValue({});
+            const wrapper = mountComponent({ currentPricingId: 'pri_5000' });
+            await flushPromises();
+
+            await wrapper.find('.sv-subscription-management__form').trigger('submit');
+            await flushPromises();
+
+            expect(mockDispatch).toHaveBeenCalledWith('solvimon-subscription-changed', {
+                componentName: 'solvimon-subscription-management',
+                subscriptionId: expect.any(String),
+                change: 'pricings',
+            });
+        });
+
+        it('tells the host nothing when the change is refused', async () => {
+            mockDispatch.mockClear();
+            mockCreatePricingPlanSchedule.mockRejectedValue(new Error('nope'));
+            const wrapper = mountComponent({ currentPricingId: 'pri_5000' });
+            await flushPromises();
+
+            await wrapper.find('.sv-subscription-management__form').trigger('submit');
+            await flushPromises();
+
+            // Sent on the API's confirmation, not on the form having asked for the change.
+            expect(mockDispatch).not.toHaveBeenCalledWith(
+                'solvimon-subscription-changed',
+                expect.anything(),
+            );
         });
 
         it('commits once when the form is submitted twice in a row', async () => {

@@ -17,6 +17,7 @@ import CompanyDetailsFields from '@/components/customer/CompanyDetailsFields.vue
 import CompanyPurchaseToggle from '@/components/customer/CompanyPurchaseToggle.vue';
 import { useCustomerFormLabels } from '@/components/customer/useCustomerFormLabels';
 import { useTaxIDValidationCheck } from '@/composables/useTaxIDValidationCheck';
+import { useHostEvent } from '@/components/providers/HostElementProvider/composables/useHostEvent';
 import { createCustomerService } from '@/services/customer';
 import { asOptionalText, formControlModel } from '@/utils/formControl';
 
@@ -95,14 +96,22 @@ const getOptionalSuffix = (field: keyof CheckoutFormState): string =>
           });
 
 const isSubmitting = ref(false);
+const { dispatch, componentName } = useHostEvent();
 
 /** Whether the changes were stored. */
 const handleSubmit = async (): Promise<boolean> => {
     if (isSubmitting.value || !props.customer?.id) return false;
 
+    const customerId = props.customer.id;
+    // Told once the API has confirmed it, so a host reloading on this reads what was stored.
+    const told = (changed: boolean) => {
+        dispatch('solvimon-billing-information-saved', { componentName, customerId, changed });
+        emit('saved');
+    };
+
     // Nothing to store, which a host saving from its own button can still ask for.
     if (!hasChanges.value) {
-        emit('saved');
+        told(false);
         return true;
     }
 
@@ -111,9 +120,9 @@ const handleSubmit = async (): Promise<boolean> => {
     try {
         if (!(await validation.value.$validate())) return false;
 
-        updateInitialState(await submit(props.customer.id));
+        updateInitialState(await submit(customerId));
         validation.value.$reset();
-        emit('saved');
+        told(true);
         return true;
     } catch {
         // Shown through `apiError`.

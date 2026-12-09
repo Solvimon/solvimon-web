@@ -3,7 +3,17 @@ import { defineComponent } from 'vue';
 import type { Customer, FormFieldError } from '@solvimon/solvimon-types';
 import BillingInformationForm from './BillingInformationForm.vue';
 
-const { mockCheckTaxID } = vi.hoisted(() => ({ mockCheckTaxID: vi.fn() }));
+const { mockCheckTaxID, mockDispatch } = vi.hoisted(() => ({
+    mockCheckTaxID: vi.fn(),
+    mockDispatch: vi.fn(() => true),
+}));
+
+vi.mock('@/components/providers/HostElementProvider/composables/useHostEvent', () => ({
+    useHostEvent: () => ({
+        dispatch: mockDispatch,
+        componentName: 'solvimon-billing-information-form',
+    }),
+}));
 
 vi.mock('@/services/customer', () => ({
     createCustomerService: () => ({ checkTaxID: mockCheckTaxID }),
@@ -89,6 +99,48 @@ const submit = async (wrapper: ReturnType<typeof mountForm>['wrapper']) => {
 };
 
 describe('BillingInformationForm', () => {
+    beforeEach(() => {
+        mockDispatch.mockClear();
+    });
+
+    describe('telling the host what was written', () => {
+        it('says the details were stored once the API has them', async () => {
+            const { wrapper } = mountForm(organization([]));
+
+            await emailInput(wrapper).setValue('new@example.com');
+            await submit(wrapper);
+
+            expect(mockDispatch).toHaveBeenCalledWith('solvimon-billing-information-saved', {
+                componentName: 'solvimon-billing-information-form',
+                customerId: 'cus_123',
+                changed: true,
+            });
+        });
+
+        it('says a submit that found nothing to store changed nothing', async () => {
+            const { wrapper, updateCustomer } = mountForm(organization([]));
+
+            await submit(wrapper);
+
+            // A host refreshing on every submit is as wrong as one that never hears about a write.
+            expect(updateCustomer).not.toHaveBeenCalled();
+            expect(mockDispatch).toHaveBeenCalledWith('solvimon-billing-information-saved', {
+                componentName: 'solvimon-billing-information-form',
+                customerId: 'cus_123',
+                changed: false,
+            });
+        });
+
+        it('says nothing when the form refuses the details, so nothing was sent', async () => {
+            const { wrapper } = mountForm(organization([]));
+
+            await emailInput(wrapper).setValue('not-an-email');
+            await submit(wrapper);
+
+            expect(mockDispatch).not.toHaveBeenCalled();
+        });
+    });
+
     describe('a new customer from the parent', () => {
         it('keeps unsaved edits when the parent passes an equal customer object', async () => {
             const { wrapper } = mountForm(individual);

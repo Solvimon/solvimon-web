@@ -177,6 +177,8 @@ or with another library's on the same page.
 | `solvimon-invoice-created`                        | subscription details, when an on-demand order creates an invoice                                                                                                                                  | `{ invoiceId, paymentStatus }`                                |
 | `solvimon-payment-method-added`                   | `payment-method-form`, `payment-methods-management`, and the add-method step of an on-demand order, a top-up or an auto top-up (in subscription details, customer overview and `wallet-balances`) | `{ componentName }`                                           |
 | `solvimon-shipping-address-saved`                 | `shipping-address-form`, once the address is stored                                                                                                                                               | `{ componentName, shippingAddressId }`                        |
+| `solvimon-billing-information-saved`              | the billing information form, once the API has the details                                                                                                                                        | `{ componentName, customerId, changed }`                      |
+| `solvimon-subscription-changed`                   | subscription management, once the API has confirmed the change                                                                                                                                    | `{ componentName, subscriptionId, change }`                   |
 | `solvimon-payment-acceptor-changed`               | customer payment acceptors, subscription payment acceptors when adding an acceptor, and the same blocks inside existing screens                                                                   | `{ componentName, operation, customerId, paymentAcceptorId }` |
 | `solvimon-subscription-payment-acceptors-changed` | subscription payment acceptors and the block in subscription details                                                                                                                              | `{ componentName, subscriptionId, assignment }`               |
 
@@ -187,6 +189,17 @@ Add listeners before the element is in the page — on the element before it is 
 container or `document`, or through the core's `on` option — or an event dispatched as the element
 starts can be missed. A checkout that comes back from a 3-D Secure or bank redirect, for one, may
 send `solvimon-payment-succeeded` soon after it loads.
+
+Both write events are sent when the **API has confirmed** the change, not when the form has sent it,
+so a host that reloads its own copy on them reads what was stored.
+
+`solvimon-billing-information-saved` carries `changed`: a submit of a form the customer did not
+touch stores nothing and reports `changed: false`. Refresh on `changed === true` — refreshing on
+every submit is as wrong as never hearing about a real write. A submit the form itself refuses
+sends no event at all, since nothing was written.
+
+`solvimon-subscription-changed` carries `change`: `plan` where the subscription moved to another
+plan in its group, and `pricings` where a new schedule of pricings started on it.
 
 `solvimon-ready` is sent whether the customer can pay yet, has paid already or has nothing to pay
 with, and not again when the price or the payment form reloads.

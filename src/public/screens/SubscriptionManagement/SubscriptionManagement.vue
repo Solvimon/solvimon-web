@@ -535,6 +535,11 @@ const handleUpdate = async () => {
             });
         }
 
+        // Read again before the confirmation shows. Done returns to this form, and on the data
+        // from before the change the same change would still be selected and committable a second
+        // time — another schedule, or a second proration charge on a plan change.
+        await refreshSubscription();
+
         isUpdated.value = true;
         told(change);
     } catch (error) {

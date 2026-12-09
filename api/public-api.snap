@@ -1008,6 +1008,7 @@ declare global {
  * into your own container without using web components directly.
  */
 export { createSolvimonCore } from './configuration';
+export { SolvimonTagConflictError } from '../../utils/tagConflict';
 export { getRegisteredScreenIds, getRegisteredComponentIds } from './registry';
 export type { CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountConfig, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, } from './types';
 export type { ActionRequestDetail, ActionRequestDetailAddPaymentMethod, ActionRequestDetailEditBillingInformation, ActionRequestDetailManageSubscription, ActionRequestDetailPayInvoice, ActionRequestDetailViewAllPaymentMethods, ActionRequestDetailViewCustomerOverview, ActionRequestDetailViewAllSubscriptions, ActionRequestDetailViewInvoice, ActionRequestDetailViewSubscriptionDetails, ActionRequestEvent, } from './action-request.types';
@@ -1061,6 +1062,13 @@ import { SolvimonPaymentMethodsManagementEntryProps } from '../screens/PaymentMe
 export interface SharedSolvimonMountConfig {
     /** The Solvimon environment the portal object belongs to. An element without one renders nothing. */
     environment: Environment;
+    /**
+     * Registers this SDK's custom elements under `<prefix>-<id>` instead of `solvimon-<id>`, for a
+     * page that has to carry two SDK bundles — two versions, or a host embedding a page that embeds
+     * the SDK. Without it the second bundle finds the first one's tags taken and refuses to mount
+     * rather than render the wrong element.
+     */
+    tagPrefix?: string;
     /**
      * Base URLs for the Solvimon services this element calls, each replacing the one its
      * `environment` would use. For a host that routes SDK traffic itself — through a proxy, or to

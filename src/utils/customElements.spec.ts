@@ -1,6 +1,7 @@
 import { defineComponent, defineCustomElement as defineCustomElementVue } from 'vue';
 import { componentStyles } from '@solvimon/solvimon-ui/component-styles';
 import { createSolvimonElement, defineCustomElement } from './customElements';
+import { SolvimonTagConflictError } from '@/utils/tagConflict';
 
 vi.mock('vue', async (importOriginal) => {
     const actual = await importOriginal<typeof import('vue')>();
@@ -62,29 +63,53 @@ describe('createSolvimonElement', () => {
 });
 
 describe('createSolvimonElement when another script took the name', () => {
-    it('falls back to the default name when the one the host asked for is taken', () => {
+    it('refuses a name the host asked for that another script holds', () => {
         customElements.define('acme-taken', class extends HTMLElement {});
         const { define } = createSolvimonElement(component, 'taken');
 
-        define('acme-taken');
+        expect(() => define('acme-taken')).toThrow(SolvimonTagConflictError);
 
-        // The core asks for the default next; that name is free, so the element registers there.
+        // Nothing was claimed by the attempt, so the default is still there to register under.
         expect(define()).toBe('solvimon-taken');
         expect(customElements.get('solvimon-taken')).toBeDefined();
     });
 
     /**
-     * Another bundle, such as a second copy of the SDK, registered the canonical name first. `define`
-     * still reports that name as its own, so the core mounts the other bundle's element. Expected to
-     * fail until `define` stops claiming a registration that did not happen.
+     * Another bundle, such as a second copy of the SDK, registered the canonical name first.
+     * Reporting that name as its own is how the core came to mount the other bundle's element.
      */
-    it.fails('does not report a name some other class is registered under as its own', () => {
+    it('does not report a name some other class is registered under as its own', () => {
         class Foreign extends HTMLElement {}
         customElements.define('solvimon-foreign', Foreign);
 
-        const name = createSolvimonElement(component, 'foreign').define();
+        expect(() => createSolvimonElement(component, 'foreign').define()).toThrow(
+            SolvimonTagConflictError,
+        );
+    });
 
-        expect(customElements.get(name)).not.toBe(Foreign);
+    it('says which tag conflicts, and how to carry two bundles on one page', () => {
+        customElements.define('solvimon-named-conflict', class extends HTMLElement {});
+
+        const error = (() => {
+            try {
+                createSolvimonElement(component, 'named-conflict').define();
+            } catch (thrown) {
+                return thrown;
+            }
+        })();
+
+        expect(error).toBeInstanceOf(SolvimonTagConflictError);
+        expect((error as SolvimonTagConflictError).tagName).toBe('solvimon-named-conflict');
+        expect((error as Error).message).toContain('tagPrefix');
+    });
+
+    it('registers under a prefix of its own, so a second bundle can coexist', () => {
+        customElements.define('solvimon-coexist', class extends HTMLElement {});
+
+        expect(createSolvimonElement(component, 'coexist').define('acme-coexist')).toBe(
+            'acme-coexist',
+        );
+        expect(customElements.get('acme-coexist')).toBeDefined();
     });
 });
 

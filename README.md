@@ -220,6 +220,34 @@ An element missing `environment`, `portalObject` or the id in its `configuration
 nothing until they are set, and logs `MISSING_REQUIRED_PROPERTIES` if they are still missing just
 after it mounts.
 
+### Two SDK bundles on one page
+
+Each element registers a custom element named `solvimon-<id>`. A tag can only be defined once, so a
+page carrying two SDK bundles — two versions, or a host embedding a page that already embeds the
+SDK — has the second one find the first one's tags taken.
+
+The second bundle refuses to mount rather than render the first one's element, and reports a
+`SolvimonTagConflictError` through the mount result:
+
+```ts
+const checkout = solvimon.createScreen('checkout', { container: '#checkout', portalObject });
+
+const result = await checkout.mounted;
+if (result.status === 'failed' && result.error instanceof SolvimonTagConflictError) {
+    // Another script owns result.error.tagName on this page.
+}
+```
+
+Give a bundle tags of its own with `tagPrefix`, and the two coexist:
+
+```ts
+const solvimon = createSolvimonCore({ environment: 'TEST', tagPrefix: 'acme' });
+// Its elements register as <acme-checkout>, <acme-invoices-list>, and so on.
+```
+
+`acme` and `acme-` mean the same thing. The prefix applies to every element that core mounts, and
+nothing else about them changes.
+
 ### Routing SDK traffic yourself
 
 Every element calls the Solvimon services its `environment` names. A host that routes that traffic

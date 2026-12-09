@@ -68,11 +68,12 @@ function mountSolvimonElement(
     props: ElementProps,
     on: SolvimonEventListeners = {},
     onLog?: LogSink,
+    tagPrefix?: string,
 ): SolvimonMountInstance {
     // Both resolved before the entry loads, so a bad container or an unknown id still throws at the
     // call site rather than inside a promise the caller never sees.
     const parent = resolveContainer(container);
-    const definition = ensureCustomElementDefined(id, type);
+    const definition = ensureCustomElementDefined(id, type, tagPrefix);
 
     let element: HTMLElement | undefined;
     let unmounted = false;
@@ -91,7 +92,16 @@ function mountSolvimonElement(
         return {
             status: 'failed',
             error,
-            retry: () => (retried ??= mountSolvimonElement(container, id, type, props, on, onLog)),
+            retry: () =>
+                (retried ??= mountSolvimonElement(
+                    container,
+                    id,
+                    type,
+                    props,
+                    on,
+                    onLog,
+                    tagPrefix,
+                )),
         };
     };
 
@@ -150,6 +160,7 @@ export function createSolvimonCore<TConfig extends SolvimonMountConfig>(
 // environment, as an element does, rather than this throwing on `undefined`.
 // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
 export function createSolvimonCore(config = {} as SolvimonMountConfig): CoreConfiguration {
+    const { tagPrefix: _tagPrefix, ...elementConfig } = config;
     const mount =
         (type: 'component' | 'screen') =>
         (
@@ -160,7 +171,16 @@ export function createSolvimonCore(config = {} as SolvimonMountConfig): CoreConf
                 ...props
             }: { container: Element | string; on?: SolvimonEventListeners },
         ) =>
-            mountSolvimonElement(container, id, type, { ...config, ...props }, on, config.onLog);
+            mountSolvimonElement(
+                container,
+                id,
+                type,
+                // `tagPrefix` configures the registry, not the element, so it is not set on it.
+                { ...elementConfig, ...props },
+                on,
+                config.onLog,
+                config.tagPrefix,
+            );
 
     return { config, createComponent: mount('component'), createScreen: mount('screen') };
 }

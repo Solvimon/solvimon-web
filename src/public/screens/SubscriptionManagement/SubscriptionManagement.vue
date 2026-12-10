@@ -233,8 +233,32 @@ const isAddingPaymentMethod = ref(false);
  * What the customer had chosen before a gateway took them away, applied once the data that says
  * whether it still exists has loaded. Taken here so a visit that is not a return clears it too.
  */
-const restoredSelection = takeSavedSelection(props.configuration.subscriptionId);
+let restoredSelection = takeSavedSelection(props.configuration.subscriptionId);
 const isRestoringSelection = hasPaymentRedirectReturn() && !!restoredSelection;
+
+let hasRestoredPlan = !isRestoringSelection;
+let hasRestoredPricings = !isRestoringSelection;
+
+/**
+ * What a trip to a gateway has to keep. Until a restore has been put back, it is the restore
+ * rather than the form that holds the customer's choice: the screen reopens the modal to confirm
+ * a return before the plan group has answered, and saving the form then would store the plan they
+ * are on over the one they had picked.
+ */
+const selectionToKeep = () => ({
+    pricingPlanId: hasRestoredPlan ? pricingPlanId.value : restoredSelection?.pricingPlanId,
+    enabledPricingIds: hasRestoredPricings
+        ? enabledPricingIds.value
+        : (restoredSelection?.enabledPricingIds ?? []),
+});
+
+/** Nothing left to put back: the customer has moved on, so a later return starts on the schedule. */
+const abandonRestore = () => {
+    hasRestoredPlan = true;
+    hasRestoredPricings = true;
+    restoredSelection = undefined;
+    clearSavedSelection(props.configuration.subscriptionId);
+};
 
 /**
  * Whether the modal is up to confirm a gateway redirect rather than to add a method from scratch.
@@ -248,7 +272,11 @@ const canAddPaymentMethod = computed(() => subscription.value?.payment_acceptor_
 
 /** Reloaded, so the form picks up the stored method and selects it. */
 const handlePaymentMethodStored = () => {
-    if (!isConfirmingPaymentRedirect.value) isAddingPaymentMethod.value = false;
+    if (!isConfirmingPaymentRedirect.value) {
+        isAddingPaymentMethod.value = false;
+        // Stored without leaving the page, so the modal closes without a `close` of its own.
+        clearSavedSelection(props.configuration.subscriptionId);
+    }
     void fetchPaymentMethods();
 };
 
@@ -272,8 +300,6 @@ watch(
     { immediate: true },
 );
 
-let hasRestoredPricings = false;
-
 /**
  * The choice from before the redirect, once the group says which pricings it still holds. Only the
  * ones inside the group come from the customer; the rest are the schedule's, as they always are,
@@ -285,14 +311,19 @@ if (isRestoringSelection) {
         ([group, scheduled]) => {
             if (hasRestoredPricings || !group) return;
 
-            hasRestoredPricings = true;
             const groupPricingIds = new Set((group.pricings ?? []).map(({ id }) => id));
+            const kept = (restoredSelection?.enabledPricingIds ?? []).filter((id) =>
+                groupPricingIds.has(id),
+            );
+
+            hasRestoredPricings = true;
+            // Nothing of the choice is left for this group: the schedule's own seeding stands,
+            // rather than a group with nothing picked and an Update button that cannot be pressed.
+            if (!kept.length) return;
 
             enabledPricingIds.value = [
                 ...scheduled.filter((id) => !groupPricingIds.has(id)),
-                ...(restoredSelection?.enabledPricingIds ?? []).filter((id) =>
-                    groupPricingIds.has(id),
-                ),
+                ...kept,
             ];
         },
         { immediate: true },
@@ -345,8 +376,6 @@ watch(
     },
     { immediate: true },
 );
-
-let hasRestoredPlan = false;
 
 /** Applied after the plan group answers, which is what says the saved plan is still on offer. */
 if (isRestoringSelection) {
@@ -597,6 +626,10 @@ const handleUpdate = async () => {
             });
         }
 
+        // The change is committed, so there is nothing left to put the customer back on. A plan
+        // group that only answers now would otherwise re-arm it behind the confirmation.
+        abandonRestore();
+
         // Read again before the confirmation shows. Done returns to this form, and on the data
         // from before the change the same change would still be selected and committable a second
         // time — another schedule, or a second proration charge on a plan change.
@@ -678,10 +711,7 @@ const loadCustomer = () => {
 const openAddPaymentMethod = () => {
     loadCustomer();
     // Storing a method can redirect to the gateway, which remounts the screen on the way back.
-    saveSelection(props.configuration.subscriptionId, {
-        pricingPlanId: pricingPlanId.value,
-        enabledPricingIds: enabledPricingIds.value,
-    });
+    saveSelection(props.configuration.subscriptionId, selectionToKeep());
     isAddingPaymentMethod.value = true;
 };
 

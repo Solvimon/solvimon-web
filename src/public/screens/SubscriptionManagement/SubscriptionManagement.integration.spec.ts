@@ -326,7 +326,13 @@ const mountComponent = ({
     };
     /** The plans the subscription may move to. Empty for a plan that belongs to no group. */
     planGroupOptions?: SubscriptionPlanOption[];
-    planGroup?: { isPending?: Ref<boolean>; error?: Ref<unknown> };
+    planGroup?: {
+        isPending?: Ref<boolean>;
+        error?: Ref<unknown>;
+        /** The plans, for a test that needs them to answer after the screen has mounted. */
+        options?: Ref<SubscriptionPlanOption[]>;
+        currentPricingPlanId?: Ref<string | undefined>;
+    };
     /** `null` stands for "not loaded yet" — `undefined` would fall back to the default. */
     subscription?: PricingPlanSubscriptionExpanded | null;
 } = {}) => {
@@ -371,10 +377,10 @@ const mountComponent = ({
         reset: mockResetPlanChangePreview,
     });
     mockUsePlanGroup.mockReturnValue({
-        options: ref(planGroupOptions),
-        currentPricingPlanId: ref(
-            planGroupOptions.find(({ isCurrent }) => isCurrent)?.pricingPlanId,
-        ),
+        options: planGroup.options ?? ref(planGroupOptions),
+        currentPricingPlanId:
+            planGroup.currentPricingPlanId ??
+            ref(planGroupOptions.find(({ isCurrent }) => isCurrent)?.pricingPlanId),
         isPending: planGroup.isPending ?? ref(false),
         error: planGroup.error ?? ref(undefined),
         load: mockLoadPlanGroup,
@@ -881,6 +887,68 @@ describe('SubscriptionManagement', () => {
             await flushPromises();
 
             expect(findForm(wrapper).props('enabledPricingIds')).toEqual(['pri_5000']);
+        });
+
+        it('restores the plan when the group answers after the screen has mounted', async () => {
+            redirectReturn.value = true;
+            sessionStorage.setItem(
+                'solvimon_subscription_management_redirect_selection:ppsu_1',
+                JSON.stringify({
+                    savedAt: Date.now(),
+                    pricingPlanId: 'ppla_pro',
+                    enabledPricingIds: [],
+                }),
+            );
+            const options = ref<SubscriptionPlanOption[]>([]);
+
+            const wrapper = mountComponent({
+                currentPricingId: 'pri_1000',
+                planGroup: { options, currentPricingPlanId: ref('ppla_starter') },
+            });
+            await flushPromises();
+
+            options.value = planOptions;
+            await flushPromises();
+
+            expect(findForm(wrapper).props('pricingPlanId')).toBe('ppla_pro');
+            // Kept for a retry from the modal that just reopened to confirm the return.
+            expect(
+                JSON.parse(
+                    sessionStorage.getItem(
+                        'solvimon_subscription_management_redirect_selection:ppsu_1',
+                    ) ?? 'null',
+                ),
+            ).toMatchObject({ pricingPlanId: 'ppla_pro' });
+        });
+
+        it('leaves the schedule alone when nothing of the choice is left in the plan', async () => {
+            redirectReturn.value = true;
+            sessionStorage.setItem(
+                'solvimon_subscription_management_redirect_selection:ppsu_1',
+                JSON.stringify({ savedAt: Date.now(), enabledPricingIds: ['pri_gone'] }),
+            );
+
+            const wrapper = mountComponent({ currentPricingId: 'pri_1000' });
+            await flushPromises();
+
+            // Not an empty group with an Update button that cannot be pressed.
+            expect(findForm(wrapper).props('enabledPricingIds')).toEqual(['pri_1000']);
+        });
+
+        it('forgets the trip when a method is stored without leaving the page', async () => {
+            const wrapper = mountComponent({ currentPricingId: 'pri_5000' });
+            await flushPromises();
+            findForm(wrapper).vm.$emit('add-payment-method');
+            await flushPromises();
+
+            wrapper.findComponent({ name: 'AddPaymentMethodModal' }).vm.$emit('stored');
+            await flushPromises();
+
+            expect(
+                sessionStorage.getItem(
+                    'solvimon_subscription_management_redirect_selection:ppsu_1',
+                ),
+            ).toBeNull();
         });
 
         it('opens no modal on a visit that is not a redirect return', async () => {

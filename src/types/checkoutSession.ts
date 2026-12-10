@@ -3,6 +3,7 @@ import type {
     BillingEntity,
     BillingPeriod,
     CheckoutSessionNewCustomerType,
+    CheckoutSessionPortalUrlStatus,
     CheckoutSessionStatus,
     ConfiguredMeterValue,
     CreatedCheckoutSessionPortalUrl,
@@ -17,11 +18,11 @@ import type {
     TaxIdentifier,
 } from '@solvimon/solvimon-types';
 
-/** A `CLOSED` link (its session COMPLETED or FAILED) can still be read. */
-export type CheckoutSessionPortalUrlStatus = 'PUBLISHED' | 'REVOKED' | 'CLOSED';
-
-/** The portal object a host passes for a checkout session link; `token` is the handle. */
-export interface CheckoutSessionPortalUrl extends Omit<
+/**
+ * The portal object a host passes for a checkout session link; `token` is the handle. Not the
+ * types package's `CheckoutSessionPortalUrl`, which is the API's read of the link and has no `token`.
+ */
+export interface CheckoutSessionPortalObject extends Omit<
     CreatedCheckoutSessionPortalUrl,
     'status' | 'expires_at' | 'url'
 > {
@@ -260,5 +261,5 @@ export interface CheckoutSessionPreview {
     checkout_session: { version: number; missing_fields?: string[] };
 }
 
-/** Every portal object an element can be given; the types package lacks the checkout session. */
-export type PortalObject = PortalUrl | CheckoutSessionPortalUrl;
+/** Every portal object an element can be given. */
+export type PortalObject = PortalUrl | CheckoutSessionPortalObject;

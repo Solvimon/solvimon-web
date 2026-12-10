@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The SDK is built against `@solvimon/solvimon-types` 3.0.0, up from 1.10.0, so the types it exports describe the current API. Among other things, `Payment['result']` can be `PENDING_REVERSE` or `PARTIALLY_REFUNDED`; a host that handles every result exhaustively has to handle both. The payment history on invoice details shows them as pending and refunded attempts.
 - Other exported types are looser than before, so a host with strict TypeScript may have to handle values that were never missing in its types:
     - On `Payment`, `payment_method_id`, `external_reference`, `customer_id` and `payment_acceptor_id` are optional. `payment_method_details` can also be a wallet balance (`PaymentMethodDetailsWalletBalance`) rather than a `PaymentMethod`. `auto_rescue` is deprecated in favour of `dunning_action_details`, which has the same shape.
+    - `PaymentExtended`'s `customer` is optional.
+    - The `rate_card.start_at` of a `PricingPlan`, `PricingPlanVersion` or `PricingPlansVersionInfo` can be absent or `null`.
+    - `owner_user_id` is optional on `QuotePayload`, `QuoteInitPayload` and `QuoteUpgradeActionPayload`.
     - A `PricingPlanSubscription`'s `inactive_periods` can be a `PAUSE`, and their `type` and `end_at` are optional.
 
 ### Removed

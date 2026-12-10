@@ -12,20 +12,6 @@ import type { CreateShippingAddressPayload, ShippingAddress } from '@/types/ship
 /** The most addresses one customer is expected to keep; the list asks for them in one page. */
 const PAGE_SIZE = 50;
 
-/**
- * The fields the portal lets an edit change. It refuses an edit carrying anything else, such as
- * `customer_id` or `status` from a create payload, with a 403.
- */
-const UPDATABLE_FIELDS = ['reference', 'description', 'recipient', 'address'] as const;
-
-const toUpdatePayload = (payload: ShippingAddressUpdatePayload): ShippingAddressUpdatePayload =>
-    Object.fromEntries(
-        UPDATABLE_FIELDS.filter((field) => payload[field] !== undefined).map((field) => [
-            field,
-            payload[field],
-        ]),
-    );
-
 export interface ShippingAddressesService {
     getShippingAddresses(args: {
         customerId: Customer['id'];
@@ -82,7 +68,7 @@ export function createShippingAddressesService(): ShippingAddressesService {
     }): Promise<ShippingAddress> {
         return request<ShippingAddress>({
             url: buildUrl(config.apiUrls.config, ...BASE_PATH, shippingAddressId),
-            data: toUpdatePayload(payload),
+            data: payload,
             options: { method: 'PATCH' },
         });
     }

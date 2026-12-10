@@ -197,30 +197,41 @@ describe('useShippingAddresses', () => {
             mockService.updateShippingAddress.mockResolvedValue(corrected);
             const addresses = useShippingAddresses({ customerId: 'cust_1' });
             const progress = {};
-            const old = address({ id: 'shad_old' });
+            const old = address({ id: 'shad_old', description: 'Office' });
+            const recipient = {
+                type: 'ORGANIZATION',
+                organization: { company_name: 'Acme', attention_name: null },
+            };
             const typo = {
                 customer_id: 'cust_1',
+                status: 'ACTIVE',
                 reference: 'ref_1',
-                address: { line1: 'Damrk 1' },
+                recipient,
+                address: { line1: 'Damrk 1', line2: null, country: 'NL' },
             } as never;
             const fixed = {
                 customer_id: 'cust_1',
+                status: 'ACTIVE',
                 reference: 'ref_2',
-                address: { line1: 'Damrak 1' },
+                recipient,
+                address: { line1: 'Damrak 1', line2: null, country: 'NL' },
             } as never;
 
             await expect(addresses.replace(old, typo, progress)).rejects.toThrow('nope');
             const replacement = await addresses.replace(old, fixed, progress);
 
             expect(mockService.createShippingAddress).toHaveBeenCalledTimes(1);
-            expect(mockService.updateShippingAddress).toHaveBeenCalledWith({
+            expect(mockService.updateShippingAddress).toHaveBeenCalledTimes(1);
+            expect(mockService.updateShippingAddress.mock.calls[0][0]).toStrictEqual({
                 shippingAddressId: 'shad_new',
                 payload: {
-                    customer_id: 'cust_1',
                     reference: stored.reference,
-                    address: { line1: 'Damrak 1' },
+                    description: 'Office',
+                    recipient,
+                    address: { line1: 'Damrak 1', line2: null, country: 'NL' },
                 },
             });
+            expect(mockService.deleteShippingAddress).toHaveBeenCalledTimes(2);
             expect(replacement).toBe(corrected);
         });
 

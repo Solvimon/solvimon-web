@@ -118,11 +118,15 @@ export function useShippingAddresses({
                 progress.storedDetails = detailsOf(payload);
             } else if (progress.storedDetails !== detailsOf(payload)) {
                 // Still new, so no order ships to it yet and it can take the correction in place.
+                // Named field by field: the portal refuses an edit carrying a create-only field
+                // such as `customer_id` with a 403, and a spread would not be type-checked for one.
                 progress.replacement = await service.updateShippingAddress({
                     shippingAddressId: progress.replacement.id,
                     payload: {
-                        ...payload,
                         reference: progress.replacement.reference ?? payload.reference,
+                        description: payload.description,
+                        recipient: payload.recipient,
+                        address: payload.address,
                     },
                 });
                 progress.storedDetails = detailsOf(payload);

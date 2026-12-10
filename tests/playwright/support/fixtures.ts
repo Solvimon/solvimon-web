@@ -622,23 +622,17 @@ export const collection = (data: Json[]): Json => ({
     links: { current: '/v1/portal/resource?page=1' },
 });
 
-/**
- * A portal object of type `CUSTOMER`, which is what every screen but the checkout is opened with.
- * `display` and `options` are the host's own switches over what the customer may see and do, so
- * they are what a test flips to assert a section is or is not on screen.
- */
+/** A portal object of type `CUSTOMER`, which is what every screen but the checkout is opened with. */
 export function aCustomerPortalObject({
     customerId = CUSTOMER_ID,
     status = 'PUBLISHED',
     type = 'CUSTOMER',
     display = {},
-    options = {},
 }: {
     customerId?: string;
     status?: string;
     type?: string;
     display?: Record<string, boolean>;
-    options?: Record<string, boolean>;
 } = {}): Json {
     return {
         object_type: 'PORTAL_URL',
@@ -657,13 +651,6 @@ export function aCustomerPortalObject({
                 pricing_plan_subscriptions: true,
                 payment_acceptors: true,
                 ...display,
-            },
-            options: {
-                edit_customer_details: true,
-                download_invoice: true,
-                pay_open_invoice: true,
-                combine_open_invoices: true,
-                ...options,
             },
         },
         widgets: { usage: '', invoices: '', pricing_plan_subscriptions: '' },

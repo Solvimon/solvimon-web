@@ -50,6 +50,7 @@ import {
 } from '@/utils/pricingPlanSchedule';
 import { hasCustomizedPricings, withScheduleOverrides } from '@/utils/pricingPlanScheduleOverrides';
 import { isOutcomeUnknownAfterError } from '@/utils/paymentOutcome';
+import { hasPaymentRedirectReturn } from '@/utils/paymentRedirect';
 
 const props = defineProps<SubscriptionManagementProps>();
 
@@ -227,12 +228,19 @@ const isPaymentMethodOffered = computed(() =>
 
 const isAddingPaymentMethod = ref(false);
 
+/**
+ * Whether the modal is up to confirm a gateway redirect rather than to add a method from scratch.
+ * The confirmation is what the customer came back for, so the modal stays open on it instead of
+ * closing the moment it lands, which they would never see.
+ */
+const isConfirmingPaymentRedirect = ref(false);
+
 /** A subscription that accepts no gateway has no way to store a method for it either. */
 const canAddPaymentMethod = computed(() => subscription.value?.payment_acceptor_ids?.length !== 0);
 
 /** Reloaded, so the form picks up the stored method and selects it. */
 const handlePaymentMethodStored = () => {
-    isAddingPaymentMethod.value = false;
+    if (!isConfirmingPaymentRedirect.value) isAddingPaymentMethod.value = false;
     void fetchPaymentMethods();
 };
 
@@ -609,13 +617,43 @@ const loadCustomer = () => {
     if (hasRequestedCustomer) return;
 
     hasRequestedCustomer = true;
-    void fetchCustomer.execute();
+    // The failure is kept in `fetchCustomer.error` for the modal to show; nothing awaits the call.
+    void fetchCustomer.execute().catch(() => {});
 };
 
 const openAddPaymentMethod = () => {
     loadCustomer();
     isAddingPaymentMethod.value = true;
 };
+
+const closeAddPaymentMethod = () => {
+    isAddingPaymentMethod.value = false;
+    isConfirmingPaymentRedirect.value = false;
+};
+
+/*
+ * A gateway sends the customer back to the screen they added from, and only the form in the modal
+ * confirms what they authorized there. The subscription decides which gateways are on offer, so
+ * the modal waits for it: opened before it lands, the form would mount on whichever acceptor came
+ * first and drop a return meant for another one.
+ */
+if (hasPaymentRedirectReturn()) {
+    let hasOpenedForRedirect = false;
+
+    watch(
+        subscription,
+        (loaded) => {
+            if (hasOpenedForRedirect || !loaded) return;
+
+            hasOpenedForRedirect = true;
+            if (!canAddPaymentMethod.value) return;
+
+            isConfirmingPaymentRedirect.value = true;
+            openAddPaymentMethod();
+        },
+        { immediate: true },
+    );
+}
 
 /** Loaded on demand too: most visits to this screen are for a change, not to cancel. */
 const hasRequestedCancellation = ref(false);
@@ -900,7 +938,7 @@ const submitButtonAttrs = computed(() => {
                     })
                 "
                 @stored="handlePaymentMethodStored"
-                @close="isAddingPaymentMethod = false"
+                @close="closeAddPaymentMethod"
             />
 
             <SubscriptionCancellationModal

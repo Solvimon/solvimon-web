@@ -1,4 +1,4 @@
 import type { EntryBaseProps } from '@/types/EntryBaseProps';
-import type { CheckoutSessionPortalUrl } from '@/types/checkoutSession';
+import type { CheckoutSessionPortalObject } from '@/types/checkoutSession';
 
-export type SolvimonCheckoutSessionEntryProps = EntryBaseProps<CheckoutSessionPortalUrl>;
+export type SolvimonCheckoutSessionEntryProps = EntryBaseProps<CheckoutSessionPortalObject>;

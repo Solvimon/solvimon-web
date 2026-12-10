@@ -27,7 +27,9 @@ const intentMapping: Record<Payment['result'], ChipIntent> = {
     ERROR: 'danger',
     PENDING: 'warning',
     PENDING_REFUND: 'warning',
+    PENDING_REVERSE: 'warning',
     REFUNDED: 'warning',
+    PARTIALLY_REFUNDED: 'warning',
     CHARGED_BACK: 'warning',
     REFUSED: 'danger',
 };

@@ -20,7 +20,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `createScreen` and `createComponent` now hand back a `mounted` promise alongside `unmount()`, saying whether the element attached, the entry failed to load, or the mount was cancelled. A failed result carries the error and a `retry()`, so a host can show its own fallback and offer another go instead of a blank page. A failed chunk load is no longer an unhandled rejection for a host without an `onLog` — such a host now hears about it through `mounted` rather than through the browser. `attached` means the element is in the container, not that its data is in: `solvimon-ready` still says that.
 - A checkout session shows the shipping addresses of each of its customers. Where the session leaves them editable the buyer fills them in with the form the checkout already uses, adds up to five and removes the ones they added themselves; where it marks them read only they are shown as text, and hidden they are left out. A subscription whose customer has more than one address asks which one it is shipped to, and an address or a choice the session still needs is shown before the payment rather than only disabling the pay button.
 
+### Changed
+
+- The SDK is built against `@solvimon/solvimon-types` 3.0.0, up from 1.10.0, so the types it exports describe the current API. Among other things, `Payment['result']` can be `PENDING_REVERSE` or `PARTIALLY_REFUNDED`; a host that handles every result exhaustively has to handle both. The payment history on invoice details shows them as pending and refunded attempts.
+- Other exported types are looser than before, so a host with strict TypeScript may have to handle values that were never missing in its types:
+    - On `Payment`, `payment_method_id`, `external_reference`, `customer_id` and `payment_acceptor_id` are optional. `payment_method_details` can also be a wallet balance (`PaymentMethodDetailsWalletBalance`) rather than a `PaymentMethod`. `auto_rescue` is deprecated in favour of `dunning_action_details`, which has the same shape.
+    - `PaymentExtended`'s `customer` is optional.
+    - The `rate_card.start_at` of a `PricingPlan`, `PricingPlanVersion` or `PricingPlansVersionInfo` can be absent or `null`.
+    - `owner_user_id` is optional on `QuotePayload`, `QuoteInitPayload` and `QuoteUpgradeActionPayload`.
+    - A `PricingPlanSubscription`'s `inactive_periods` can be a `PAUSE`, and their `type` and `end_at` are optional.
+    - `TaxIntegrationPayload`'s `authentication` is optional.
+- Some unions a host may handle exhaustively gained values: a subscription's `status` can be `PAUSED`, a `PricingPlanSchedule`'s `type` can be `PAUSE`, and an e-invoicing `processor` can be `SOLVIMON`.
+- `WorkflowUsageTrigger` no longer has `meter_value_calculation_id`. It is now a `UsageLimitMeasure`: a `METER_VALUE` with `meter_value`, or `CREDITS` with `credits`.
+
+### Removed
+
+- `customer.options` (`edit_customer_details`, `download_invoice`, `pay_open_invoice`, `combine_open_invoices`) from `CustomerPortalUrl` and `CustomerPortalUrlPayload`. The SDK never read it. A host that sets or reads it through these types gets a compile error and can delete it.
+
 ### Fixed
+
+- A payment method added on **Manage subscription** through a gateway that redirects, such as iDEAL, is now confirmed when the customer comes back. The screen never looked for a redirect return, so the modal whose form is the only thing that confirms one stayed closed, and what the customer had authorized was never stored. The customer overview and payment methods management already did this.
 
 - A payment method added through a gateway redirect, such as iDEAL, no longer confirms behind a modal that closes before the customer can read it. The customer overview reopens the modal on their return purely to confirm what they authorized, and it closed itself the moment the confirmation landed a second later, so the only feedback on a method being stored was a flash. It now stays open on the list the new method is in, while a modal the customer opened to add a method still closes once one is stored. That list no longer says the customer has no payment methods while it is being reloaded, which is what it claimed for a moment to anyone who had just stored their first one.
 

@@ -6,6 +6,7 @@ import type {
     Invoice,
     Payment,
 } from '@solvimon/solvimon-types';
+import { Chip } from '@solvimon/solvimon-ui';
 import PaymentHistoryEntry from './PaymentHistory.entry.vue';
 import { createTestPortalObject } from '@/test-utils/portalObjectFixture';
 
@@ -168,13 +169,20 @@ describe('PaymentHistory entry component', () => {
         expect(wrapper.findAll('[data-testid="payment-method-stub"]')).toHaveLength(2);
     });
 
-    it('renders the payment result as a status chip', () => {
-        const wrapper = mountComponent({
-            data: createData([createPayment({ result: 'AUTHORIZED' })]),
-        });
+    it.each([
+        { result: 'AUTHORIZED', label: 'Authorized', intent: 'success' },
+        { result: 'PENDING_REVERSE', label: 'Pending reverse', intent: 'warning' },
+        { result: 'PARTIALLY_REFUNDED', label: 'Partially refunded', intent: 'warning' },
+    ] as const)(
+        'renders a $result payment result as a $intent status chip',
+        ({ result, label, intent }) => {
+            const wrapper = mountComponent({ data: createData([createPayment({ result })]) });
 
-        expect(wrapper.text()).toContain('Authorized');
-    });
+            const chip = wrapper.findComponent(Chip);
+            expect(chip.text()).toBe(label);
+            expect(chip.props('intent')).toBe(intent);
+        },
+    );
 
     it('renders a refused payment with the correct status', () => {
         const wrapper = mountComponent({

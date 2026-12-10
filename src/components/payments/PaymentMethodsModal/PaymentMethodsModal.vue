@@ -78,7 +78,7 @@ const handleCancel = () => {
 const handlePaymentSuccess = () => {
     emit('changed');
 
-    if (openedAt.value === 'ADD_PAYMENT_METHOD') {
+    if (openedAt.value === 'ADD_PAYMENT_METHOD' && props.closeOnSuccess !== false) {
         emit('close');
         return;
     }

@@ -19,10 +19,17 @@ const PREVIEW_DEBOUNCE_MS = 400;
 export function useChargeOnDemandInvoicePreview({
     pricingPlanScheduleId,
     pricingItems,
+    isExpectedFailure,
 }: {
     pricingPlanScheduleId: Ref<PricingPlanSchedule['id'] | undefined>;
     /** Undefined until there is something to charge, which is when the preview clears. */
     pricingItems: Ref<ChargeOnDemandPricingItemsPricingItemConfig[] | undefined>;
+    /**
+     * Refusals the caller recognises and answers itself. Reported as a warning rather than an error,
+     * since the preview runs on every change: a caller that shows its own message for one would
+     * otherwise raise an error per keystroke for something nothing is wrong with.
+     */
+    isExpectedFailure?: (error: unknown) => boolean;
 }) {
     const { previewChargeOnDemandPricingItems } = createInvoicesService();
     const logger = useLogger();
@@ -81,12 +88,21 @@ export function useChargeOnDemandInvoicePreview({
                 previewError.value = error;
             }
 
-            logger.error(
-                'INVOICE_PREVIEW_FAILED',
-                'Failed to load the invoice preview',
-                { preview: 'ON_DEMAND_CHARGE' },
-                error,
-            );
+            if (isExpectedFailure?.(error)) {
+                logger.warn(
+                    'ON_DEMAND_CHARGE_REFUSED',
+                    'The invoice preview of the on-demand charge was refused',
+                    { preview: 'ON_DEMAND_CHARGE' },
+                    error,
+                );
+            } else {
+                logger.error(
+                    'INVOICE_PREVIEW_FAILED',
+                    'Failed to load the invoice preview',
+                    { preview: 'ON_DEMAND_CHARGE' },
+                    error,
+                );
+            }
         } finally {
             if (isLatest()) {
                 isRequestPending.value = false;

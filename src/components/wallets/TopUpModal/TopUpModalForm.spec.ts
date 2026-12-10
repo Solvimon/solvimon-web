@@ -7,10 +7,11 @@ import { ApiError } from '@/services/apiError';
 
 enableAutoUnmount(afterEach);
 
-const { mockPreview, mockCharge, mockAutoTopUp } = vi.hoisted(() => ({
+const { mockPreview, mockCharge, mockAutoTopUp, logger } = vi.hoisted(() => ({
     mockPreview: vi.fn(),
     mockCharge: vi.fn(),
     mockAutoTopUp: { validate: vi.fn(), hasChanges: false, isInvalid: false },
+    logger: { error: vi.fn(), warn: vi.fn() },
 }));
 
 vi.mock('@/services/invoices', () => ({
@@ -90,6 +91,10 @@ vi.mock('@/components/payments/PaymentMethodSelector/PaymentMethodSelector.vue',
         emits: ['update:modelValue', 'add-payment-method'],
         template: '<div data-testid="payment-method-selector" />',
     }),
+}));
+
+vi.mock('@/components/providers/LoggerProvider/composables/useLogger', () => ({
+    useLogger: () => logger,
 }));
 
 vi.mock('@solvimon/solvimon-ui', async () => {
@@ -1228,6 +1233,8 @@ describe('TopUpModalForm — a top-up the API will not preview', () => {
         );
         mockCharge.mockReset();
         mockCharge.mockResolvedValue({ id: 'inv_charged' });
+        logger.error.mockReset();
+        logger.warn.mockReset();
     });
 
     afterEach(() => {
@@ -1254,6 +1261,37 @@ describe('TopUpModalForm — a top-up the API will not preview', () => {
 
         expect(wrapper.vm.isRefused).toBe(false);
         expect(wrapper.vm.canSubmit).toBe(true);
+    });
+
+    it('reports a refused charge as a warning rather than a failure', async () => {
+        const refusal = refusalFor('prii_fixed');
+        mockCharge.mockRejectedValue(refusal);
+        const wrapper = mountForm([createFixedItem()]);
+        await vi.runAllTimersAsync();
+
+        await wrapper.vm.submit();
+        await vi.runAllTimersAsync();
+
+        expect(logger.warn).toHaveBeenCalledWith(
+            'ON_DEMAND_CHARGE_REFUSED',
+            expect.any(String),
+            {},
+            refusal,
+        );
+        expect(logger.error).not.toHaveBeenCalled();
+    });
+
+    it('reports a charge that fails for another reason as an error', async () => {
+        const failure = new ApiError({ statusCode: 500 });
+        mockCharge.mockRejectedValue(failure);
+        const wrapper = mountForm([createFixedItem()]);
+        await vi.runAllTimersAsync();
+
+        await wrapper.vm.submit();
+        await vi.runAllTimersAsync();
+
+        expect(logger.error).toHaveBeenCalledWith('TOP_UP_FAILED', expect.any(String), {}, failure);
+        expect(logger.warn).not.toHaveBeenCalled();
     });
 
     it('can still be charged when the preview fails for another reason', async () => {

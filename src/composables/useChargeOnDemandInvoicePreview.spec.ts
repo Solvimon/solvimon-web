@@ -2,10 +2,17 @@ import type { Amount, Invoice } from '@solvimon/solvimon-types';
 import { computed, nextTick, ref } from 'vue';
 import { useChargeOnDemandInvoicePreview } from './useChargeOnDemandInvoicePreview';
 
-const { mockPreview } = vi.hoisted(() => ({ mockPreview: vi.fn() }));
+const { mockPreview, logger } = vi.hoisted(() => ({
+    mockPreview: vi.fn(),
+    logger: { error: vi.fn(), warn: vi.fn() },
+}));
 
 vi.mock('@/services/invoices', () => ({
     createInvoicesService: () => ({ previewChargeOnDemandPricingItems: mockPreview }),
+}));
+
+vi.mock('@/components/providers/LoggerProvider/composables/useLogger', () => ({
+    useLogger: () => logger,
 }));
 
 const invoice = { id: 'inv_1' } as Invoice;
@@ -14,7 +21,12 @@ const amountOf = (quantity: string): Amount => ({ quantity, currency: 'EUR' });
 const setup = ({
     scheduleId = 'ppsc_1',
     itemId = 'prii_1',
-}: { scheduleId?: string; itemId?: string } = {}) => {
+    isExpectedFailure,
+}: {
+    scheduleId?: string;
+    itemId?: string;
+    isExpectedFailure?: (error: unknown) => boolean;
+} = {}) => {
     const amount = ref<Amount>();
 
     // What the form builds from the entered amount: nothing to charge until one is entered.
@@ -27,6 +39,7 @@ const setup = ({
         ...useChargeOnDemandInvoicePreview({
             pricingPlanScheduleId: ref(scheduleId),
             pricingItems,
+            isExpectedFailure,
         }),
     };
 };
@@ -36,6 +49,8 @@ describe('useChargeOnDemandInvoicePreview', () => {
         vi.useFakeTimers();
         mockPreview.mockReset();
         mockPreview.mockResolvedValue(invoice);
+        logger.error.mockReset();
+        logger.warn.mockReset();
     });
 
     afterEach(() => {
@@ -265,6 +280,55 @@ describe('useChargeOnDemandInvoicePreview', () => {
         await retry;
 
         expect(hasPreviewFailed.value).toBe(false);
+    });
+
+    describe('what it reports a failed preview as', () => {
+        // The preview runs on every change, so a refusal the caller answers itself would otherwise
+        // raise an error per keystroke for something nothing is wrong with.
+        it('reports a refusal the caller recognises as a warning', async () => {
+            const refusal = new Error('refused');
+            const { amount } = setup({ isExpectedFailure: (error) => error === refusal });
+            mockPreview.mockRejectedValue(refusal);
+
+            amount.value = amountOf('25');
+            await vi.runAllTimersAsync();
+
+            expect(logger.warn).toHaveBeenCalledWith(
+                'ON_DEMAND_CHARGE_REFUSED',
+                expect.any(String),
+                { preview: 'ON_DEMAND_CHARGE' },
+                refusal,
+            );
+            expect(logger.error).not.toHaveBeenCalled();
+        });
+
+        it('reports anything else as an error', async () => {
+            const failure = new Error('boom');
+            const { amount } = setup({ isExpectedFailure: () => false });
+            mockPreview.mockRejectedValue(failure);
+
+            amount.value = amountOf('25');
+            await vi.runAllTimersAsync();
+
+            expect(logger.error).toHaveBeenCalledWith(
+                'INVOICE_PREVIEW_FAILED',
+                expect.any(String),
+                { preview: 'ON_DEMAND_CHARGE' },
+                failure,
+            );
+            expect(logger.warn).not.toHaveBeenCalled();
+        });
+
+        it('reports an error when the caller recognises nothing', async () => {
+            const { amount } = setup();
+            mockPreview.mockRejectedValue(new Error('boom'));
+
+            amount.value = amountOf('25');
+            await vi.runAllTimersAsync();
+
+            expect(logger.error).toHaveBeenCalled();
+            expect(logger.warn).not.toHaveBeenCalled();
+        });
     });
 
     describe('previewError', () => {

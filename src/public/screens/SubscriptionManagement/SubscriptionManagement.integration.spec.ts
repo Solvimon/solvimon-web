@@ -36,7 +36,7 @@ const {
     mockLoadPlanChangePreview: vi.fn(),
     mockResetPlanChangePreview: vi.fn(),
     mockGet: vi.fn(),
-    mockFetchCustomer: vi.fn(),
+    mockFetchCustomer: vi.fn(() => Promise.resolve(undefined)),
     mockFetchAll: vi.fn(),
     mockDispatchAction: vi.fn(),
     mockCreatePricingPlanSchedule: vi.fn(),
@@ -84,12 +84,12 @@ vi.mock('@/composables/useCustomer', async () => {
     };
 });
 
-// Stores the method through the payment gateway; its own spec covers that.
 vi.mock('@/utils/paymentRedirect', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/utils/paymentRedirect')>()),
     hasPaymentRedirectReturn: () => redirectReturn.value,
 }));
 
+// Stores the method through the payment gateway; its own spec covers that.
 vi.mock('@/components/payments/AddPaymentMethodModal/AddPaymentMethodModal.vue', () => ({
     __esModule: true,
     default: defineComponent({
@@ -394,6 +394,7 @@ describe('SubscriptionManagement', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         redirectReturn.value = false;
+        mockFetchCustomer.mockResolvedValue(undefined);
         mockCreatePricingPlanSchedule.mockResolvedValue({ id: 'ppsc_new' });
         mockChangeSubscriptionPlan.mockResolvedValue({ id: 'ppsc_plan_change' });
         mockGet.mockResolvedValue(undefined);
@@ -760,6 +761,31 @@ describe('SubscriptionManagement', () => {
             expect(modal.props('subscription')).toMatchObject({ id: 'ppsu_1' });
             // Only the modal's form confirms the return, and it needs the customer it stores for.
             expect(mockFetchCustomer).toHaveBeenCalledTimes(1);
+        });
+
+        it('stays open on the confirmation the customer came back for', async () => {
+            redirectReturn.value = true;
+            const wrapper = mountComponent({ currentPricingId: 'pri_5000' });
+            await flushPromises();
+
+            wrapper.findComponent({ name: 'AddPaymentMethodModal' }).vm.$emit('stored');
+            await flushPromises();
+
+            const modal = wrapper.findComponent({ name: 'AddPaymentMethodModal' });
+            expect(modal.exists()).toBe(true);
+            expect(modal.props('showModal')).toBe(true);
+            expect(mockFetchAll).toHaveBeenCalled();
+        });
+
+        it('opens no modal for a subscription that accepts no gateway', async () => {
+            redirectReturn.value = true;
+            const wrapper = mountComponent({
+                currentPricingId: 'pri_5000',
+                subscription: { ...mockSubscription, payment_acceptor_ids: [] },
+            });
+            await flushPromises();
+
+            expect(wrapper.findComponent({ name: 'AddPaymentMethodModal' }).exists()).toBe(false);
         });
 
         it('opens no modal on a visit that is not a redirect return', async () => {

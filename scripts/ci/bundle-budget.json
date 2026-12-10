@@ -20,5 +20,5 @@
     "screens/PayInvoice": 87800,
     "screens/PaymentMethodsManagement": 72500,
     "screens/SubscriptionDetails": 126300,
-    "screens/SubscriptionManagement": 100200
+    "screens/SubscriptionManagement": 105700
 }

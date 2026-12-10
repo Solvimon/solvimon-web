@@ -42,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A gateway's redirect return is acted on only by the element that sent the customer away. The return carried the payment acceptor and nothing else, so on a page holding more than one of the SDK's elements — a pay-invoice beside a subscription or a customer overview — whichever matched the acceptor first confirmed the answer and took the parameters out of the address, leaving the element that was actually waiting for it unable to confirm anything. The return URL now also names what the customer was sent away for, and each element answers only to its own. A return from a version before this one names nothing and is still answered, so a customer part-way through one is not left stranded.
+
 - The plan and add-ons picked on **Manage subscription** survive a payment gateway's redirect. Adding a method with iDEAL or a 3-D Secure challenge navigates away from the page, and the screen came back with every choice reset to what the subscription already had, so the customer had to pick the upgrade again. The choice is kept for the length of the trip and put back on the way in, and anything it names that has since gone — a plan no longer in the group, a pricing the plan no longer holds — is dropped rather than restored.
 
 - A payment method added on **Manage subscription** through a gateway that redirects, such as iDEAL, is now confirmed when the customer comes back. The screen never looked for a redirect return, so the modal whose form is the only thing that confirms one stayed closed, and what the customer had authorized was never stored. The customer overview and payment methods management already did this.

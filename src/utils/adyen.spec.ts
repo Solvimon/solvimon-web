@@ -344,9 +344,19 @@ describe('adyen utils', () => {
             });
         });
 
+        it('names what the customer was sent away for, so another element leaves it alone', () => {
+            const result = createReturnUrl({
+                paymentAcceptorId: 'paya_123',
+                intent: 'TOKENIZE',
+            });
+
+            expect(new URL(result).searchParams.get('solvimon_intent')).toBe('TOKENIZE');
+        });
+
         it('should create return URL with payment acceptor ID', () => {
             const result = createReturnUrl({
                 paymentAcceptorId: 'paya_123',
+                intent: 'AUTHORIZE',
             });
 
             const url = new URL(result);
@@ -356,6 +366,7 @@ describe('adyen utils', () => {
         it('should use provided redirect URL', () => {
             const result = createReturnUrl({
                 paymentAcceptorId: 'paya_123',
+                intent: 'AUTHORIZE',
                 redirectUrl: 'https://custom.com/payment',
             });
 
@@ -368,6 +379,7 @@ describe('adyen utils', () => {
         it('should preserve existing query parameters', () => {
             const result = createReturnUrl({
                 paymentAcceptorId: 'paya_123',
+                intent: 'AUTHORIZE',
                 redirectUrl: 'https://example.com/checkout?existing=param',
             });
 
@@ -379,6 +391,7 @@ describe('adyen utils', () => {
         it('should override existing payment acceptor ID if present', () => {
             const result = createReturnUrl({
                 paymentAcceptorId: 'paya_new',
+                intent: 'AUTHORIZE',
                 redirectUrl: 'https://example.com/checkout?payment_acceptor_id=paya_old',
             });
 

@@ -186,7 +186,7 @@ const isConfirmingPaymentRedirect = ref(false);
 
 // A gateway sends the customer back to the page they added from, and only the form in the modal
 // confirms what they authorised there.
-if (hasPaymentRedirectReturn()) {
+if (hasPaymentRedirectReturn('TOKENIZE')) {
     isConfirmingPaymentRedirect.value = true;
     void openPaymentMethodsModal('ADD_PAYMENT_METHOD');
 }

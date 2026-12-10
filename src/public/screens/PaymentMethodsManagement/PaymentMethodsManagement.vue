@@ -14,7 +14,7 @@ const emit = defineEmits<{ 'set-default': []; delete: []; added: [] }>();
 const { $t } = useIntl();
 
 // Back from a 3DS or bank redirect: only the form can confirm the method, so it opens on its own.
-const showPaymentMethodForm = ref(hasPaymentRedirectReturn());
+const showPaymentMethodForm = ref(hasPaymentRedirectReturn('TOKENIZE'));
 
 /**
  * The new method appears in the list above, which is confirmation enough. Leaving the spent form

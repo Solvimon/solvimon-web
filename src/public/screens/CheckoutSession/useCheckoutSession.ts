@@ -1152,7 +1152,7 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
      * reads `PROCESSING` and is followed or has settled to `COMPLETED` already is the PSP's timing,
      * not something a host should have to tell two different events apart by.
      */
-    let hasPaidHere = hasPaymentRedirectReturn();
+    let hasPaidHere = hasPaymentRedirectReturn('AUTHORIZE');
     let isCompletionSent = false;
     let isRedirectCancelled = false;
 

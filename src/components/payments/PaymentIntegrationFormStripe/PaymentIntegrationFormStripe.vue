@@ -201,6 +201,7 @@ async function confirmWithToken(confirmationTokenId: string) {
     const paymentAcceptorId = props.paymentMethodOptionResponseEntry.payment_acceptor.id;
     const returnUrl = createReturnUrl({
         paymentAcceptorId,
+        intent: props.variant,
         redirectUrl: hostPage.value.returnUrl,
     });
 

@@ -2,6 +2,8 @@ import { getQueryParam } from '@/utils/url';
 
 export const PAYMENT_ACCEPTOR_ID_QUERY_STRING = 'payment_acceptor_id';
 export const REDIRECT_RESULT_QUERY_STRING = 'redirectResult';
+/** What the customer was sent to the gateway for, so only the form that asked acts on the answer. */
+export const PAYMENT_INTENT_QUERY_STRING = 'solvimon_intent';
 
 const STRIPE_REDIRECT_STATUS_QUERY_STRING = 'redirect_status';
 const STRIPE_PAYMENT_INTENT_CLIENT_SECRET_QUERY_STRING = 'payment_intent_client_secret';
@@ -10,6 +12,7 @@ const STRIPE_SETUP_INTENT_CLIENT_SECRET_QUERY_STRING = 'setup_intent_client_secr
 /** Everything a gateway hands back on a redirect return; none of it means anything once handled. */
 const REDIRECT_QUERY_STRINGS = [
     PAYMENT_ACCEPTOR_ID_QUERY_STRING,
+    PAYMENT_INTENT_QUERY_STRING,
     REDIRECT_RESULT_QUERY_STRING,
     STRIPE_REDIRECT_STATUS_QUERY_STRING,
     'payment_intent',
@@ -38,13 +41,36 @@ export type StripeRedirectReturn = {
     clientSecret: string;
 };
 
-/** Whether the page was returned to from a gateway redirect, whichever form it is for. */
-export function hasPaymentRedirectReturn(): boolean {
-    return (
+/** Paying for something, or storing a method to pay with later. */
+export type PaymentIntent = 'AUTHORIZE' | 'TOKENIZE';
+
+const PAYMENT_INTENTS: PaymentIntent[] = ['AUTHORIZE', 'TOKENIZE'];
+
+/** What the return in the address was for, when it says; a URL that does not name one is `undefined`. */
+function readPaymentIntent(): PaymentIntent | undefined {
+    return PAYMENT_INTENTS.find((intent) => intent === getQueryParam(PAYMENT_INTENT_QUERY_STRING));
+}
+
+/**
+ * Whether the page was returned to from a gateway redirect this caller started.
+ *
+ * `intent` is what the caller would act on. A page can hold several of the SDK's elements, and a
+ * return carries one acceptor for all of them, so without this an element that stores payment
+ * methods would confirm — and clear the address of — a payment another element is waiting for.
+ *
+ * A URL that names no intent was written by a version before this one. It is answered for whoever
+ * asks, which is what those versions did: a customer part-way through a redirect when the host
+ * moved on still gets their answer.
+ */
+export function hasPaymentRedirectReturn(intent?: PaymentIntent): boolean {
+    const hasReturn =
         !!getQueryParam(PAYMENT_ACCEPTOR_ID_QUERY_STRING) &&
         (!!getQueryParam(REDIRECT_RESULT_QUERY_STRING) ||
-            !!getQueryParam(STRIPE_REDIRECT_STATUS_QUERY_STRING))
-    );
+            !!getQueryParam(STRIPE_REDIRECT_STATUS_QUERY_STRING));
+    if (!hasReturn) return false;
+
+    const returned = readPaymentIntent();
+    return intent === undefined || returned === undefined || returned === intent;
 }
 
 /**

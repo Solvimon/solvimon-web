@@ -629,6 +629,7 @@ function handleOnSubmit(
             if (props.variant === 'AUTHORIZE') {
                 const returnUrl = createReturnUrl({
                     paymentAcceptorId: props.paymentMethodOptionResponseEntry.payment_acceptor.id,
+                    intent: 'AUTHORIZE',
                     redirectUrl: hostPage.value.returnUrl,
                 });
 
@@ -711,6 +712,7 @@ function handleOnSubmit(
             if (props.variant === 'TOKENIZE') {
                 const returnUrl = createReturnUrl({
                     paymentAcceptorId: props.paymentMethodOptionResponseEntry.payment_acceptor.id,
+                    intent: 'TOKENIZE',
                     redirectUrl: hostPage.value.returnUrl,
                 });
 

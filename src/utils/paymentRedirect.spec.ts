@@ -26,6 +26,38 @@ describe('paymentRedirect', () => {
             visit(search);
             expect(hasPaymentRedirectReturn()).toBe(expected);
         });
+
+        it.each([
+            ['the intent it was sent away for', 'TOKENIZE', 'TOKENIZE', true],
+            ['another element on the page', 'AUTHORIZE', 'TOKENIZE', false],
+            ['a return that names no intent, as an older version wrote', '', 'TOKENIZE', true],
+            ['an intent this version does not know', 'SOMETHING_ELSE', 'TOKENIZE', true],
+        ])('answers %s', (_, inUrl, asked, expected) => {
+            visit(
+                `?payment_acceptor_id=paya_1&redirectResult=abc${inUrl ? `&solvimon_intent=${inUrl}` : ''}`,
+            );
+
+            expect(hasPaymentRedirectReturn(asked as 'TOKENIZE')).toBe(expected);
+        });
+
+        it('answers a caller that does not care which intent it was', () => {
+            visit('?payment_acceptor_id=paya_1&redirectResult=abc&solvimon_intent=AUTHORIZE');
+
+            expect(hasPaymentRedirectReturn()).toBe(true);
+        });
+    });
+
+    describe('clearPaymentRedirectParams', () => {
+        it('takes the intent out of the address along with the rest', () => {
+            visit('?payment_acceptor_id=paya_1&redirectResult=abc&solvimon_intent=TOKENIZE&keep=1');
+
+            clearPaymentRedirectParams();
+
+            const params = new URLSearchParams(window.location.search);
+            expect(params.get('solvimon_intent')).toBeNull();
+            expect(params.get('payment_acceptor_id')).toBeNull();
+            expect(params.get('keep')).toBe('1');
+        });
     });
 
     describe('readAdyenRedirectReturn', () => {

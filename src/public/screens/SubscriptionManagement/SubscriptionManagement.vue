@@ -235,7 +235,7 @@ const isAddingPaymentMethod = ref(false);
  */
 const keptSelection = selectionAcrossRedirect(props.configuration.subscriptionId);
 let restoredSelection = keptSelection.take();
-const isRestoringSelection = hasPaymentRedirectReturn() && !!restoredSelection;
+const isRestoringSelection = hasPaymentRedirectReturn('TOKENIZE') && !!restoredSelection;
 
 let hasRestoredPlan = !isRestoringSelection;
 let hasRestoredPricings = !isRestoringSelection;
@@ -729,7 +729,7 @@ const closeAddPaymentMethod = () => {
  * the modal waits for it: opened before it lands, the form would mount on whichever acceptor came
  * first and drop a return meant for another one.
  */
-if (hasPaymentRedirectReturn()) {
+if (hasPaymentRedirectReturn('TOKENIZE')) {
     let hasOpenedForRedirect = false;
 
     watch(

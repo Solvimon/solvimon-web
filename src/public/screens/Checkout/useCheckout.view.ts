@@ -545,7 +545,7 @@ export function useCheckoutView({
     );
 
     // Read before anything mounts: the payment form takes the redirect parameters out of the URL.
-    const isRedirectReturn = hasPaymentRedirectReturn();
+    const isRedirectReturn = hasPaymentRedirectReturn('AUTHORIZE');
 
     const keptForm = createRedirectState<Partial<CheckoutFormState>>({
         keyPrefix: REDIRECT_FORM_STATE_KEY_PREFIX,

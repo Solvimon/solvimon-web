@@ -95,6 +95,8 @@ const handleSubmit = async (state: SubmitData, actions: SubmitActions) => {
             ...(props.context ? { context: props.context } : {}),
             return_url: createReturnUrl({
                 paymentAcceptorId,
+                // An express sheet only ever pays; it never stores a method on its own.
+                intent: 'AUTHORIZE',
                 redirectUrl: hostPage.value.returnUrl,
             }),
         });

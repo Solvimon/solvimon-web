@@ -66,6 +66,9 @@ const form = (wrapper: Wrapper) => wrapper.find('[data-testid="payment-method-fo
 
 const formStub = (wrapper: Wrapper) => wrapper.findComponent({ name: 'PaymentMethodFormStub' });
 
+/** Identifies the mounted form, so a rebuilt one can be told from the one that was there before. */
+const formInstanceId = (wrapper: Wrapper) => formStub(wrapper).vm.$.uid;
+
 // ─── Specs ────────────────────────────────────────────────────────────────────
 
 describe('AddPaymentMethodPane', () => {
@@ -131,6 +134,32 @@ describe('AddPaymentMethodPane', () => {
         await wrapper.setProps({ isActive: false });
 
         expect(wrapper.vm.isSaving).toBe(false);
+    });
+
+    // The gateway leaves its own confirmation behind, and offers no way back to its fields.
+    it('builds a fresh form for a method added after one already was', async () => {
+        const wrapper = await mountPane({ isActive: true });
+        const first = formInstanceId(wrapper);
+
+        await formStub(wrapper).vm.$emit('success');
+        await wrapper.setProps({ isActive: false });
+        await wrapper.setProps({ isActive: true });
+        await flushPromises();
+
+        expect(form(wrapper).exists()).toBe(true);
+        expect(formInstanceId(wrapper)).not.toBe(first);
+    });
+
+    // Stepping away from a part-filled form and back is not the same as finishing with it.
+    it('keeps a form the customer never finished', async () => {
+        const wrapper = await mountPane({ isActive: true });
+        const first = formInstanceId(wrapper);
+
+        await wrapper.setProps({ isActive: false });
+        await wrapper.setProps({ isActive: true });
+        await flushPromises();
+
+        expect(formInstanceId(wrapper)).toBe(first);
     });
 
     it('passes on what the form reports', async () => {

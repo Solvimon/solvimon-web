@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - The `rate_card.start_at` of a `PricingPlan`, `PricingPlanVersion` or `PricingPlansVersionInfo` can be absent or `null`.
     - `owner_user_id` is optional on `QuotePayload`, `QuoteInitPayload` and `QuoteUpgradeActionPayload`.
     - A `PricingPlanSubscription`'s `inactive_periods` can be a `PAUSE`, and their `type` and `end_at` are optional.
+    - `TaxIntegrationPayload`'s `authentication` is optional.
+- Some unions a host may handle exhaustively gained values: a subscription's `status` can be `PAUSED`, a `PricingPlanSchedule`'s `type` can be `PAUSE`, and an e-invoicing `processor` can be `SOLVIMON`.
+- `WorkflowUsageTrigger` no longer has `meter_value_calculation_id`. It is now a `UsageLimitMeasure`: a `METER_VALUE` with `meter_value`, or `CREDITS` with `credits`.
 
 ### Removed
 

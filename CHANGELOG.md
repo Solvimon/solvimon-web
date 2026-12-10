@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-alpha.37] - 2026-12-10
+
 ### Added
 
 - A release gate that runs a host which is not us: a plain TypeScript page with no framework of its own, built by a bundler against the package `npm pack` produces, driving a checkout session, a mount that fails, two instances on one page and the `sv-*` styling hooks. The only browser fixture until now was our own Vue app linked to the workspace, so nothing proved the published package works for anyone else. The README now also says which Vue compile-time flags a host's bundler has to define, which is the first thing this gate found.

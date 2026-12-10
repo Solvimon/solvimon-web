@@ -22,10 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The SDK is built against `@solvimon/solvimon-types` 3.0.0, up from 1.10.0, so the types it exports describe the current API. Among other things, `Payment['result']` can be `PENDING_REVERSE` or `PARTIALLY_REFUNDED`; a host that handles every result exhaustively has to handle both. The payment history on invoice details shows them as pending and refunded attempts.
+- Other exported types are looser than before, so a host with strict TypeScript may have to handle values that were never missing in its types:
+    - On `Payment`, `payment_method_id`, `external_reference`, `customer_id` and `payment_acceptor_id` are optional. `payment_method_details` can also be a wallet balance (`PaymentMethodDetailsWalletBalance`) rather than a `PaymentMethod`. `auto_rescue` is deprecated in favour of `dunning_action_details`, which has the same shape.
+    - A `PricingPlanSubscription`'s `inactive_periods` can be a `PAUSE`, and their `type` and `end_at` are optional.
 
 ### Removed
 
-- `customer.options` (`edit_customer_details`, `download_invoice`, `pay_open_invoice`, `combine_open_invoices`) from `CustomerPortalUrl` and `CustomerPortalUrlPayload`. The API ignores it on create and no longer returns it, and the SDK never read it. A host that sets or reads it gets a compile error and can delete it; to restrict what a portal link may do, create the link with `customer.scopes`.
+- `customer.options` (`edit_customer_details`, `download_invoice`, `pay_open_invoice`, `combine_open_invoices`) from `CustomerPortalUrl` and `CustomerPortalUrlPayload`. The SDK never read it. A host that sets or reads it through these types gets a compile error and can delete it.
 
 ### Fixed
 

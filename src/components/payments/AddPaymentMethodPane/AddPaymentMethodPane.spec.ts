@@ -150,6 +150,23 @@ describe('AddPaymentMethodPane', () => {
         expect(formInstanceId(wrapper)).not.toBe(first);
     });
 
+    // The rebuild answers one stored method; what comes after it is a form like any other.
+    it('keeps the rebuilt form until another method is stored', async () => {
+        const wrapper = await mountPane({ isActive: true });
+
+        await formStub(wrapper).vm.$emit('success');
+        await wrapper.setProps({ isActive: false });
+        await wrapper.setProps({ isActive: true });
+        await flushPromises();
+        const rebuilt = formInstanceId(wrapper);
+
+        await wrapper.setProps({ isActive: false });
+        await wrapper.setProps({ isActive: true });
+        await flushPromises();
+
+        expect(formInstanceId(wrapper)).toBe(rebuilt);
+    });
+
     // Stepping away from a part-filled form and back is not the same as finishing with it.
     it('keeps a form the customer never finished', async () => {
         const wrapper = await mountPane({ isActive: true });

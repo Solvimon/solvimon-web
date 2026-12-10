@@ -4,21 +4,15 @@ interface Pick {
     plan: string;
 }
 
-const isPick = (value: unknown): value is Pick => {
-    if (typeof value !== 'object' || value === null) return false;
+const toPick = (value: unknown): Pick | undefined => {
+    if (typeof value !== 'object' || value === null) return undefined;
 
-    const { plan }: Record<string, unknown> = { ...value };
-    return typeof plan === 'string';
+    const plan: unknown = Reflect.get(value, 'plan');
+    return typeof plan === 'string' ? { plan } : undefined;
 };
 
-const stateFor = (id = 'ppsu_1', maxAgeMs?: number, alsoClear?: string[]) =>
-    createRedirectState<Pick>({
-        keyPrefix: 'test_state:',
-        id,
-        isValid: isPick,
-        maxAgeMs,
-        alsoClear,
-    });
+const stateFor = (id = 'ppsu_1', maxAgeMs?: number) =>
+    createRedirectState<Pick>({ keyPrefix: 'test_state:', id, parse: toPick, maxAgeMs });
 
 const KEY = 'test_state:ppsu_1';
 
@@ -95,15 +89,13 @@ describe('createRedirectState', () => {
         expect(stateFor().take()).toBeUndefined();
     });
 
-    it('forgets the value, and the keys earlier versions used, when asked to', () => {
-        sessionStorage.setItem('test_state_legacy', 'from an older version');
-        const state = stateFor('ppsu_1', undefined, ['test_state_legacy']);
+    it('forgets the value when asked to', () => {
+        const state = stateFor();
         state.save({ plan: 'ppla_pro' });
 
         state.clear();
 
         expect(sessionStorage.getItem(KEY)).toBeNull();
-        expect(sessionStorage.getItem('test_state_legacy')).toBeNull();
     });
 
     it('tells the caller when storage refuses a write, and carries on', () => {
@@ -115,7 +107,7 @@ describe('createRedirectState', () => {
         const state = createRedirectState<Pick>({
             keyPrefix: 'test_state:',
             id: 'ppsu_1',
-            isValid: isPick,
+            parse: toPick,
             onSaveFailed,
         });
 

@@ -1792,6 +1792,26 @@ describe('useCheckoutView', () => {
             wrapper.unmount();
         });
 
+        it('restores a form a version before this one kept, in the envelope it used', async () => {
+            setupRedirectParams();
+            sessionStorage.setItem(
+                REDIRECT_FORM_STATE_KEY,
+                JSON.stringify({ savedAt: Date.now(), form: { email: 'typed@example.com' } }),
+            );
+
+            const checkoutFormMock = createMockCheckoutForm();
+            mockUseCheckoutForm.mockReturnValue(checkoutFormMock);
+
+            const [, wrapper] = mountView();
+            await flushPromises();
+
+            expect(checkoutFormMock.updateInitialState).toHaveBeenCalledWith(
+                expect.objectContaining({ email: 'typed@example.com' }),
+            );
+            expect(sessionStorage.getItem(REDIRECT_FORM_STATE_KEY)).toBeNull();
+            wrapper.unmount();
+        });
+
         it('removes the sessionStorage item after restoring form state', async () => {
             setupRedirectParams();
             saveForm({ email: 'a@b.com' });

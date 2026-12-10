@@ -42,24 +42,12 @@ import { getAddonConfigIds, getQuantityAddons } from '@/utils/addonQuantity';
 import { splitInvoiceByRecurrence } from '@/utils/invoice';
 import { getInitialMeterValues } from '@/utils/meterValues';
 import { hasPaymentRedirectReturn } from '@/utils/paymentRedirect';
+import { createRedirectState } from '@/utils/redirectState';
 import { randomUuid } from '@/utils/randomUuid';
 
 /** Unscoped and without a timestamp; only read to be removed. */
 const LEGACY_REDIRECT_FORM_STATE_KEY = 'solvimon_checkout_redirect_state';
 const REDIRECT_FORM_STATE_KEY_PREFIX = 'solvimon_checkout_redirect_state:';
-const REDIRECT_FORM_STATE_MAX_AGE_MS = 60 * 60 * 1000;
-
-type SavedFormState = { savedAt: number; form: unknown };
-
-function isSavedFormState(value: unknown): value is SavedFormState {
-    return (
-        typeof value === 'object' &&
-        value !== null &&
-        'savedAt' in value &&
-        typeof value.savedAt === 'number' &&
-        'form' in value
-    );
-}
 
 /**
  * Saved seats or units stand only if every one is a config the order starts the form with;
@@ -554,60 +542,43 @@ export function useCheckoutView({
         },
     );
 
-    const redirectFormStateKey = `${REDIRECT_FORM_STATE_KEY_PREFIX}${subscriptionId}`;
     // Read before anything mounts: the payment form takes the redirect parameters out of the URL.
     const isRedirectReturn = hasPaymentRedirectReturn();
 
-    /** Kept only for the redirect a payment may make; a payment that ends here clears it. */
-    function saveFormStateForRedirect() {
-        const saved: SavedFormState = { savedAt: Date.now(), form: checkoutForm.form.value };
-        try {
-            sessionStorage.setItem(redirectFormStateKey, JSON.stringify(saved));
-        } catch (error) {
+    const keptForm = createRedirectState<unknown>({
+        keyPrefix: REDIRECT_FORM_STATE_KEY_PREFIX,
+        id: subscriptionId,
+        // Every field is checked on the way out by `toRestorableForm`, which is where a value the
+        // form would not accept is dropped; anything shaped like a form gets that far.
+        isValid: (value): value is unknown => value !== null && typeof value === 'object',
+        alsoClear: [LEGACY_REDIRECT_FORM_STATE_KEY],
+        onSaveFailed: (error) =>
             logger.warn(
                 'CHECKOUT_FORM_STATE_NOT_SAVED',
                 'Could not keep the checkout form for a redirect return',
                 {},
                 error,
-            );
-        }
+            ),
+    });
+
+    /** Kept only for the redirect a payment may make; a payment that ends here clears it. */
+    function saveFormStateForRedirect() {
+        keptForm.save(checkoutForm.form.value);
     }
 
     function clearSavedFormState() {
-        try {
-            sessionStorage.removeItem(redirectFormStateKey);
-            sessionStorage.removeItem(LEGACY_REDIRECT_FORM_STATE_KEY);
-        } catch {
-            // Storage that cannot be read holds nothing to clear.
-        }
+        keptForm.clear();
     }
 
     /** The form as it was before the redirect this page returns from, at most once. */
     function takeSavedFormState(): Partial<CheckoutFormState> | undefined {
-        let raw: string | null = null;
-        try {
-            raw = sessionStorage.getItem(redirectFormStateKey);
-        } catch {
-            return undefined;
-        }
-        clearSavedFormState();
-
-        if (!raw || !isRedirectReturn) return undefined;
-
-        let saved: unknown;
-        try {
-            saved = JSON.parse(raw);
-        } catch {
-            return undefined;
-        }
-
-        if (!isSavedFormState(saved)) return undefined;
-
-        const age = Date.now() - saved.savedAt;
-        if (age < 0 || age > REDIRECT_FORM_STATE_MAX_AGE_MS) return undefined;
+        // Taken whether or not this is a return, so a form left over from an abandoned one is
+        // cleared rather than restored into a later visit.
+        const saved = keptForm.take();
+        if (saved === undefined || !isRedirectReturn) return undefined;
 
         // The host's email is shown read-only, so it stands over whatever was saved.
-        const form = toRestorableForm(saved.form);
+        const form = toRestorableForm(saved);
         if (validatedEmail) delete form.email;
         return Object.keys(form).length ? form : undefined;
     }

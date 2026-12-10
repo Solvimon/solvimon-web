@@ -812,7 +812,7 @@ describe('SubscriptionManagement', () => {
                     'solvimon_subscription_management_redirect_selection:ppsu_1',
                 ) ?? 'null',
             );
-            expect(saved).toMatchObject({ pricingPlanId: 'ppla_pro' });
+            expect(saved).toMatchObject({ value: { pricingPlanId: 'ppla_pro' } });
         });
 
         it('forgets what it kept when the modal is closed rather than left for a gateway', async () => {
@@ -837,8 +837,7 @@ describe('SubscriptionManagement', () => {
                 'solvimon_subscription_management_redirect_selection:ppsu_1',
                 JSON.stringify({
                     savedAt: Date.now(),
-                    pricingPlanId: 'ppla_pro',
-                    enabledPricingIds: [],
+                    value: { pricingPlanId: 'ppla_pro', enabledPricingIds: [] },
                 }),
             );
 
@@ -857,8 +856,7 @@ describe('SubscriptionManagement', () => {
                 'solvimon_subscription_management_redirect_selection:ppsu_1',
                 JSON.stringify({
                     savedAt: Date.now(),
-                    pricingPlanId: 'ppla_gone',
-                    enabledPricingIds: ['pri_5000'],
+                    value: { pricingPlanId: 'ppla_gone', enabledPricingIds: ['pri_5000'] },
                 }),
             );
 
@@ -879,7 +877,7 @@ describe('SubscriptionManagement', () => {
                 'solvimon_subscription_management_redirect_selection:ppsu_1',
                 JSON.stringify({
                     savedAt: Date.now(),
-                    enabledPricingIds: ['pri_5000', 'pri_gone'],
+                    value: { enabledPricingIds: ['pri_5000', 'pri_gone'] },
                 }),
             );
 
@@ -895,8 +893,7 @@ describe('SubscriptionManagement', () => {
                 'solvimon_subscription_management_redirect_selection:ppsu_1',
                 JSON.stringify({
                     savedAt: Date.now(),
-                    pricingPlanId: 'ppla_pro',
-                    enabledPricingIds: [],
+                    value: { pricingPlanId: 'ppla_pro', enabledPricingIds: [] },
                 }),
             );
             const options = ref<SubscriptionPlanOption[]>([]);
@@ -918,14 +915,14 @@ describe('SubscriptionManagement', () => {
                         'solvimon_subscription_management_redirect_selection:ppsu_1',
                     ) ?? 'null',
                 ),
-            ).toMatchObject({ pricingPlanId: 'ppla_pro' });
+            ).toMatchObject({ value: { pricingPlanId: 'ppla_pro' } });
         });
 
         it('leaves the schedule alone when nothing of the choice is left in the plan', async () => {
             redirectReturn.value = true;
             sessionStorage.setItem(
                 'solvimon_subscription_management_redirect_selection:ppsu_1',
-                JSON.stringify({ savedAt: Date.now(), enabledPricingIds: ['pri_gone'] }),
+                JSON.stringify({ savedAt: Date.now(), value: { enabledPricingIds: ['pri_gone'] } }),
             );
 
             const wrapper = mountComponent({ currentPricingId: 'pri_1000' });

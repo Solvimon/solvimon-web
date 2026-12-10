@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `TaxIntegrationPayload`'s `authentication` is optional.
 - Some unions a host may handle exhaustively gained values: a subscription's `status` can be `PAUSED`, a `PricingPlanSchedule`'s `type` can be `PAUSE`, and an e-invoicing `processor` can be `SOLVIMON`.
 - `WorkflowUsageTrigger` no longer has `meter_value_calculation_id`. It is now a `UsageLimitMeasure`: a `METER_VALUE` with `meter_value`, or `CREDITS` with `credits`.
+- State the SDK keeps for the length of a payment gateway's redirect — the checkout's form, and the plan and add-ons on **Manage subscription** — now goes through one helper rather than a copy per screen, so the time it stays good, what happens to a value from a moved clock and what is done about storage that refuses are decided once. A screen's own state is stored under the same key as before, in a slightly different envelope, so an entry written by an earlier version is dropped rather than restored: a customer who is mid-redirect while a host picks up this version fills the form in again.
 
 ### Removed
 

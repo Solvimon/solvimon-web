@@ -14,7 +14,7 @@ import type {
     PricingPlanSubscriptionExpanded,
 } from '@solvimon/solvimon-types';
 import type { SubscriptionManagementProps } from './SubscriptionManagement.types';
-import { clearSavedSelection, saveSelection, takeSavedSelection } from './savedSelection';
+import { selectionAcrossRedirect } from './savedSelection';
 import { ContentWithAsideLayout } from '@/layouts';
 import { useActionDispatchProvider, useLogger, usePortal } from '@/components/providers';
 import { useHostEvent } from '@/components/providers/HostElementProvider/composables/useHostEvent';
@@ -233,7 +233,8 @@ const isAddingPaymentMethod = ref(false);
  * What the customer had chosen before a gateway took them away, applied once the data that says
  * whether it still exists has loaded. Taken here so a visit that is not a return clears it too.
  */
-let restoredSelection = takeSavedSelection(props.configuration.subscriptionId);
+const keptSelection = selectionAcrossRedirect(props.configuration.subscriptionId);
+let restoredSelection = keptSelection.take();
 const isRestoringSelection = hasPaymentRedirectReturn() && !!restoredSelection;
 
 let hasRestoredPlan = !isRestoringSelection;
@@ -257,7 +258,7 @@ const abandonRestore = () => {
     hasRestoredPlan = true;
     hasRestoredPricings = true;
     restoredSelection = undefined;
-    clearSavedSelection(props.configuration.subscriptionId);
+    keptSelection.clear();
 };
 
 /**
@@ -275,7 +276,7 @@ const handlePaymentMethodStored = () => {
     if (!isConfirmingPaymentRedirect.value) {
         isAddingPaymentMethod.value = false;
         // Stored without leaving the page, so the modal closes without a `close` of its own.
-        clearSavedSelection(props.configuration.subscriptionId);
+        keptSelection.clear();
     }
     void fetchPaymentMethods();
 };
@@ -711,7 +712,7 @@ const loadCustomer = () => {
 const openAddPaymentMethod = () => {
     loadCustomer();
     // Storing a method can redirect to the gateway, which remounts the screen on the way back.
-    saveSelection(props.configuration.subscriptionId, selectionToKeep());
+    keptSelection.save(selectionToKeep());
     isAddingPaymentMethod.value = true;
 };
 
@@ -719,7 +720,7 @@ const closeAddPaymentMethod = () => {
     isAddingPaymentMethod.value = false;
     isConfirmingPaymentRedirect.value = false;
     // Closed rather than left for a gateway: there is no return to restore anything for.
-    clearSavedSelection(props.configuration.subscriptionId);
+    keptSelection.clear();
 };
 
 /*

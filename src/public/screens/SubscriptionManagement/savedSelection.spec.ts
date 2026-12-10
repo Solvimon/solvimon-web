@@ -6,7 +6,10 @@ const store = (value: unknown) =>
     sessionStorage.setItem(KEY, JSON.stringify({ savedAt: Date.now(), value }));
 
 describe('selectionAcrossRedirect', () => {
-    beforeEach(() => sessionStorage.clear());
+    beforeEach(() => {
+        sessionStorage.clear();
+        vi.restoreAllMocks();
+    });
 
     it('gives back the plan and the pricings that were saved', () => {
         const kept = selectionAcrossRedirect('ppsu_1');
@@ -28,6 +31,43 @@ describe('selectionAcrossRedirect', () => {
         selectionAcrossRedirect('ppsu_1').save({ enabledPricingIds: ['pri_1'] });
 
         expect(selectionAcrossRedirect('ppsu_2').take()).toBeUndefined();
+        expect(selectionAcrossRedirect('ppsu_1').take()).toEqual({
+            pricingPlanId: undefined,
+            enabledPricingIds: ['pri_1'],
+        });
+    });
+
+    it('drops a choice from a trip that was an hour ago', () => {
+        sessionStorage.setItem(
+            KEY,
+            JSON.stringify({
+                savedAt: Date.now() - 60 * 60 * 1000 - 1,
+                value: { enabledPricingIds: ['pri_1'] },
+            }),
+        );
+
+        expect(selectionAcrossRedirect('ppsu_1').take()).toBeUndefined();
+    });
+
+    it('forgets the choice under this subscription when asked to', () => {
+        const kept = selectionAcrossRedirect('ppsu_1');
+        kept.save({ enabledPricingIds: ['pri_1'] });
+
+        kept.clear();
+
+        expect(sessionStorage.getItem(KEY)).toBeNull();
+    });
+
+    it('leaves the screen working where storage refuses', () => {
+        const refused = vi.spyOn(sessionStorage, 'setItem').mockImplementation(() => {
+            throw new Error('denied');
+        });
+        const kept = selectionAcrossRedirect('ppsu_1');
+
+        expect(() => kept.save({ enabledPricingIds: ['pri_1'] })).not.toThrow();
+        expect(kept.take()).toBeUndefined();
+
+        refused.mockRestore();
     });
 
     it.each([

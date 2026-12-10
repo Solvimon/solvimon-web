@@ -1,4 +1,8 @@
-import type { ApiSuccessCollectionResponse, Customer } from '@solvimon/solvimon-types';
+import type {
+    ApiSuccessCollectionResponse,
+    Customer,
+    ShippingAddressUpdatePayload,
+} from '@solvimon/solvimon-types';
 import { withPagination } from '@solvimon/solvimon-ui';
 import { createRequestService } from './requests';
 import { buildUrl } from './requests.lib';
@@ -8,6 +12,20 @@ import type { CreateShippingAddressPayload, ShippingAddress } from '@/types/ship
 /** The most addresses one customer is expected to keep; the list asks for them in one page. */
 const PAGE_SIZE = 50;
 
+/**
+ * The fields the portal lets an edit change. It refuses an edit carrying anything else, such as
+ * `customer_id` or `status` from a create payload, with a 403.
+ */
+const UPDATABLE_FIELDS = ['reference', 'description', 'recipient', 'address'] as const;
+
+const toUpdatePayload = (payload: ShippingAddressUpdatePayload): ShippingAddressUpdatePayload =>
+    Object.fromEntries(
+        UPDATABLE_FIELDS.filter((field) => payload[field] !== undefined).map((field) => [
+            field,
+            payload[field],
+        ]),
+    );
+
 export interface ShippingAddressesService {
     getShippingAddresses(args: {
         customerId: Customer['id'];
@@ -15,7 +33,7 @@ export interface ShippingAddressesService {
     createShippingAddress(payload: CreateShippingAddressPayload): Promise<ShippingAddress>;
     updateShippingAddress(args: {
         shippingAddressId: ShippingAddress['id'];
-        payload: CreateShippingAddressPayload;
+        payload: ShippingAddressUpdatePayload;
     }): Promise<ShippingAddress>;
     deleteShippingAddress(args: {
         shippingAddressId: ShippingAddress['id'];
@@ -60,11 +78,11 @@ export function createShippingAddressesService(): ShippingAddressesService {
         payload,
     }: {
         shippingAddressId: ShippingAddress['id'];
-        payload: CreateShippingAddressPayload;
+        payload: ShippingAddressUpdatePayload;
     }): Promise<ShippingAddress> {
         return request<ShippingAddress>({
             url: buildUrl(config.apiUrls.config, ...BASE_PATH, shippingAddressId),
-            data: payload,
+            data: toUpdatePayload(payload),
             options: { method: 'PATCH' },
         });
     }

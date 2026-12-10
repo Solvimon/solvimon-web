@@ -21,6 +21,7 @@ import {
     getAutoTopUpCreditUnitName,
     getAutoTopUpEditorConfig,
     getTopUpValue,
+    isTopUpRefusal,
     type FlexibleTopUpPricing,
     type TopUpPricingItem,
 } from './TopUpModal.lib';
@@ -429,7 +430,11 @@ async function submit() {
 
         emit('success', invoice);
     } catch (error) {
-        logger.error('TOP_UP_FAILED', 'Failed to charge the wallet top-up', {}, error);
+        if (isTopUpRefusal(error)) {
+            logger.warn('ON_DEMAND_CHARGE_REFUSED', 'The wallet top-up was refused', {}, error);
+        } else {
+            logger.error('TOP_UP_FAILED', 'Failed to charge the wallet top-up', {}, error);
+        }
         emit('failure', error);
     } finally {
         isCharging.value = false;

@@ -22,6 +22,7 @@ const { invoicePreview, isPreviewPending, hasPreviewFailed, previewError } =
     useChargeOnDemandInvoicePreview({
         pricingPlanScheduleId,
         pricingItems,
+        isExpectedFailure: isTopUpRefusal,
     });
 
 /**

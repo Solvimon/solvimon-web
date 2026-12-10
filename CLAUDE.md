@@ -57,6 +57,26 @@ if (!filePath.startsWith(baseDir + path.sep)) {
 - **Lodash** — use named imports from `lodash-es`, never the default import.
 - **Formatting** — Prettier owns all formatting; ESLint's formatting rules are disabled via `skipFormatting`. Never hand-format to taste — run `npm run format`. CI fails on `npm run format:check` and on any ESLint warning (`lint:ci` runs with `--max-warnings 0`).
 
+## Logging
+
+Hosts receive the SDK's logs through `onLog`, and many pipe them straight into their own monitoring,
+so the level is what separates a defect from an expected condition for whoever triages it.
+
+- A refusal the SDK **recognises and answers with its own user-facing message** is `logger.warn` with
+  the matching `WarnCode`. Keep the `*_FAILED` error codes for a request that really did fail. The
+  pattern is a two-branch catch: see `useChargeOnDemandOrder` (`ON_DEMAND_CHARGE_FAILED` vs
+  `ON_DEMAND_CHARGE_REFUSED`) and `usePromotionCode` (`PROMOTION_CODE_REJECTED`).
+- This matters most on a debounced path. A preview that reruns on every change turns one handled
+  refusal into an error per keystroke, which buries the failures that are real.
+- Prefer an existing code over a new one. `WarnCode` and `ErrorCode` are exported to hosts, so adding
+  one changes the public type surface: `npm run build && npm run api:update`, and say so in the
+  CHANGELOG, since a host's `onLog` sees it.
+- A composable used by more than one feature takes the predicate that recognises the refusal from its
+  caller, rather than importing the feature's code.
+
+Adding a branch and its copy without moving the logging with it is the easy miss — check it when
+writing an error path and when reviewing one.
+
 ## Bundle size
 
 Each public screen and component is its own build entry, and `@solvimon/solvimon-web/core` loads them with `import()` per registered id. A client downloads only the entries for the screens and components it mounts, plus the shared chunks those entries import. Keep that true:

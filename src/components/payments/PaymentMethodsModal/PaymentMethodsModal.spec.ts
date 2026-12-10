@@ -71,9 +71,16 @@ vi.mock('@/components/payments/OnDemandPaymentModalShell/OnDemandPaymentModalShe
 const mountModal = (
     start?: PaymentMethodsModalStep,
     paymentMethods = [{ id: 'pame_1' }] as PaymentMethod[],
+    closeOnSuccess?: boolean,
 ) =>
     mount(PaymentMethodsModal, {
-        props: { showModal: true, start, customer: { id: 'cus_1' } as Customer, paymentMethods },
+        props: {
+            showModal: true,
+            start,
+            closeOnSuccess,
+            customer: { id: 'cus_1' } as Customer,
+            paymentMethods,
+        },
     });
 
 const shell = (wrapper: ReturnType<typeof mountModal>) =>
@@ -144,6 +151,21 @@ describe('PaymentMethodsModal', () => {
 
         expect(wrapper.emitted('changed')).toHaveLength(1);
         expect(wrapper.emitted('close')).toHaveLength(1);
+    });
+
+    it('shows the stored method in the list instead of closing when it may not close on success', async () => {
+        const wrapper = mountModal(
+            'ADD_PAYMENT_METHOD',
+            [{ id: 'pame_1' }] as PaymentMethod[],
+            false,
+        );
+
+        shell(wrapper).vm.$emit('payment-success');
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.emitted('changed')).toHaveLength(1);
+        expect(wrapper.emitted('close')).toBeUndefined();
+        expect(shell(wrapper).props('step')).toBe('LIST');
     });
 
     it('says the customer has none yet above the add link, rather than an empty list', () => {

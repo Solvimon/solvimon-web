@@ -1,8 +1,8 @@
 import { getPortalUnavailableReason } from './PortalProvider.lib';
 import { createTestPortalObject } from '@/test-utils/portalObjectFixture';
-import type { CheckoutSessionPortalUrl } from '@/types/checkoutSession';
+import type { CheckoutSessionPortalObject } from '@/types/checkoutSession';
 
-const checkoutSessionPortal: CheckoutSessionPortalUrl = {
+const checkoutSessionPortal: CheckoutSessionPortalObject = {
     object_type: 'PORTAL_URL',
     id: 'purl_1',
     type: 'CHECKOUT_SESSION',

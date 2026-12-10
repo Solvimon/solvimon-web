@@ -3,13 +3,15 @@ import { defineComponent, h, nextTick } from 'vue';
 import type { Amount } from '@solvimon/solvimon-types';
 import type { TopUpPricingItem } from './TopUpModal.lib';
 import TopUpModalForm from './TopUpModalForm.vue';
+import { ApiError } from '@/services/apiError';
 
 enableAutoUnmount(afterEach);
 
-const { mockPreview, mockCharge, mockAutoTopUp } = vi.hoisted(() => ({
+const { mockPreview, mockCharge, mockAutoTopUp, logger } = vi.hoisted(() => ({
     mockPreview: vi.fn(),
     mockCharge: vi.fn(),
     mockAutoTopUp: { validate: vi.fn(), hasChanges: false, isInvalid: false },
+    logger: { error: vi.fn(), warn: vi.fn() },
 }));
 
 vi.mock('@/services/invoices', () => ({
@@ -91,6 +93,10 @@ vi.mock('@/components/payments/PaymentMethodSelector/PaymentMethodSelector.vue',
     }),
 }));
 
+vi.mock('@/components/providers/LoggerProvider/composables/useLogger', () => ({
+    useLogger: () => logger,
+}));
+
 vi.mock('@solvimon/solvimon-ui', async () => {
     const { createSolvimonUiMock } = await import('@/test-utils/solvimonUiMock');
     return createSolvimonUiMock({
@@ -98,6 +104,12 @@ vi.mock('@solvimon/solvimon-ui', async () => {
             name: 'InvoicePreviewStub',
             props: ['invoice'],
             template: '<div data-testid="invoice-preview" />',
+        }),
+        // The real one reads solvimon-ui's own intl provider, which this mount does not have.
+        ErrorNotification: defineComponent({
+            name: 'ErrorNotificationStub',
+            props: { title: String },
+            template: '<div>{{ title }}</div>',
         }),
     });
 });
@@ -1193,5 +1205,101 @@ describe('TopUpModalForm — the amount entered', () => {
         await wrapper.vm.submit();
 
         expect(mockCharge).toHaveBeenCalled();
+    });
+});
+
+describe('TopUpModalForm — a top-up the API will not preview', () => {
+    const refusalFor = (pricingItemId: string) =>
+        new ApiError({
+            statusCode: 400,
+            errorCode: 'INVALID_FIELD',
+            field: 'pricing_items.0.pricing_item_id',
+            message: `pricing item ${pricingItemId} funds BALANCE wallet wall_1 of customer cust_1, which is INACTIVE, not ACTIVE: activate the wallet first`,
+        });
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        mockPreview.mockReset();
+        mockPreview.mockImplementation(
+            async ({ pricingItems }: { pricingItems: { pricing_item_id: string }[] }) => {
+                const [{ pricing_item_id }] = pricingItems;
+
+                if (pricing_item_id === 'prii_flexible') {
+                    throw refusalFor(pricing_item_id);
+                }
+
+                return { id: 'inv_1' };
+            },
+        );
+        mockCharge.mockReset();
+        mockCharge.mockResolvedValue({ id: 'inv_charged' });
+        logger.error.mockReset();
+        logger.warn.mockReset();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('cannot be charged while the wallet is refused', async () => {
+        const wrapper = mountForm([createFlexibleItem(), createFixedItem()]);
+        await vi.runAllTimersAsync();
+
+        expect(wrapper.vm.isRefused).toBe(true);
+        expect(wrapper.vm.canSubmit).toBe(false);
+
+        await wrapper.vm.submit();
+
+        expect(mockCharge).not.toHaveBeenCalled();
+    });
+
+    it('can be charged again once another top-up previews', async () => {
+        const wrapper = mountForm([createFlexibleItem(), createFixedItem()]);
+        await vi.runAllTimersAsync();
+
+        await select(wrapper, 1);
+
+        expect(wrapper.vm.isRefused).toBe(false);
+        expect(wrapper.vm.canSubmit).toBe(true);
+    });
+
+    it('reports a refused charge as a warning rather than a failure', async () => {
+        const refusal = refusalFor('prii_fixed');
+        mockCharge.mockRejectedValue(refusal);
+        const wrapper = mountForm([createFixedItem()]);
+        await vi.runAllTimersAsync();
+
+        await wrapper.vm.submit();
+        await vi.runAllTimersAsync();
+
+        expect(logger.warn).toHaveBeenCalledWith(
+            'ON_DEMAND_CHARGE_REFUSED',
+            expect.any(String),
+            {},
+            refusal,
+        );
+        expect(logger.error).not.toHaveBeenCalled();
+    });
+
+    it('reports a charge that fails for another reason as an error', async () => {
+        const failure = new ApiError({ statusCode: 500 });
+        mockCharge.mockRejectedValue(failure);
+        const wrapper = mountForm([createFixedItem()]);
+        await vi.runAllTimersAsync();
+
+        await wrapper.vm.submit();
+        await vi.runAllTimersAsync();
+
+        expect(logger.error).toHaveBeenCalledWith('TOP_UP_FAILED', expect.any(String), {}, failure);
+        expect(logger.warn).not.toHaveBeenCalled();
+    });
+
+    it('can still be charged when the preview fails for another reason', async () => {
+        mockPreview.mockRejectedValue(new ApiError({ statusCode: 500 }));
+        const wrapper = mountForm([createFixedItem()]);
+        await vi.runAllTimersAsync();
+
+        expect(wrapper.vm.isRefused).toBe(false);
+        expect(wrapper.vm.canSubmit).toBe(true);
     });
 });

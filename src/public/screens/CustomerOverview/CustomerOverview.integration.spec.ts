@@ -19,6 +19,7 @@ const {
     customerState,
     optionsState,
     preload,
+    redirectReturn,
 } = vi.hoisted(() => ({
     subscriptionsState: {} as { items: { value: unknown[] }; error: { value: Error | null } },
     paymentMethodsState: {} as { items: { value: unknown[] }; options?: unknown },
@@ -30,6 +31,12 @@ const {
     customerState: { roles: undefined as string[] | undefined },
     optionsState: { options: [] as unknown[], status: undefined as unknown },
     preload: { resolve: () => {}, mock: vi.fn() },
+    redirectReturn: { value: false },
+}));
+
+vi.mock('@/utils/paymentRedirect', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/utils/paymentRedirect')>()),
+    hasPaymentRedirectReturn: () => redirectReturn.value,
 }));
 
 vi.mock('@/components/payments/PaymentIntegrationForm/preloadPaymentIntegrationForms', () => ({
@@ -41,7 +48,14 @@ vi.mock('@/components/payments/PaymentMethodsModal/PaymentMethodsModal.vue', () 
     __esModule: true,
     default: defineComponent({
         name: 'PaymentMethodsModalStub',
-        props: ['showModal', 'start', 'paymentMethodOptions', 'paymentMethods', 'customer'],
+        props: [
+            'showModal',
+            'start',
+            'closeOnSuccess',
+            'paymentMethodOptions',
+            'paymentMethods',
+            'customer',
+        ],
         setup: () => () => h('div', { class: 'payment-methods-modal-stub' }),
     }),
 }));
@@ -304,6 +318,7 @@ describe('CustomerOverview — payment methods', () => {
         vi.clearAllMocks();
         subscriptionsState.items.value = subscriptionsOf(5);
         paymentMethodsState.items.value = paymentMethodsOf(5);
+        redirectReturn.value = false;
     });
 
     it('hands its paymentMethods configuration to the payment methods block', async () => {
@@ -442,6 +457,32 @@ describe('CustomerOverview — payment methods', () => {
             expect(preload.mock).toHaveBeenCalled();
             expect(wrapper.findComponent({ name: 'AsyncComponentWrapper' }).exists()).toBe(true);
             wrapper.unmount();
+        });
+
+        it('stays open on the confirmation when it opened on a return from the gateway', async () => {
+            redirectReturn.value = true;
+            optionsState.options = [{ type: 'CARD' }];
+            const wrapper = await mountOverview();
+            preload.resolve();
+            await flushPromises();
+
+            expect(modal(wrapper).props()).toMatchObject({
+                showModal: true,
+                start: 'ADD_PAYMENT_METHOD',
+                closeOnSuccess: false,
+            });
+        });
+
+        it('closes on the stored method when adding was started here', async () => {
+            optionsState.options = [{ type: 'CARD' }];
+            const wrapper = await mountOverview();
+
+            void (methodsBlock(wrapper).props('onAdd') as () => Promise<void>)();
+            await flushPromises();
+            preload.resolve();
+            await flushPromises();
+
+            expect(modal(wrapper).props('closeOnSuccess')).toBe(true);
         });
     });
 

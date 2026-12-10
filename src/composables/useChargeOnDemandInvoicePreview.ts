@@ -19,10 +19,17 @@ const PREVIEW_DEBOUNCE_MS = 400;
 export function useChargeOnDemandInvoicePreview({
     pricingPlanScheduleId,
     pricingItems,
+    isExpectedFailure,
 }: {
     pricingPlanScheduleId: Ref<PricingPlanSchedule['id'] | undefined>;
     /** Undefined until there is something to charge, which is when the preview clears. */
     pricingItems: Ref<ChargeOnDemandPricingItemsPricingItemConfig[] | undefined>;
+    /**
+     * Refusals the caller recognises and answers itself. Reported as a warning rather than an error,
+     * since the preview runs on every change: a caller that shows its own message for one would
+     * otherwise raise an error per keystroke for something nothing is wrong with.
+     */
+    isExpectedFailure?: (error: unknown) => boolean;
 }) {
     const { previewChargeOnDemandPricingItems } = createInvoicesService();
     const logger = useLogger();
@@ -32,6 +39,8 @@ export function useChargeOnDemandInvoicePreview({
     const isPreviewStale = ref(false);
     const isPreviewPending = computed(() => isRequestPending.value || isPreviewStale.value);
     const hasPreviewFailed = ref(false);
+    /** Why the latest finished preview failed, kept while the next one is out. */
+    const previewError = ref<unknown>();
 
     // Only the newest request may write the preview: a slower earlier one must not overwrite it.
     const latestGuard = createLatestGuard();
@@ -55,6 +64,7 @@ export function useChargeOnDemandInvoicePreview({
             invoicePreview.value = undefined;
             isRequestPending.value = false;
             hasPreviewFailed.value = false;
+            previewError.value = undefined;
             return;
         }
 
@@ -69,19 +79,30 @@ export function useChargeOnDemandInvoicePreview({
 
             if (isLatest()) {
                 invoicePreview.value = invoice;
+                previewError.value = undefined;
             }
         } catch (error) {
             if (isLatest()) {
                 invoicePreview.value = undefined;
                 hasPreviewFailed.value = true;
+                previewError.value = error;
             }
 
-            logger.error(
-                'INVOICE_PREVIEW_FAILED',
-                'Failed to load the invoice preview',
-                { preview: 'ON_DEMAND_CHARGE' },
-                error,
-            );
+            if (isExpectedFailure?.(error)) {
+                logger.warn(
+                    'ON_DEMAND_CHARGE_REFUSED',
+                    'The invoice preview of the on-demand charge was refused',
+                    { preview: 'ON_DEMAND_CHARGE' },
+                    error,
+                );
+            } else {
+                logger.error(
+                    'INVOICE_PREVIEW_FAILED',
+                    'Failed to load the invoice preview',
+                    { preview: 'ON_DEMAND_CHARGE' },
+                    error,
+                );
+            }
         } finally {
             if (isLatest()) {
                 isRequestPending.value = false;
@@ -111,6 +132,7 @@ export function useChargeOnDemandInvoicePreview({
                 latestGuard();
                 invoicePreview.value = undefined;
                 hasPreviewFailed.value = false;
+                previewError.value = undefined;
                 isRequestPending.value = false;
             }
         },
@@ -119,5 +141,5 @@ export function useChargeOnDemandInvoicePreview({
 
     void loadPreview();
 
-    return { invoicePreview, isPreviewPending, hasPreviewFailed, loadPreview };
+    return { invoicePreview, isPreviewPending, hasPreviewFailed, previewError, loadPreview };
 }

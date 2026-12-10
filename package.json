@@ -52,6 +52,7 @@
         "prepare": "husky",
         "prepublishOnly": "npm run publish:guard && npm run changelog:check && npm run test:unit -- --run && npm run build && npm run bundle:check-contents && npm run types:check-published && npm run types:check-consumer",
         "prewatch": "npm run build:css",
+        "publish:check-lockdown": "node scripts/ci/check-publish-lockdown.mjs",
         "publish:guard": "node scripts/publish-guard.mjs",
         "test:consumer-host": "playwright test --config=playwright.consumer.config.ts",
         "test:consumer-host:build": "node scripts/ci/build-consumer-host.mjs",

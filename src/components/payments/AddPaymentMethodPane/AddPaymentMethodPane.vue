@@ -12,7 +12,7 @@ const PaymentMethodForm = defineAsyncComponent(() =>
 );
 
 const props = defineProps<AddPaymentMethodPaneProps>();
-defineEmits<AddPaymentMethodPaneEmits>();
+const emit = defineEmits<AddPaymentMethodPaneEmits>();
 
 /**
  * Adding a method here only stores it — whatever the host is charging is charged separately, against
@@ -27,13 +27,31 @@ const configuration = computed<PaymentMethodFormSetupConfiguration>(() => ({ mod
  */
 const hasEverBeenActive = ref(false);
 
+/**
+ * Rebuilds the form. The gateway swaps its fields for a confirmation once a method is stored and
+ * offers no way back, so a pane returned to after a success would otherwise still be showing it.
+ */
+const formKey = ref(0);
+const hasStoredAMethod = ref(false);
+
 watch(
     () => props.isActive,
     (isActive) => {
         hasEverBeenActive.value = hasEverBeenActive.value || !!isActive;
+
+        // Only a finished form is replaced; a half-filled one is what the customer left behind.
+        if (isActive && hasStoredAMethod.value) {
+            hasStoredAMethod.value = false;
+            formKey.value += 1;
+        }
     },
     { immediate: true },
 );
+
+const handleSuccess = () => {
+    hasStoredAMethod.value = true;
+    emit('success');
+};
 
 const formRef = ref<InstanceType<typeof PaymentMethodFormComponent>>();
 
@@ -51,6 +69,7 @@ defineExpose({
 <template>
     <PaymentMethodForm
         v-if="customer && hasEverBeenActive"
+        :key="formKey"
         ref="formRef"
         class="sv-add-payment-method-pane"
         hide-submit-button
@@ -58,7 +77,7 @@ defineExpose({
         :payment-method-options="paymentMethodOptions ?? []"
         :is-loading="isLoading"
         :configuration="configuration"
-        @success="$emit('success')"
+        @success="handleSuccess"
         @failure="(error) => $emit('failure', error)"
     />
 </template>

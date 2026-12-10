@@ -16,8 +16,17 @@ export interface PaymentMethodsModalProps {
      * @default 'LIST'
      */
     start?: PaymentMethodsModalStep;
+    /**
+     * Whether storing a method closes a modal that opened on adding one. Unset for a modal opened
+     * to confirm what the customer authorised at a gateway: closing the moment the confirmation
+     * lands would flash past them, leaving them without an answer either way.
+     * @default true
+     */
+    closeOnSuccess?: boolean;
     customer?: Customer;
     paymentMethods: PaymentMethod[];
+    /** The host is reloading the methods, so the list waits rather than claiming there are none. */
+    isPaymentMethodsPending?: boolean;
     /** Options the host already looked up; without them the modal looks them up when it opens. */
     paymentMethodOptions?: PaymentMethodOptionsResponse;
 }

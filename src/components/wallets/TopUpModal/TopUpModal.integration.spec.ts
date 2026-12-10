@@ -458,6 +458,103 @@ describe('TopUpModal (integrated) — a charge with no answer', () => {
     });
 });
 
+describe('TopUpModal (integrated) — a preview the API refuses', () => {
+    const NOT_ACTIVE = "This wallet isn't active, so it can't be topped up.";
+
+    const refusalFor = (pricingItemId: string) =>
+        new ApiError({
+            statusCode: 400,
+            errorCode: 'INVALID_FIELD',
+            field: 'pricing_items.0.pricing_item_id',
+            message: `pricing item ${pricingItemId} funds BALANCE wallet wall_1 of customer cust_1, which is INACTIVE, not ACTIVE: activate the wallet first`,
+        });
+
+    // Refuses only the choose-your-amount item, so moving to the pack shows what a priced one does.
+    const refuseFlexibleOnly = () =>
+        mockPreview.mockImplementation(
+            async ({ pricingItems }: { pricingItems: { pricing_item_id: string }[] }) => {
+                const [{ pricing_item_id }] = pricingItems;
+
+                if (pricing_item_id === 'prii_flexible') {
+                    throw refusalFor(pricing_item_id);
+                }
+
+                return { id: 'inv_preview' };
+            },
+        );
+
+    const previewError = (wrapper: Wrapper) => wrapper.find('.sv-top-up-invoice-preview--error');
+    const total = (wrapper: Wrapper) => wrapper.find('[data-testid="top-up-invoice-preview"]');
+    const confirm = (wrapper: Wrapper) => wrapper.find('[data-testid="confirm"]');
+
+    it('says the wallet cannot be topped up in place of the total', async () => {
+        refuseFlexibleOnly();
+        const wrapper = mountModal();
+        await settle();
+
+        expect(previewError(wrapper).text()).toBe(NOT_ACTIVE);
+        expect(wrapper.text()).not.toContain('Unable to calculate the total');
+        expect(total(wrapper).exists()).toBe(false);
+    });
+
+    it('does not let Pay through', async () => {
+        refuseFlexibleOnly();
+        const wrapper = mountModal();
+        await settle();
+
+        expect(confirm(wrapper).attributes('disabled')).toBeDefined();
+
+        await wrapper.findComponent({ name: 'OnDemandPaymentModalShell' }).vm.$emit('confirm');
+        await settle();
+
+        expect(mockCharge).not.toHaveBeenCalled();
+    });
+
+    it('shows the total and lets Pay through once another option previews', async () => {
+        refuseFlexibleOnly();
+        const wrapper = mountModal();
+        await settle();
+        expect(previewError(wrapper).exists()).toBe(true);
+
+        await wrapper.find<HTMLInputElement>('input[type="radio"][value="prii_fixed"]').setValue();
+        await settle();
+
+        expect(previewError(wrapper).exists()).toBe(false);
+        expect(total(wrapper).exists()).toBe(true);
+        expect(confirm(wrapper).attributes('disabled')).toBeUndefined();
+
+        await pay(wrapper);
+
+        expect(chargedItems()).toMatchObject({
+            pricing_items: [{ pricing_item_id: 'prii_fixed' }],
+        });
+    });
+
+    it.each([
+        ['the API fails', new ApiError({ statusCode: 500 })],
+        [
+            'the API refuses the amount',
+            new ApiError({ statusCode: 400, field: 'pricing_items.0.flexible_amount' }),
+        ],
+    ])(
+        'says the total could not be calculated, and still lets Pay through, when %s',
+        async (_, failure) => {
+            mockPreview.mockRejectedValue(failure);
+            const wrapper = mountModal();
+            await settle();
+
+            expect(previewError(wrapper).text()).toBe(
+                'Unable to calculate the total. Please try again.',
+            );
+            expect(confirm(wrapper).attributes('disabled')).toBeUndefined();
+
+            await pay(wrapper);
+
+            expect(mockCharge).toHaveBeenCalledTimes(1);
+        },
+    );
+});
+
 describe('TopUpModal (integrated) — an auto top-up rule switched off again', () => {
     const toggle = (wrapper: Wrapper) =>
         wrapper.find<HTMLInputElement>('.sv-top-up-form__auto-top-up input[type="checkbox"]');

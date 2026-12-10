@@ -177,9 +177,24 @@ const openPaymentMethodsModal = async (start: PaymentMethodsModalStep): Promise<
     isPaymentMethodsModalShown.value = true;
 };
 
+/**
+ * Whether the modal is up to confirm a gateway redirect rather than to add a method from scratch.
+ * It keeps the modal open on the stored method instead of closing on the confirmation, which the
+ * customer would never see: the gateway brings them back and the modal confirms within a second.
+ */
+const isConfirmingPaymentRedirect = ref(false);
+
 // A gateway sends the customer back to the page they added from, and only the form in the modal
 // confirms what they authorised there.
-if (hasPaymentRedirectReturn()) void openPaymentMethodsModal('ADD_PAYMENT_METHOD');
+if (hasPaymentRedirectReturn()) {
+    isConfirmingPaymentRedirect.value = true;
+    void openPaymentMethodsModal('ADD_PAYMENT_METHOD');
+}
+
+const closePaymentMethodsModal = () => {
+    isPaymentMethodsModalShown.value = false;
+    isConfirmingPaymentRedirect.value = false;
+};
 
 const hasOpenedBillingInformationModal = ref(false);
 const isBillingInformationModalShown = ref(false);
@@ -262,11 +277,13 @@ useActiveScheduleWarning(subscriptions.items);
                 v-if="hasOpenedPaymentMethodsModal"
                 :show-modal="isPaymentMethodsModalShown"
                 :start="paymentMethodsModalStart"
+                :close-on-success="!isConfirmingPaymentRedirect"
+                :is-payment-methods-pending="paymentMethods.isPending.value"
                 :customer="customer.customer.value"
                 :payment-methods="orderedPaymentMethods"
                 :payment-method-options="loadedPaymentMethodOptions"
                 @changed="handlePaymentMethodStored"
-                @close="isPaymentMethodsModalShown = false"
+                @close="closePaymentMethodsModal"
             />
 
             <BillingInformation

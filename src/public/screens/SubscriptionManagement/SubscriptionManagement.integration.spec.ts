@@ -394,6 +394,7 @@ describe('SubscriptionManagement', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         redirectReturn.value = false;
+        sessionStorage.clear();
         mockFetchCustomer.mockResolvedValue(undefined);
         mockCreatePricingPlanSchedule.mockResolvedValue({ id: 'ppsc_new' });
         mockChangeSubscriptionPlan.mockResolvedValue({ id: 'ppsc_plan_change' });
@@ -786,6 +787,100 @@ describe('SubscriptionManagement', () => {
             await flushPromises();
 
             expect(wrapper.findComponent({ name: 'AddPaymentMethodModal' }).exists()).toBe(false);
+        });
+
+        it('keeps the picked plan and add-ons for the trip to the gateway', async () => {
+            const wrapper = mountComponent({
+                currentPricingId: 'pri_5000',
+                planGroupOptions: planOptions,
+            });
+            await flushPromises();
+
+            findForm(wrapper).vm.$emit('update:pricingPlanId', 'ppla_pro');
+            await flushPromises();
+            findForm(wrapper).vm.$emit('add-payment-method');
+            await flushPromises();
+
+            const saved: unknown = JSON.parse(
+                sessionStorage.getItem(
+                    'solvimon_subscription_management_redirect_selection:ppsu_1',
+                ) ?? 'null',
+            );
+            expect(saved).toMatchObject({ pricingPlanId: 'ppla_pro' });
+        });
+
+        it('forgets what it kept when the modal is closed rather than left for a gateway', async () => {
+            const wrapper = mountComponent({ currentPricingId: 'pri_5000' });
+            await flushPromises();
+            findForm(wrapper).vm.$emit('add-payment-method');
+            await flushPromises();
+
+            wrapper.findComponent({ name: 'AddPaymentMethodModal' }).vm.$emit('close');
+            await flushPromises();
+
+            expect(
+                sessionStorage.getItem(
+                    'solvimon_subscription_management_redirect_selection:ppsu_1',
+                ),
+            ).toBeNull();
+        });
+
+        it('puts the customer back on the plan they had picked before the gateway', async () => {
+            redirectReturn.value = true;
+            sessionStorage.setItem(
+                'solvimon_subscription_management_redirect_selection:ppsu_1',
+                JSON.stringify({
+                    savedAt: Date.now(),
+                    pricingPlanId: 'ppla_pro',
+                    enabledPricingIds: [],
+                }),
+            );
+
+            const wrapper = mountComponent({
+                currentPricingId: 'pri_1000',
+                planGroupOptions: planOptions,
+            });
+            await flushPromises();
+
+            expect(findForm(wrapper).props('pricingPlanId')).toBe('ppla_pro');
+        });
+
+        it('leaves a saved plan that is no longer on offer alone', async () => {
+            redirectReturn.value = true;
+            sessionStorage.setItem(
+                'solvimon_subscription_management_redirect_selection:ppsu_1',
+                JSON.stringify({
+                    savedAt: Date.now(),
+                    pricingPlanId: 'ppla_gone',
+                    enabledPricingIds: ['pri_5000'],
+                }),
+            );
+
+            const wrapper = mountComponent({
+                currentPricingId: 'pri_1000',
+                planGroupOptions: planOptions,
+            });
+            await flushPromises();
+
+            expect(findForm(wrapper).props('pricingPlanId')).toBe('ppla_starter');
+            // The rest of the same selection is restored, so the plan was turned down on its own.
+            expect(findForm(wrapper).props('enabledPricingIds')).toEqual(['pri_5000']);
+        });
+
+        it('puts back the add-ons they had chosen, dropping any the plan no longer holds', async () => {
+            redirectReturn.value = true;
+            sessionStorage.setItem(
+                'solvimon_subscription_management_redirect_selection:ppsu_1',
+                JSON.stringify({
+                    savedAt: Date.now(),
+                    enabledPricingIds: ['pri_5000', 'pri_gone'],
+                }),
+            );
+
+            const wrapper = mountComponent({ currentPricingId: 'pri_1000' });
+            await flushPromises();
+
+            expect(findForm(wrapper).props('enabledPricingIds')).toEqual(['pri_5000']);
         });
 
         it('opens no modal on a visit that is not a redirect return', async () => {

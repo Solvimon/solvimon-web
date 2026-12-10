@@ -14,6 +14,7 @@ import type {
     PricingPlanSubscriptionExpanded,
 } from '@solvimon/solvimon-types';
 import type { SubscriptionManagementProps } from './SubscriptionManagement.types';
+import { clearSavedSelection, saveSelection, takeSavedSelection } from './savedSelection';
 import { ContentWithAsideLayout } from '@/layouts';
 import { useActionDispatchProvider, useLogger, usePortal } from '@/components/providers';
 import { useHostEvent } from '@/components/providers/HostElementProvider/composables/useHostEvent';
@@ -229,6 +230,13 @@ const isPaymentMethodOffered = computed(() =>
 const isAddingPaymentMethod = ref(false);
 
 /**
+ * What the customer had chosen before a gateway took them away, applied once the data that says
+ * whether it still exists has loaded. Taken here so a visit that is not a return clears it too.
+ */
+const restoredSelection = takeSavedSelection(props.configuration.subscriptionId);
+const isRestoringSelection = hasPaymentRedirectReturn() && !!restoredSelection;
+
+/**
  * Whether the modal is up to confirm a gateway redirect rather than to add a method from scratch.
  * The confirmation is what the customer came back for, so the modal stays open on it instead of
  * closing the moment it lands, which they would never see.
@@ -263,6 +271,33 @@ watch(
     },
     { immediate: true },
 );
+
+let hasRestoredPricings = false;
+
+/**
+ * The choice from before the redirect, once the group says which pricings it still holds. Only the
+ * ones inside the group come from the customer; the rest are the schedule's, as they always are,
+ * so a pricing that has since gone is dropped rather than submitted back.
+ */
+if (isRestoringSelection) {
+    watch(
+        [pricingGroup, scheduledPricingIds],
+        ([group, scheduled]) => {
+            if (hasRestoredPricings || !group) return;
+
+            hasRestoredPricings = true;
+            const groupPricingIds = new Set((group.pricings ?? []).map(({ id }) => id));
+
+            enabledPricingIds.value = [
+                ...scheduled.filter((id) => !groupPricingIds.has(id)),
+                ...(restoredSelection?.enabledPricingIds ?? []).filter((id) =>
+                    groupPricingIds.has(id),
+                ),
+            ];
+        },
+        { immediate: true },
+    );
+}
 
 /** Committing what the schedule already bills would only start a duplicate of it. */
 const hasChange = computed(() => {
@@ -310,6 +345,25 @@ watch(
     },
     { immediate: true },
 );
+
+let hasRestoredPlan = false;
+
+/** Applied after the plan group answers, which is what says the saved plan is still on offer. */
+if (isRestoringSelection) {
+    watch(
+        planOptions,
+        (options) => {
+            if (hasRestoredPlan || !options.length) return;
+
+            hasRestoredPlan = true;
+            const saved = restoredSelection?.pricingPlanId;
+            if (saved && options.some(({ pricingPlanId: id }) => id === saved)) {
+                pricingPlanId.value = saved;
+            }
+        },
+        { immediate: true },
+    );
+}
 
 const selectedPlanOption = computed(() =>
     planOptions.value.find((option) => option.pricingPlanId === pricingPlanId.value),
@@ -623,12 +677,19 @@ const loadCustomer = () => {
 
 const openAddPaymentMethod = () => {
     loadCustomer();
+    // Storing a method can redirect to the gateway, which remounts the screen on the way back.
+    saveSelection(props.configuration.subscriptionId, {
+        pricingPlanId: pricingPlanId.value,
+        enabledPricingIds: enabledPricingIds.value,
+    });
     isAddingPaymentMethod.value = true;
 };
 
 const closeAddPaymentMethod = () => {
     isAddingPaymentMethod.value = false;
     isConfirmingPaymentRedirect.value = false;
+    // Closed rather than left for a gateway: there is no return to restore anything for.
+    clearSavedSelection(props.configuration.subscriptionId);
 };
 
 /*

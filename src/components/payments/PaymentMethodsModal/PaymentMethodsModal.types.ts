@@ -25,6 +25,8 @@ export interface PaymentMethodsModalProps {
     closeOnSuccess?: boolean;
     customer?: Customer;
     paymentMethods: PaymentMethod[];
+    /** The host is reloading the methods, so the list waits rather than claiming there are none. */
+    isPaymentMethodsPending?: boolean;
     /** Options the host already looked up; without them the modal looks them up when it opens. */
     paymentMethodOptions?: PaymentMethodOptionsResponse;
 }

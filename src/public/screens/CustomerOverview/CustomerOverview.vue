@@ -278,6 +278,7 @@ useActiveScheduleWarning(subscriptions.items);
                 :show-modal="isPaymentMethodsModalShown"
                 :start="paymentMethodsModalStart"
                 :close-on-success="!isConfirmingPaymentRedirect"
+                :is-payment-methods-pending="paymentMethods.isPending.value"
                 :customer="customer.customer.value"
                 :payment-methods="orderedPaymentMethods"
                 :payment-method-options="loadedPaymentMethodOptions"

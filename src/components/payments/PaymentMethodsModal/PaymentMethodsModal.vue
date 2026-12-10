@@ -12,7 +12,9 @@ import PaymentMethodsList from '@/components/payments/PaymentMethodsList/Payment
 import { useAddPaymentMethodStep } from '@/composables/useAddPaymentMethodStep';
 import { useCustomerPaymentMethodOptions } from '@/composables/useCustomerPaymentMethodOptions';
 
-const props = defineProps<PaymentMethodsModalProps>();
+// Boolean props declared by type alone default to `false` when a caller leaves them off, which
+// would stop the modal closing for every caller that does not bind this one.
+const props = withDefaults(defineProps<PaymentMethodsModalProps>(), { closeOnSuccess: true });
 const emit = defineEmits<PaymentMethodsModalEmits>();
 
 const { $t } = useIntl();
@@ -78,11 +80,14 @@ const handleCancel = () => {
 const handlePaymentSuccess = () => {
     emit('changed');
 
-    if (openedAt.value === 'ADD_PAYMENT_METHOD' && props.closeOnSuccess !== false) {
+    if (openedAt.value === 'ADD_PAYMENT_METHOD' && props.closeOnSuccess) {
         emit('close');
         return;
     }
 
+    // The list is now where the modal stands, so adding another method from it steps back here
+    // rather than closing, as it does for a modal that opened on the list.
+    openedAt.value = 'LIST';
     leaveAddPaymentMethod();
 };
 
@@ -164,7 +169,7 @@ const cancelButtonText = computed(() =>
         <template #LIST>
             <div class="grid grid-cols-1 gap-2 pt-2">
                 <Section
-                    v-if="paymentMethods.length === 0"
+                    v-if="paymentMethods.length === 0 && !isPaymentMethodsPending"
                     class="sv-empty-state sv-payment-methods-modal__empty"
                 >
                     <Typography variant="body-sm" color="subtle" no-spacing>{{

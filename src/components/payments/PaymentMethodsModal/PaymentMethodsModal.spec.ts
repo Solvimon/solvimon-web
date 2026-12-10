@@ -166,6 +166,43 @@ describe('PaymentMethodsModal', () => {
         expect(wrapper.emitted('changed')).toHaveLength(1);
         expect(wrapper.emitted('close')).toBeUndefined();
         expect(shell(wrapper).props('step')).toBe('LIST');
+
+        // The list is where the modal now stands, so adding from it steps back rather than closing.
+        await wrapper.find('.sv-payment-methods-modal__add').trigger('click');
+        expect(wrapper.find('[data-testid="cancel"]').text()).toBe('Back');
+
+        await wrapper.find('[data-testid="cancel"]').trigger('click');
+        expect(shell(wrapper).props('step')).toBe('LIST');
+        expect(wrapper.emitted('close')).toBeUndefined();
+    });
+
+    it('closes on the stored method for a caller that leaves closing on success unset', () => {
+        const wrapper = mount(PaymentMethodsModal, {
+            props: {
+                showModal: true,
+                start: 'ADD_PAYMENT_METHOD' as PaymentMethodsModalStep,
+                customer: { id: 'cus_1' } as Customer,
+                paymentMethods: [{ id: 'pame_1' }] as PaymentMethod[],
+            },
+        });
+
+        shell(wrapper).vm.$emit('payment-success');
+
+        expect(wrapper.emitted('close')).toHaveLength(1);
+    });
+
+    it('waits for a reload rather than saying the customer has no methods', () => {
+        const wrapper = mount(PaymentMethodsModal, {
+            props: {
+                showModal: true,
+                customer: { id: 'cus_1' } as Customer,
+                paymentMethods: [] as PaymentMethod[],
+                isPaymentMethodsPending: true,
+            },
+        });
+
+        expect(wrapper.find('.sv-payment-methods-modal__empty').exists()).toBe(false);
+        expect(wrapper.find('.sv-payment-methods-modal__add').exists()).toBe(true);
     });
 
     it('says the customer has none yet above the add link, rather than an empty list', () => {

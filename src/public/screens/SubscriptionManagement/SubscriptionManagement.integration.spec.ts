@@ -25,6 +25,7 @@ const {
     mockUsePlanGroup,
     mockLoadPlanGroup,
     mockLoggerError,
+    redirectReturn,
 } = vi.hoisted(() => ({
     mockUseSubscription: vi.fn(),
     mockUseLoadInitialData: vi.fn(),
@@ -44,6 +45,7 @@ const {
     mockUsePlanGroup: vi.fn(),
     mockLoadPlanGroup: vi.fn(),
     mockLoggerError: vi.fn(),
+    redirectReturn: { value: false },
 }));
 
 vi.mock('@/services/subscriptions', () => ({
@@ -83,6 +85,11 @@ vi.mock('@/composables/useCustomer', async () => {
 });
 
 // Stores the method through the payment gateway; its own spec covers that.
+vi.mock('@/utils/paymentRedirect', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/utils/paymentRedirect')>()),
+    hasPaymentRedirectReturn: () => redirectReturn.value,
+}));
+
 vi.mock('@/components/payments/AddPaymentMethodModal/AddPaymentMethodModal.vue', () => ({
     __esModule: true,
     default: defineComponent({
@@ -386,6 +393,7 @@ enableAutoUnmount(afterEach);
 describe('SubscriptionManagement', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        redirectReturn.value = false;
         mockCreatePricingPlanSchedule.mockResolvedValue({ id: 'ppsc_new' });
         mockChangeSubscriptionPlan.mockResolvedValue({ id: 'ppsc_plan_change' });
         mockGet.mockResolvedValue(undefined);
@@ -740,6 +748,25 @@ describe('SubscriptionManagement', () => {
             expect(modal.props('showModal')).toBe(true);
             expect(modal.props('subscription')).toMatchObject({ id: 'ppsu_1' });
             expect(mockFetchCustomer).toHaveBeenCalledTimes(1);
+        });
+
+        it('confirms a gateway redirect by reopening the modal on the way back', async () => {
+            redirectReturn.value = true;
+            const wrapper = mountComponent({ currentPricingId: 'pri_5000' });
+            await flushPromises();
+
+            const modal = wrapper.findComponent({ name: 'AddPaymentMethodModal' });
+            expect(modal.props('showModal')).toBe(true);
+            expect(modal.props('subscription')).toMatchObject({ id: 'ppsu_1' });
+            // Only the modal's form confirms the return, and it needs the customer it stores for.
+            expect(mockFetchCustomer).toHaveBeenCalledTimes(1);
+        });
+
+        it('opens no modal on a visit that is not a redirect return', async () => {
+            const wrapper = mountComponent({ currentPricingId: 'pri_5000' });
+            await flushPromises();
+
+            expect(wrapper.findComponent({ name: 'AddPaymentMethodModal' }).exists()).toBe(false);
         });
 
         it('reloads the methods once one is stored, so the form can select it', async () => {

@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A payment method added on **Manage subscription** through a gateway that redirects, such as iDEAL, is now confirmed when the customer comes back. The screen never looked for a redirect return, so the modal whose form is the only thing that confirms one stayed closed, and what the customer had authorized was never stored. The customer overview and payment methods management already did this.
+
 - A payment method added through a gateway redirect, such as iDEAL, no longer confirms behind a modal that closes before the customer can read it. The customer overview reopens the modal on their return purely to confirm what they authorized, and it closed itself the moment the confirmation landed a second later, so the only feedback on a method being stored was a flash. It now stays open on the list the new method is in, while a modal the customer opened to add a method still closes once one is stored. That list no longer says the customer has no payment methods while it is being reloaded, which is what it claimed for a moment to anyone who had just stored their first one.
 
 - The Done button shown once a subscription change is confirmed no longer depends on the host having a customer overview to navigate to. It still asks for one, which is what the portal follows, and now also returns the screen to the subscription as the change left it, so an embed that does not handle the action is no longer left with a button that does nothing.

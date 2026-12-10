@@ -50,6 +50,7 @@ import {
 } from '@/utils/pricingPlanSchedule';
 import { hasCustomizedPricings, withScheduleOverrides } from '@/utils/pricingPlanScheduleOverrides';
 import { isOutcomeUnknownAfterError } from '@/utils/paymentOutcome';
+import { hasPaymentRedirectReturn } from '@/utils/paymentRedirect';
 
 const props = defineProps<SubscriptionManagementProps>();
 
@@ -616,6 +617,10 @@ const openAddPaymentMethod = () => {
     loadCustomer();
     isAddingPaymentMethod.value = true;
 };
+
+// A gateway sends the customer back to the screen they added from, and only the form in the modal
+// confirms what they authorized there.
+if (hasPaymentRedirectReturn()) openAddPaymentMethod();
 
 /** Loaded on demand too: most visits to this screen are for a change, not to cancel. */
 const hasRequestedCancellation = ref(false);

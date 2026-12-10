@@ -1647,7 +1647,7 @@ describe('useCheckoutView', () => {
             expect(raw).not.toBeNull();
             const parsed = JSON.parse(raw!);
             expect(parsed.savedAt).toEqual(expect.any(Number));
-            expect(parsed.form).toMatchObject({
+            expect(parsed.value).toMatchObject({
                 email: 'test@example.com',
                 country: 'NL',
                 firstName: 'Jan',
@@ -1657,7 +1657,7 @@ describe('useCheckoutView', () => {
         it('overwrites any previously saved state', () => {
             sessionStorage.setItem(
                 REDIRECT_FORM_STATE_KEY,
-                JSON.stringify({ savedAt: Date.now(), form: { email: 'old@example.com' } }),
+                JSON.stringify({ savedAt: Date.now(), value: { email: 'old@example.com' } }),
             );
 
             const checkoutFormMock = createMockCheckoutForm({ email: 'new@example.com' });
@@ -1672,7 +1672,7 @@ describe('useCheckoutView', () => {
             result.saveFormStateForRedirect();
 
             const parsed = JSON.parse(sessionStorage.getItem(REDIRECT_FORM_STATE_KEY)!);
-            expect(parsed.form.email).toBe('new@example.com');
+            expect(parsed.value.email).toBe('new@example.com');
         });
 
         // Thrown after the pay button went pending, it kept the payment from being submitted.
@@ -1710,7 +1710,10 @@ describe('useCheckoutView', () => {
     describe('redirect detection', () => {
         const REDIRECT_FORM_STATE_KEY = 'solvimon_checkout_redirect_state:sub_123';
         const saveForm = (form: Partial<CheckoutFormState>, savedAt = Date.now()) =>
-            sessionStorage.setItem(REDIRECT_FORM_STATE_KEY, JSON.stringify({ savedAt, form }));
+            sessionStorage.setItem(
+                REDIRECT_FORM_STATE_KEY,
+                JSON.stringify({ savedAt, value: form }),
+            );
         const mountView = (overrides: { initialEmail?: string; subscriptionId?: string } = {}) =>
             withSetup(() =>
                 useCheckoutView({

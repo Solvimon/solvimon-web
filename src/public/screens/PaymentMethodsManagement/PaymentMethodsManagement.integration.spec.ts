@@ -98,13 +98,15 @@ const mountComponent = (props: Record<string, unknown> = {}) =>
         global: { stubs: { teleport: true } },
     });
 
-/** Whether the form renders before the list, which is what decides where a short screen opens. */
-const isFormAboveTheList = (wrapper: ReturnType<typeof mountComponent>) => {
-    const form = wrapper.find('[data-testid="payment-method-form"]').element;
+/** Whether an element renders before the list, which is what decides where a short screen opens. */
+const isAboveTheList = (wrapper: ReturnType<typeof mountComponent>, element: Element) => {
     const list = wrapper.findComponent(PaymentMethodsList).element;
 
-    return Boolean(form.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING);
+    return Boolean(element.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING);
 };
+
+const isFormAboveTheList = (wrapper: ReturnType<typeof mountComponent>) =>
+    isAboveTheList(wrapper, wrapper.find('[data-testid="payment-method-form"]').element);
 
 const getButtonByText = (wrapper: ReturnType<typeof mountComponent>, label: string) => {
     const button = wrapper.findAll('button').find((b) => b.text() === label);
@@ -257,6 +259,30 @@ describe('PaymentMethodsManagement', () => {
             expect(wrapper.find('[data-testid="payment-method-form"]').exists()).toBe(false);
         });
 
+        // A confirmation at the top whose only action is under the list leaves the customer
+        // scrolling past every stored method to dismiss what they came back to read.
+        it('keeps the action that closes it beside the confirmation', async () => {
+            returnFromGateway();
+            const wrapper = mountComponent({
+                paymentMethods: [
+                    createPaymentMethod({ id: 'pm_1' }),
+                    createPaymentMethod({ id: 'pm_2' }),
+                ],
+            });
+
+            wrapper.findComponent({ name: 'PaymentMethodFormStub' }).vm.$emit('success');
+            await nextTick();
+
+            expect(isAboveTheList(wrapper, getButtonByText(wrapper, 'Done').element)).toBe(true);
+        });
+
+        it('keeps Cancel beside a form that is still waiting on the gateway', () => {
+            returnFromGateway();
+            const wrapper = mountComponent();
+
+            expect(isAboveTheList(wrapper, getButtonByText(wrapper, 'Cancel').element)).toBe(true);
+        });
+
         it('opens an ordinary add under the list again once the confirmation is closed', async () => {
             returnFromGateway();
             const wrapper = mountComponent();
@@ -264,6 +290,20 @@ describe('PaymentMethodsManagement', () => {
             await nextTick();
             await getButtonByText(wrapper, 'Done').trigger('click');
 
+            await getButtonByText(wrapper, 'Add payment method').trigger('click');
+
+            expect(isFormAboveTheList(wrapper)).toBe(false);
+        });
+
+        it('opens under the list again when a refused return ends in an ordinary add', async () => {
+            returnFromGateway();
+            const wrapper = mountComponent();
+            const form = () => wrapper.findComponent({ name: 'PaymentMethodFormStub' });
+
+            form().vm.$emit('failure', 'refused');
+            await nextTick();
+            form().vm.$emit('success');
+            await nextTick();
             await getButtonByText(wrapper, 'Add payment method').trigger('click');
 
             expect(isFormAboveTheList(wrapper)).toBe(false);

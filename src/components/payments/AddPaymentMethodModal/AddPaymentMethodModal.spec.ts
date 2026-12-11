@@ -220,13 +220,13 @@ describe('AddPaymentMethodModal', () => {
 
             expect(wrapper.emitted('close')).toHaveLength(1);
         });
+    });
 
-        it('keeps Save and Cancel while the form is still a form', () => {
-            const wrapper = mountComponent();
+    it('keeps Save and Cancel while the form is still a form', () => {
+        const wrapper = mountComponent();
 
-            expect(wrapper.find('.modal__confirm').text()).toBe('Save payment method');
-            expect(wrapper.find('.modal__cancel').text()).toBe('Cancel');
-        });
+        expect(wrapper.find('.modal__confirm').text()).toBe('Save payment method');
+        expect(wrapper.find('.modal__cancel').text()).toBe('Cancel');
     });
 
     it('says so when the ways to pay cannot be loaded', async () => {

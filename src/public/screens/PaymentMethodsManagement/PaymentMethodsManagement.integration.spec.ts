@@ -206,8 +206,13 @@ describe('PaymentMethodsManagement', () => {
             expect(wrapper.text()).toContain('Add payment method');
         });
 
+        // A return from before `solvimon_intent` existed is still this screen's to confirm.
         it('offers Cancel rather than Done while nothing is stored yet', () => {
-            returnFromGateway();
+            window.history.replaceState(
+                null,
+                '',
+                '/?payment_acceptor_id=paya_1&redirectResult=res_1',
+            );
             const wrapper = mountComponent();
 
             expect(wrapper.text()).toContain('Cancel');
@@ -215,6 +220,18 @@ describe('PaymentMethodsManagement', () => {
         });
 
         // The return is answered once; what the customer adds afterwards is an ordinary add.
+        it('is adding again once the gateway turns the return down', async () => {
+            returnFromGateway();
+            const wrapper = mountComponent();
+
+            wrapper.findComponent({ name: 'PaymentMethodFormStub' }).vm.$emit('failure', 'refused');
+            await nextTick();
+            wrapper.findComponent({ name: 'PaymentMethodFormStub' }).vm.$emit('success');
+            await nextTick();
+
+            expect(wrapper.find('[data-testid="payment-method-form"]').exists()).toBe(false);
+        });
+
         it('closes the form on a method added after the confirmation', async () => {
             returnFromGateway();
             const wrapper = mountComponent();

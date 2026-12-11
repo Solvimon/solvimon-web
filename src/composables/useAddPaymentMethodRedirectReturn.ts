@@ -10,6 +10,12 @@ export interface AddPaymentMethodRedirectReturn {
     isConfirming: Readonly<Ref<boolean>>;
     /** The screen closed what it opened, so it is adding a method again rather than confirming. */
     settle: () => void;
+    /**
+     * A method was stored: whether the screen closes what it opened, which it does for every add
+     * but the one that answers the return. That one leaves the gateway's confirmation up to be
+     * read, and ends the return on the way, so the next method stored closes as any other does.
+     */
+    storedMethodCloses: () => boolean;
 }
 
 /**
@@ -49,9 +55,17 @@ export function useAddPaymentMethodRedirectReturn({
         isConfirming.value = false;
     };
 
+    const storedMethodCloses = () => {
+        if (!isConfirming.value) return true;
+
+        settle();
+        return false;
+    };
+
+    const result = { isConfirming: readonly(isConfirming), settle, storedMethodCloses };
+
     // A return sent for a payment belongs to another element on the page, not to this one.
-    if (!hasPaymentRedirectReturn('TOKENIZE'))
-        return { isConfirming: readonly(isConfirming), settle };
+    if (!hasPaymentRedirectReturn('TOKENIZE')) return result;
 
     const confirm = async () => {
         isConfirming.value = true;
@@ -92,5 +106,5 @@ export function useAddPaymentMethodRedirectReturn({
         confirmReportingFailure();
     }
 
-    return { isConfirming: readonly(isConfirming), settle };
+    return result;
 }

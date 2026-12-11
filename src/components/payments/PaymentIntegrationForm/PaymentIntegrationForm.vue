@@ -60,8 +60,9 @@ const integrationOptions = computed(() =>
 const succeededForm = ref<string>();
 
 /**
- * One form per integration *and* acceptor, which is what the list is keyed by: a payment keeps
- * every acceptor, so an integration id alone would leave an acceptor's twin on screen.
+ * What tells one form from another: a payment keeps every acceptor of an integration, so two forms
+ * on screen can share an integration. Anything that is about *this form* — the payment it has on
+ * its way, the validator that holds the others off, which one is through — goes by this.
  */
 const formKeyOf = ({ integration, payment_acceptor: acceptor }: PaymentMethodOptionResponseEntry) =>
     `${integration.id}:${acceptor.id}`;
@@ -148,7 +149,7 @@ function validateFor(formId: string, { claims }: { claims: boolean }): () => Pro
 
 // A form taken out of the list mid-payment can no longer settle its record.
 watch(
-    () => shownOptions.value.map(({ integration }) => integration.id),
+    () => shownOptions.value.map(formKeyOf),
     (formIds) => {
         if (formInFlight !== undefined && !formIds.includes(formInFlight)) {
             formInFlight = undefined;
@@ -174,7 +175,7 @@ const handlePaymentFailed = (formId: string, error: PaymentError) => {
 };
 
 const handlePaymentSuccess = (option: PaymentMethodOptionResponseEntry) => {
-    settle(option.integration.id);
+    settle(formKeyOf(option));
     // The first through is the one whose confirmation is on screen; a later one must not take it
     // away from under the customer reading it.
     succeededForm.value ??= formKeyOf(option);
@@ -214,10 +215,7 @@ function submit() {
 </script>
 
 <template>
-    <template
-        v-for="paymentMethodOption in shownOptions"
-        :key="`${paymentMethodOption.integration.id}:${paymentMethodOption.payment_acceptor.id}`"
-    >
+    <template v-for="paymentMethodOption in shownOptions" :key="formKeyOf(paymentMethodOption)">
         <!-- Adyen -->
         <PaymentIntegrationFormAdyen
             v-if="isAdyenPaymentIntegration(paymentMethodOption)"
@@ -233,16 +231,16 @@ function submit() {
                 openFirstPaymentMethod &&
                 isSelectedIntegration({ selectedIntegration, paymentMethodOption })
             "
-            :validate-on-submit="validateFor(paymentMethodOption.integration.id, { claims: false })"
+            :validate-on-submit="validateFor(formKeyOf(paymentMethodOption), { claims: false })"
             :force-store-payment-method="forceStorePaymentMethod"
             :store-payment-method="storePaymentMethod"
             :redirects-on-success="redirectsOnSuccess"
             :billing-entity-name="billingEntityName"
             @select="handleSelect"
-            @payment-failed="handlePaymentFailed(paymentMethodOption.integration.id, $event)"
+            @payment-failed="handlePaymentFailed(formKeyOf(paymentMethodOption), $event)"
             @payment-success="handlePaymentSuccess(paymentMethodOption)"
-            @invalid="(reason) => handleInvalid(paymentMethodOption.integration.id, reason)"
-            @submitting="handleSubmitting(paymentMethodOption.integration.id)"
+            @invalid="(reason) => handleInvalid(formKeyOf(paymentMethodOption), reason)"
+            @submitting="handleSubmitting(formKeyOf(paymentMethodOption))"
             @action-required="$emit('action-required')"
             @ready="$emit('ready')"
         />
@@ -261,17 +259,17 @@ function submit() {
             :selected="isSelectedIntegration({ selectedIntegration, paymentMethodOption })"
             :email="email"
             :name="name"
-            :validate-on-submit="validateFor(paymentMethodOption.integration.id, { claims: true })"
+            :validate-on-submit="validateFor(formKeyOf(paymentMethodOption), { claims: true })"
             :force-store-payment-method="forceStorePaymentMethod"
             :store-payment-method="storePaymentMethod"
             :redirects-on-success="redirectsOnSuccess"
             :billing-entity-name="billingEntityName"
             :collapsed="!openFirstPaymentMethod"
             @select="handleSelect"
-            @payment-failed="handlePaymentFailed(paymentMethodOption.integration.id, $event)"
+            @payment-failed="handlePaymentFailed(formKeyOf(paymentMethodOption), $event)"
             @payment-success="handlePaymentSuccess(paymentMethodOption)"
-            @invalid="handleInvalid(paymentMethodOption.integration.id)"
-            @submitting="handleSubmitting(paymentMethodOption.integration.id)"
+            @invalid="handleInvalid(formKeyOf(paymentMethodOption))"
+            @submitting="handleSubmitting(formKeyOf(paymentMethodOption))"
             @ready="$emit('ready')"
         />
     </template>

@@ -377,6 +377,48 @@ describe('PaymentIntegrationForm with one payment in flight across its gateway f
         });
     });
 
+    // A billing entity can put two acceptors on one integration, and a payment keeps both, so two
+    // of the forms on screen belong to the same integration. The hold-off has to tell them apart.
+    describe('between two forms of one integration', () => {
+        const twins = [
+            createPaymentMethodOptionEntry({ paymentAcceptorId: 'pa_1', integrationId: 'int_1' }),
+            createPaymentMethodOptionEntry({ paymentAcceptorId: 'pa_2', integrationId: 'int_1' }),
+        ];
+
+        it('turns the twin down while the other has a payment on its way', async () => {
+            const { all } = await mounted(twins);
+            const [first, second] = all;
+
+            first!.vm.$emit('submitting');
+
+            await expect(validate(second!)()).resolves.toBe(false);
+            await expect(validate(first!)()).resolves.toBe(true);
+        });
+
+        it('lets the twin pay once the first payment is over', async () => {
+            const { all } = await mounted(twins);
+            const [first, second] = all;
+
+            first!.vm.$emit('submitting');
+            first!.vm.$emit('payment-failed', { code: 'AUTHORIZATION_FAILED', message: 'x' });
+
+            await expect(validate(second!)()).resolves.toBe(true);
+        });
+
+        it('answers for the one that is paying, not for its twin', async () => {
+            const { wrapper, all } = await mounted(twins);
+            const [first, second] = all;
+
+            first!.vm.$emit('submitting');
+
+            second!.vm.$emit('invalid');
+            expect(wrapper.emitted('invalid')).toBeUndefined();
+
+            first!.vm.$emit('invalid');
+            expect(wrapper.emitted('invalid')).toHaveLength(1);
+        });
+    });
+
     describe('in either order and with three acceptors', () => {
         it.each([
             [0, 1],

@@ -488,6 +488,40 @@ describe('ExpressPaymentMethodApplePay', () => {
 
             expect(wrapper.emitted('submitting')).toBeFalsy();
         });
+
+        // The screen holds every other way to pay while this payment is on its way, so one Adyen
+        // abandons without reporting would leave the checkout unpayable for the life of the page.
+        it('reports a claimed payment Adyen gives up on', async () => {
+            const wrapper = await mountAndSettle();
+            await authorize({ resolve: vi.fn(), reject: vi.fn() });
+
+            applePayConfig().onError?.(new Error('gone') as never);
+
+            expect(wrapper.emitted('payment-failed')).toHaveLength(1);
+        });
+
+        it('says nothing of an error before any payment was claimed', async () => {
+            const wrapper = await mountAndSettle();
+
+            applePayConfig().onError?.(new Error('gone') as never);
+
+            expect(wrapper.emitted('payment-failed')).toBeFalsy();
+        });
+
+        it('reports a payment once, whichever of the two answers for it', async () => {
+            const wrapper = await mountAndSettle();
+            await authorize({ resolve: vi.fn(), reject: vi.fn() });
+            mockAuthorizePayment.mockResolvedValue({
+                status: 'SUCCESS',
+                payment: { result: 'AUTHORIZED' },
+            });
+
+            await submit(submitState, { resolve: vi.fn(), reject: vi.fn() });
+            applePayConfig().onError?.(new Error('gone') as never);
+
+            expect(wrapper.emitted('payment-success')).toHaveLength(1);
+            expect(wrapper.emitted('payment-failed')).toBeFalsy();
+        });
     });
 
     describe('what the sheet collected', () => {

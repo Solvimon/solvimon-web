@@ -910,6 +910,54 @@ describe('Checkout', () => {
 
                 expect(heldOff(wrapper)).toBe('false');
             });
+
+            // The sheet pays where it stands and reports a 3DS step it cannot take as a failure,
+            // so there is no return to restore the customer's details for.
+            it('saves none of the customer’s details for a redirect', async () => {
+                vi.mocked(saveFormStateForRedirect).mockClear();
+
+                await paying();
+
+                expect(saveFormStateForRedirect).not.toHaveBeenCalled();
+            });
+        });
+
+        // The sheet is not inside the held payment form, so a card payment on its way does not
+        // stop the customer opening it.
+        describe('while a card payment is on its way', () => {
+            const cardPaying = async () => {
+                mockExperimentalFeatures.value = { 'express-checkout': true };
+                paymentMethodOptions.value = [
+                    { integration: { payment_gateway: { variant: 'ADYEN' } } },
+                ];
+                const wrapper = await mountCheckout({ Skeleton: false });
+                wrapper.findComponent({ name: 'PaymentIntegrationForm' }).vm.$emit('submitting');
+                await wrapper.vm.$nextTick();
+                return wrapper;
+            };
+
+            it('turns the wallet sheet down rather than taking a second payment', async () => {
+                const wrapper = await cardPaying();
+                const validate = wrapper
+                    .findComponent({ name: 'ExpressPaymentMethods' })
+                    .props('validateOnSubmit') as () => Promise<boolean>;
+
+                await expect(validate()).resolves.toBe(false);
+                expect(settleInvoicePreview).not.toHaveBeenCalled();
+            });
+
+            // Turning the sheet down must not read as the card payment's outcome.
+            it('keeps waiting on the card payment when the sheet reports its refusal', async () => {
+                const wrapper = await cardPaying();
+
+                wrapper
+                    .findComponent({ name: 'ExpressPaymentMethods' })
+                    .vm.$emit('payment-failed', new Error('The checkout form is incomplete'));
+                await wrapper.vm.$nextTick();
+
+                expect(wrapper.find('.sv-checkout__submit').attributes('disabled')).toBe('true');
+                expect(wrapper.find('.sv-checkout__payment-error').exists()).toBe(false);
+            });
         });
 
         it('says so when an express payment does not go through', async () => {

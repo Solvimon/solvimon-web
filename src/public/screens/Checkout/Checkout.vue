@@ -224,9 +224,12 @@ const handlePaymentSubmitting = () => {
  */
 const isExpressPaymentPending = ref(false);
 
+// No form state is saved for a redirect: the sheet pays where it stands, and a 3DS step it cannot
+// carry out is reported as a failure, so there is no return to restore the customer's details for.
 const handleExpressPaymentSubmitting = () => {
     isExpressPaymentPending.value = true;
-    handlePaymentSubmitting();
+    isPaymentPending.value = true;
+    paymentErrorMessage.value = null;
 };
 
 const paymentErrorMessage = ref<string | null>(null);
@@ -287,6 +290,10 @@ const handlePaymentFailed = (error?: {
 
 /** The sheet closes with nothing on screen, so an unconfirmed outcome is explained here. */
 const handleExpressPaymentFailed = (error?: { message?: string; code?: string }) => {
+    // A sheet turned down while a card payment is on its way says nothing about that payment, and
+    // acting on it would work the pay button and the forms again while the money is still moving.
+    if (isPaymentPending.value && !isExpressPaymentPending.value) return;
+
     handlePaymentFailed(error);
 
     if (error?.code === 'PAYMENT_OUTCOME_UNCONFIRMED') {
@@ -334,6 +341,17 @@ const handleValidateOnSubmit = async () => {
         await nextTick();
     }
     return true;
+};
+
+/**
+ * The wallet sheet sits outside the held payment form, so a payment already on its way does not
+ * stop the customer opening it. It is turned down here instead: the sheet closes with its own
+ * error and the record of the payment in flight is untouched, where holding the sheet off by
+ * failing it afterwards would have released that record.
+ */
+const handleExpressValidateOnSubmit = async () => {
+    if (isPaymentPending.value) return false;
+    return handleValidateOnSubmit();
 };
 
 const hasTrialPeriod = computed(() => !!trialInvoicePreview.value);
@@ -941,6 +959,7 @@ const retryInvoicePreview = () => loadInvoicePreview().catch(() => {});
                         expressPaymentMethodBillingInformation
                     "
                     class="sv-checkout__express-payment-methods"
+                    :class="{ 'pointer-events-none opacity-60': isFormHeld }"
                     :amount="amount"
                     :country-code="checkoutForm.form.value.country"
                     :locale="locale"
@@ -948,7 +967,7 @@ const retryInvoicePreview = () => loadInvoicePreview().catch(() => {});
                     :billing-information="expressPaymentMethodBillingInformation"
                     :on-billing-information-change="onExpressBillingInformationChange"
                     :context="authorizationContext"
-                    :validate-on-submit="handleValidateOnSubmit"
+                    :validate-on-submit="handleExpressValidateOnSubmit"
                     @update-billing-information="handleUpdateBillingInformation"
                     @submitting="handleExpressPaymentSubmitting"
                     @payment-success="handlePaymentSuccess"

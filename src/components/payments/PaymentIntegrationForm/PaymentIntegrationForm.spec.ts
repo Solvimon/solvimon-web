@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
+import type { PaymentMethodOptionResponseEntry } from '@solvimon/solvimon-types';
 import PaymentIntegrationForm from './PaymentIntegrationForm.vue';
 import { createPaymentMethodOptionEntry } from '@/test-utils/paymentMethodOptionsFixture';
 
@@ -224,6 +225,37 @@ describe('PaymentIntegrationForm', () => {
 
             expect(acceptorIds(wrapper)).toEqual(['pa_1', 'pa_2']);
         });
+
+        // `options` is optional on the wire and LIVE has been seen to omit it. Keeping the first
+        // entry blindly would leave the customer the one form that renders nothing.
+        it('keeps the twin that has methods to offer, whichever comes first', () => {
+            const withOptions = createPaymentMethodOptionEntry({
+                paymentAcceptorId: 'pa_1',
+                integrationId: 'int_1',
+            });
+            const withNone = createPaymentMethodOptionEntry({
+                paymentAcceptorId: 'pa_1',
+                integrationId: 'int_1',
+                options: [],
+            });
+            const optionsOf = (wrapper: Wrapper) =>
+                forms(wrapper).map(
+                    (form) =>
+                        (
+                            (form.vm.$attrs['payment-method-option-response-entry'] ??
+                                form.vm.$attrs[
+                                    'paymentMethodOptionResponseEntry'
+                                ]) as PaymentMethodOptionResponseEntry
+                        ).options?.length,
+                );
+
+            expect(optionsOf(mountForm({ paymentMethodOptions: [withNone, withOptions] }))).toEqual(
+                [1],
+            );
+            expect(optionsOf(mountForm({ paymentMethodOptions: [withOptions, withNone] }))).toEqual(
+                [1],
+            );
+        });
     });
 
     it('opens the gateway form on its first method unless told not to', () => {
@@ -358,7 +390,6 @@ describe('PaymentIntegrationForm with one payment in flight across its gateway f
                 (f: ReturnType<typeof forms>[number]) =>
                     f.vm.$emit('payment-failed', { code: 'AUTHORIZATION_FAILED', message: 'x' }),
             ],
-            ['a success', (f: ReturnType<typeof forms>[number]) => f.vm.$emit('payment-success')],
         ])('after %s', async (_, end) => {
             const { all } = await mounted([adyen('a'), adyen('b'), adyen('c')]);
             const [a, b, c] = all;
@@ -367,6 +398,24 @@ describe('PaymentIntegrationForm with one payment in flight across its gateway f
             await expect(validate(a!)()).resolves.toBe(false);
             await expect(validate(c!)()).resolves.toBe(false);
             end(b!);
+
+            await expect(validate(a!)()).resolves.toBe(true);
+            await expect(validate(c!)()).resolves.toBe(true);
+        });
+
+        // A success takes the other forms off screen, so the record is read back from the forms
+        // the screen offers next rather than from the ones that are gone.
+        it('after a success', async () => {
+            const { wrapper, all } = await mounted([adyen('a'), adyen('b'), adyen('c')]);
+
+            all[1]!.vm.$emit('submitting');
+            all[1]!.vm.$emit('payment-success');
+            await flushPromises();
+            expect(forms(wrapper)).toHaveLength(1);
+
+            await wrapper.setProps({ paymentMethodOptions: [adyen('a'), adyen('c')] });
+            await flushPromises();
+            const [a, c] = forms(wrapper);
 
             await expect(validate(a!)()).resolves.toBe(true);
             await expect(validate(c!)()).resolves.toBe(true);
@@ -601,6 +650,84 @@ describe('PaymentIntegrationForm with one payment in flight across its gateway f
 
             await expect(validate(a!)()).resolves.toBe(true);
         });
+
+        // A wallet sheet can be opened while a card payment is already going. The card payment is
+        // the one the screen is waiting on, and the money moved: losing its outcome leaves the
+        // screen unpaid over a charge that went through.
+        it('still passes on the outcome of the form that was already paying', async () => {
+            const wrapper = mountWithOptions([adyen('a'), adyen('b')]);
+            await flushPromises();
+            const [a] = forms(wrapper);
+
+            a!.vm.$emit('submitting');
+            await wrapper.setProps({ paymentInFlightElsewhere: true });
+            a!.vm.$emit('payment-success');
+            await flushPromises();
+
+            expect(wrapper.emitted('payment-success')).toHaveLength(1);
+            expect(forms(wrapper)).toHaveLength(1);
+        });
+
+        it('still passes on a failure from the form that was already paying', async () => {
+            const wrapper = mountWithOptions([adyen('a'), adyen('b')]);
+            await flushPromises();
+            const [a] = forms(wrapper);
+
+            a!.vm.$emit('submitting');
+            await wrapper.setProps({ paymentInFlightElsewhere: true });
+            a!.vm.$emit('payment-failed', { code: 'AUTHORIZATION_FAILED', message: 'x' });
+
+            expect(wrapper.emitted('payment-failed')).toHaveLength(1);
+        });
+
+        it('sends nothing to the gateway when the screen submits anyway', async () => {
+            const wrapper = mountWithOptions([adyen('a')]);
+            await wrapper.setProps({ paymentInFlightElsewhere: true });
+            await flushPromises();
+
+            wrapper.vm.submit();
+
+            expect(wrapper.emitted('invalid')).toBeUndefined();
+        });
+    });
+
+    // A redirect return is confirmed without going through a validation, so it is the one way into
+    // the record that nothing has held off first.
+    it('leaves the record with the form that is paying when another says it is submitting', async () => {
+        const { wrapper, all } = await mounted([adyen('a'), adyen('b')]);
+        const [a, b] = all;
+
+        a!.vm.$emit('submitting');
+        b!.vm.$emit('submitting');
+
+        await expect(validate(b!)()).resolves.toBe(false);
+        a!.vm.$emit('payment-success');
+        await flushPromises();
+
+        expect(wrapper.emitted('payment-success')).toHaveLength(1);
+    });
+
+    // Its validator is dropped when it goes, and the record it would take could then never be
+    // settled by anything left on screen.
+    it('turns down a form that left the list while its validation was waiting', async () => {
+        let release: ((isValid: boolean) => void) | undefined;
+        const validateOnSubmit = vi.fn(
+            () => new Promise<boolean>((resolve) => (release = resolve)),
+        );
+        const wrapper = mountWithOptions([adyen('a'), adyen('b')], validateOnSubmit);
+        await flushPromises();
+        const [a] = forms(wrapper);
+        const pending = validate(a!)();
+
+        await wrapper.setProps({ paymentMethodOptions: [adyen('b')] });
+        await flushPromises();
+        release!(true);
+
+        await expect(pending).resolves.toBe(false);
+        const [b] = forms(wrapper);
+        release = undefined;
+        validateOnSubmit.mockResolvedValue(true);
+        await expect(validate(b!)()).resolves.toBe(true);
     });
 
     // Whether a form claims the record at validation time is a property of the gateway it renders

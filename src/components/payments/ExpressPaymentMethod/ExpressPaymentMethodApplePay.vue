@@ -71,6 +71,28 @@ const unconfirmedError = () =>
     });
 
 /**
+ * Taken when the payment is claimed and let go by whatever reports its outcome. The screen holds
+ * every other way to pay off while it is taken, so a payment nothing ever answers for would leave
+ * the checkout unpayable for the life of the page.
+ */
+let isPaymentClaimed = false;
+
+const claimPayment = () => {
+    isPaymentClaimed = true;
+    emit('submitting');
+};
+
+const reportFailure = (error: Error) => {
+    isPaymentClaimed = false;
+    emit('payment-failed', error);
+};
+
+const reportSuccess = () => {
+    isPaymentClaimed = false;
+    emit('payment-success');
+};
+
+/**
  * Where the payment is made. Adyen calls this once `onAuthorized` resolves, with the Apple Pay
  * credential already formed into a payment method — building that by hand is what put the
  * encrypted token into `browser_info`.
@@ -78,7 +100,7 @@ const unconfirmedError = () =>
 const handleSubmit = async (state: SubmitData, actions: SubmitActions) => {
     const fail = (error: Error) => {
         actions.reject();
-        emit('payment-failed', error);
+        reportFailure(error);
     };
 
     try {
@@ -104,7 +126,7 @@ const handleSubmit = async (state: SubmitData, actions: SubmitActions) => {
 
         if (isAuthorized(paymentResult)) {
             actions.resolve({ resultCode: 'Authorised' });
-            emit('payment-success');
+            reportSuccess();
             return;
         }
 
@@ -254,6 +276,16 @@ const initApplePay = async () => {
                 failureContext({ reason: 'APPLE_PAY_ERROR', cause: error }),
                 error,
             );
+
+            // Adyen gave up on a payment it had taken over, and nothing else is going to report
+            // it. Said here, or the screen waits on it and no form on the page can be paid with.
+            if (isPaymentClaimed) {
+                reportFailure(
+                    error instanceof Error
+                        ? error
+                        : new Error('Apple Pay could not complete the payment'),
+                );
+            }
         },
         /**
          * Resolving here is what starts Adyen's payment flow, which calls `onSubmit` above. The
@@ -288,13 +320,13 @@ const initApplePay = async () => {
                         failureContext({ reason: 'APPLE_PAY_FORM_INVALID' }),
                     );
                     actions.reject();
-                    emit('payment-failed', new Error('The checkout form is incomplete'));
+                    reportFailure(new Error('The checkout form is incomplete'));
                     return;
                 }
 
                 // Resolving hands the payment to Adyen, and `onSubmit` reports every outcome of
                 // it, so the hold this takes out is always let go again.
-                emit('submitting');
+                claimPayment();
                 actions.resolve();
             } catch (error) {
                 // Adyen waits on one of the two: without this the sheet hangs on the customer.
@@ -305,8 +337,7 @@ const initApplePay = async () => {
                     error,
                 );
                 actions.reject();
-                emit(
-                    'payment-failed',
+                reportFailure(
                     error instanceof Error ? error : new Error('Apple Pay authorization failed'),
                 );
             }

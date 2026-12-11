@@ -49,9 +49,14 @@ const integrationOptions = computed(() => {
             ? ({ integration }: PaymentMethodOptionResponseEntry) => integration.id
             : formKeyOf;
 
-    return props.paymentMethodOptions.filter(
-        (option, index, options) => options.findIndex((o) => keyOf(o) === keyOf(option)) === index,
-    );
+    const kept = new Map<string, PaymentMethodOptionResponseEntry>();
+    props.paymentMethodOptions.forEach((option) => {
+        const held = kept.get(keyOf(option));
+        // `options` is optional on the wire and LIVE has been seen to omit it, and a form with no
+        // method to offer renders nothing — so of two that describe one form, that one is not it.
+        if (!held || !held.options?.length) kept.set(keyOf(option), option);
+    });
+    return [...kept.values()];
 });
 
 /**
@@ -153,6 +158,10 @@ function validateFor(formId: string, { claims }: { claims: boolean }): () => Pro
             const isValid = await (props.validateOnSubmit?.() ?? Promise.resolve(true));
             if (!isValid || isHeldOff(formId)) return false;
 
+            // Taken out of the list while this was waiting, which is also what drops its validator.
+            // Letting it pay would take a record nothing left on screen could ever settle.
+            if (!validators.has(formId)) return false;
+
             if (claimRules.get(formId)) formInFlight = formId;
             return true;
         };
@@ -182,6 +191,10 @@ function settle(formId: string) {
 }
 
 const handleSubmitting = (formId: string) => {
+    // A form that did not go through its validation can still get here — a redirect return being
+    // confirmed does — so the record is not taken from the form that is already paying.
+    if (isHeldOff(formId)) return;
+
     formInFlight = formId;
     emit('submitting');
 };
@@ -193,16 +206,20 @@ const handleSubmitting = (formId: string) => {
  * is still going.
  */
 const handlePaymentFailed = (formId: string, error: PaymentError) => {
+    // Asked before settling: settling clears the record this answer is about, and the question
+    // would then be answered by whatever is paying elsewhere.
+    const heldOff = isHeldOff(formId);
     settle(formId);
-    if (isHeldOff(formId)) return;
+    if (heldOff) return;
 
     emit('payment-failed', error);
 };
 
 const handlePaymentSuccess = (option: PaymentMethodOptionResponseEntry) => {
     const formId = formKeyOf(option);
+    const heldOff = isHeldOff(formId);
     settle(formId);
-    if (isHeldOff(formId)) return;
+    if (heldOff) return;
 
     // The first through is the one whose confirmation is on screen; a later one must not take it
     // away from under the customer reading it.
@@ -224,6 +241,10 @@ const handleInvalid = (formId: string, reason?: 'NO_PAYMENT_METHOD') => {
 };
 
 function submit() {
+    // A payment is already on its way, and the screen is waiting on it: its outcome answers this
+    // click too. Reaching the gateway here would only have it report an invalid nobody can act on.
+    if (formInFlight !== undefined || props.paymentInFlightElsewhere) return;
+
     if (!selectedIntegration.value) {
         showIntegrationError.value = true;
         void props.validateOnSubmit?.();

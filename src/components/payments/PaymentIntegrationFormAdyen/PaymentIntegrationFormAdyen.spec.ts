@@ -727,6 +727,28 @@ describe('PaymentIntegrationFormAdyen', () => {
             vi.mocked(getQueryParam).mockImplementation(() => null);
         });
 
+        // The screen is a fresh page load, so nothing is holding the other forms off yet; the
+        // payment being confirmed is as much in flight as one sent from here.
+        it('tells the screen the returned payment is on its way before confirming it', async () => {
+            mockGetPaymentDetails.mockResolvedValue({ payment_status: 'SUCCESS' });
+
+            const wrapper = await mountComponent();
+
+            expect(wrapper.emitted('submitting')).toHaveLength(1);
+        });
+
+        it.each([
+            ['refused', { payment_status: 'REFUSED' }],
+            ['unconfirmed', { payment_status: 'ACTION_REQUIRED' }],
+        ])('still reports its outcome when the returned payment is %s', async (_, details) => {
+            mockGetPaymentDetails.mockResolvedValue(details);
+
+            const wrapper = await mountComponent();
+
+            expect(wrapper.emitted('submitting')).toHaveLength(1);
+            expect(wrapper.emitted('payment-failed')).toHaveLength(1);
+        });
+
         // PayInvoice relies on the card: without it, "Pay" stayed on screen after a payment.
         it('shows the completed card and keeps the drop-in away after a successful payment', async () => {
             mockGetPaymentDetails.mockResolvedValue({ payment_status: 'SUCCESS' });

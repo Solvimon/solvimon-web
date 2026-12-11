@@ -89,6 +89,35 @@ describe('PaymentIntegrationForm', () => {
         expect(wrapper.emitted('select')).toEqual([[selection]]);
     });
 
+    // A form that is through swaps its fields for a confirmation, which a screen may leave up for
+    // the customer to read. Another gateway's form left live under it takes an Enter in its card
+    // fields or its own wallet button without the screen ever asking.
+    describe('once one gateway is through', () => {
+        const twoGateways = [adyen('int_1'), stripe('int_2')];
+
+        it('is the only form left on screen', async () => {
+            const wrapper = mountForm({ paymentMethodOptions: twoGateways });
+            expect(forms(wrapper)).toHaveLength(2);
+
+            forms(wrapper)[0]!.vm.$emit('payment-success');
+            await flushPromises();
+
+            expect(forms(wrapper)).toHaveLength(1);
+            expect(wrapper.findComponent({ name: 'PaymentIntegrationFormStripe' }).exists()).toBe(
+                false,
+            );
+        });
+
+        it('leaves both up while neither is through', async () => {
+            const wrapper = mountForm({ paymentMethodOptions: twoGateways });
+
+            forms(wrapper)[0]!.vm.$emit('payment-failed', { code: 'AUTHORIZATION_FAILED' });
+            await flushPromises();
+
+            expect(forms(wrapper)).toHaveLength(2);
+        });
+    });
+
     describe('with several acceptors on one integration', () => {
         const sharedIntegration = [
             createPaymentMethodOptionEntry({ paymentAcceptorId: 'pa_1', integrationId: 'int_1' }),

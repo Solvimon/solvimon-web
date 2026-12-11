@@ -50,11 +50,29 @@ const integrationOptions = computed(() =>
         : props.paymentMethodOptions,
 );
 
+/**
+ * The integration that put a payment or a method through. A form that is through swaps its fields
+ * for a confirmation, and a screen may leave that on screen for the customer to read — so the other
+ * forms have to go, or one of them sits there live underneath it. They take an Enter in their card
+ * fields or their own wallet button without the screen, which would store a second method nobody
+ * asked for.
+ */
+const succeededFormId = ref<string>();
+
+/** Once one is through it is the only one left; until then, every way to pay is on offer. */
+const shownOptions = computed(() =>
+    succeededFormId.value
+        ? integrationOptions.value.filter(
+              ({ integration }) => integration.id === succeededFormId.value,
+          )
+        : integrationOptions.value,
+);
+
 const userSelectedIntegration = ref<PaymentGatewayVariant>();
 const selectedIntegration = computed(
     () =>
         userSelectedIntegration.value ??
-        integrationOptions.value[0]?.integration.payment_gateway?.variant,
+        shownOptions.value[0]?.integration.payment_gateway?.variant,
 );
 
 const integrationRefs = ref(new Map());
@@ -105,7 +123,7 @@ function validateFor(formId: string, { claims }: { claims: boolean }): () => Pro
 
 // A form taken out of the list mid-payment can no longer settle its record.
 watch(
-    () => integrationOptions.value.map(({ integration }) => integration.id),
+    () => shownOptions.value.map(({ integration }) => integration.id),
     (formIds) => {
         if (formInFlight !== undefined && !formIds.includes(formInFlight)) {
             formInFlight = undefined;
@@ -132,6 +150,7 @@ const handlePaymentFailed = (formId: string, error: PaymentError) => {
 
 const handlePaymentSuccess = (formId: string) => {
     settle(formId);
+    succeededFormId.value = formId;
     emit('payment-success');
 };
 
@@ -169,7 +188,7 @@ function submit() {
 
 <template>
     <template
-        v-for="paymentMethodOption in integrationOptions"
+        v-for="paymentMethodOption in shownOptions"
         :key="`${paymentMethodOption.integration.id}:${paymentMethodOption.payment_acceptor.id}`"
     >
         <!-- Adyen -->

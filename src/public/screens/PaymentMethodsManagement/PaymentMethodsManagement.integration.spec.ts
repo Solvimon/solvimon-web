@@ -167,12 +167,15 @@ describe('PaymentMethodsManagement', () => {
     describe('coming back from a gateway redirect', () => {
         afterEach(() => window.history.replaceState(null, '', '/'));
 
-        it('opens the form so it can confirm the method', () => {
+        const returnFromGateway = () =>
             window.history.replaceState(
                 null,
                 '',
-                '/?payment_acceptor_id=paya_1&redirectResult=res_1',
+                '/?payment_acceptor_id=paya_1&redirectResult=res_1&solvimon_intent=TOKENIZE',
             );
+
+        it('opens the form so it can confirm the method', () => {
+            returnFromGateway();
 
             const wrapper = mountComponent();
 
@@ -183,6 +186,31 @@ describe('PaymentMethodsManagement', () => {
             const wrapper = mountComponent();
 
             expect(wrapper.find('[data-testid="payment-method-form"]').exists()).toBe(false);
+        });
+
+        // The confirmation is the first the customer sees of a method they authorised minutes ago
+        // at their bank, and it lands a second after the page comes back.
+        it('leaves the confirmation up for the customer to read, and to close', async () => {
+            returnFromGateway();
+            const wrapper = mountComponent();
+
+            wrapper.findComponent({ name: 'PaymentMethodFormStub' }).vm.$emit('success');
+            await nextTick();
+
+            expect(wrapper.find('[data-testid="payment-method-form"]').exists()).toBe(true);
+            expect(getButtonByText(wrapper, 'Done').exists()).toBe(true);
+
+            await getButtonByText(wrapper, 'Done').trigger('click');
+
+            expect(wrapper.find('[data-testid="payment-method-form"]').exists()).toBe(false);
+            expect(wrapper.text()).toContain('Add payment method');
+        });
+
+        it('offers Cancel rather than Done while nothing is stored yet', () => {
+            returnFromGateway();
+            const wrapper = mountComponent();
+
+            expect(getButtonByText(wrapper, 'Cancel').exists()).toBe(true);
         });
     });
 

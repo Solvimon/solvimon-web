@@ -418,6 +418,7 @@
   "screens.payment_method_management.add_button": "Add payment method",
   "screens.payment_method_management.cancel_button": "Cancel",
   "screens.payment_method_management.description": "Add a new payment method or set a default payment method for your payments.",
+  "screens.payment_method_management.done_button": "Done",
   "screens.payment_method_management.list_title": "Your payment methods",
   "screens.payment_method_management.title": "Payment methods",
   "sdk.invoice_details.customer_billing_information.title": "Your billing information",

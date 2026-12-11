@@ -418,6 +418,7 @@
     "screens.payment_method_management.add_button": "Zahlungsmethode hinzufügen",
     "screens.payment_method_management.cancel_button": "Abbrechen",
     "screens.payment_method_management.description": "Fügen Sie eine neue Zahlungsmethode hinzu oder legen Sie eine Standardzahlungsmethode für Ihre Zahlungen fest.",
+    "screens.payment_method_management.done_button": "Fertig",
     "screens.payment_method_management.list_title": "Ihre Zahlungsmethoden",
     "screens.payment_method_management.title": "Zahlungsmethoden",
     "sdk.invoice_details.customer_billing_information.title": "Ihre Rechnungsdaten",

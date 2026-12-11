@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Manage subscription says it does not know yet, rather than yes, when asked whether a payment method can be added to a subscription it has not loaded. The form that offers adding one is drawn only once the subscription has landed, so nothing was on screen to act on the premature yes, but the form offers it unless told otherwise and the confirmation of a gateway return had to work around the answer rather than read it. Both now take it as it comes, and a subscription that accepts no gateway is still never offered one.
+
 - A payment form held while a payment is on its way is now out of the keyboard's reach as well as the pointer's. It was only dimmed and made unclickable, so a gateway's own fields still took an Enter — a customer could switch method or retype a card while the payment they had started was on its way. The pay-invoice screen already did this; the checkout and every screen that offers adding a payment method now do too. A form the gateway has put through keeps whatever its drop-in leaves behind out of reach in the same way, while its confirmation stays readable to a screen reader — including on a checkout session, which goes on waiting for its completion for up to a minute after the payment itself is through, and which held the form for all of it. A form the gateway is waiting on, such as a 3DS challenge drawn inside it, stays within reach as before.
 
 - After a gateway's confirmation, the add payment method modal on Manage subscription offers one Done button rather than a Save for a method that is already stored and a Cancel that read as undoing it. The payment methods screen already said Done; both now take the word from one place.

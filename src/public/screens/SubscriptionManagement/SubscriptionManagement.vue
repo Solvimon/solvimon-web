@@ -262,8 +262,15 @@ const abandonRestore = () => {
     keptSelection.clear();
 };
 
-/** A subscription that accepts no gateway has no way to store a method for it either. */
-const canAddPaymentMethod = computed(() => subscription.value?.payment_acceptor_ids?.length !== 0);
+/**
+ * A subscription that accepts no gateway has no way to store a method for it either, and
+ * `undefined` until the subscription says — offering it before that is offering a form for
+ * something that may well not take one. Readers spell out what they make of that: the form offers
+ * it unless told otherwise, so the binding below says no rather than passing the `undefined` on.
+ */
+const canAddPaymentMethod = computed(() =>
+    subscription.value ? subscription.value.payment_acceptor_ids?.length !== 0 : undefined,
+);
 
 /**
  * The form starts on what the schedule already has enabled, so the ids of the groups that are not
@@ -714,7 +721,7 @@ const closeAddPaymentMethod = () => {
 const { isConfirming: isConfirmingPaymentRedirect, settle: settlePaymentRedirect } =
     useAddPaymentMethodRedirectReturn({
         open: openAddPaymentMethod,
-        when: () => (subscription.value ? canAddPaymentMethod.value : undefined),
+        when: () => canAddPaymentMethod.value,
     });
 
 /** Reloaded, so the form picks up the stored method and selects it. */
@@ -904,7 +911,7 @@ const submitButtonAttrs = computed(() => {
                 :currency="subscription?.billing_currency"
                 :disabled="isUpdating || isUpdateUnconfirmed"
                 :avatar="avatar"
-                :can-add-payment-method="canAddPaymentMethod"
+                :can-add-payment-method="canAddPaymentMethod === true"
                 @submit="handleUpdate"
                 @add-payment-method="openAddPaymentMethod"
             />

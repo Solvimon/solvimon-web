@@ -179,7 +179,11 @@ const openPaymentMethodsModal = async (start: PaymentMethodsModalStep): Promise<
 
 const { isConfirming: isConfirmingPaymentRedirect, settle: settlePaymentRedirect } =
     useAddPaymentMethodRedirectReturn({
-        open: () => void openPaymentMethodsModal('ADD_PAYMENT_METHOD'),
+        open: async () => {
+            await openPaymentMethodsModal('ADD_PAYMENT_METHOD');
+            // It gives up when the options turn out to offer nothing to add.
+            return isPaymentMethodsModalShown.value;
+        },
     });
 
 const closePaymentMethodsModal = () => {

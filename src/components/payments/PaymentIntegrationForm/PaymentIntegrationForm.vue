@@ -51,11 +51,11 @@ const integrationOptions = computed(() =>
 );
 
 /**
- * The integration that put a payment or a method through. A form that is through swaps its fields
- * for a confirmation, and a screen may leave that on screen for the customer to read — so the other
- * forms have to go, or one of them sits there live underneath it. They take an Enter in their card
- * fields or their own wallet button without the screen, which would store a second method nobody
- * asked for.
+ * The form that put a payment or a method through, by the key below. A form that is through swaps
+ * its fields for a confirmation, and a screen may leave that on screen for the customer to read —
+ * so the other forms have to go, or one of them sits there live underneath it. They take an Enter
+ * in their card fields or their own wallet button without the screen, which would store a second
+ * method nobody asked for.
  */
 const succeededForm = ref<string>();
 

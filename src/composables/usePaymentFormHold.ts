@@ -7,9 +7,17 @@ import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
  * Not while the gateway is waiting on the customer: Adyen draws a 3DS challenge, a QR code and the
  * like inside the form, and a held form would leave the customer unable to reach it. The pay
  * button stays off either way; the form itself takes one payment at a time.
+ *
+ * `isPaymentThrough` is for a screen that goes on waiting after the payment itself is through — a
+ * checkout session polls for its completion for up to a minute — and only parts the two holds
+ * below. Screens that let go of the payment on success need not pass it.
  */
-export function usePaymentFormHold(isPaymentPending: Ref<boolean>): {
+export function usePaymentFormHold(
+    isPaymentPending: Ref<boolean>,
+    isPaymentThrough?: Ref<boolean>,
+): {
     isFormHeld: ComputedRef<boolean>;
+    isFormOutOfReach: ComputedRef<boolean>;
     handleActionRequired: () => void;
 } {
     const isAwaitingCustomer = ref(false);
@@ -22,8 +30,17 @@ export function usePaymentFormHold(isPaymentPending: Ref<boolean>): {
         { flush: 'sync' },
     );
 
+    const isFormHeld = computed(() => isPaymentPending.value && !isAwaitingCustomer.value);
+
     return {
-        isFormHeld: computed(() => isPaymentPending.value && !isAwaitingCustomer.value),
+        isFormHeld,
+        /**
+         * Whether the form is out of the keyboard's reach as well, which `inert` is for. A form the
+         * gateway has put through shows a confirmation where its fields were: there is nothing left
+         * to type into, and `inert` over it would take that confirmation out of the accessibility
+         * tree for as long as the screen waits.
+         */
+        isFormOutOfReach: computed(() => isFormHeld.value && !isPaymentThrough?.value),
         handleActionRequired: () => {
             isAwaitingCustomer.value = true;
         },

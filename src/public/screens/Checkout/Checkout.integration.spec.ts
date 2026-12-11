@@ -1513,6 +1513,21 @@ describe('Checkout', () => {
             expect(submit().attributes('loading')).toBe('true');
         });
 
+        // The gateway has swapped its fields for a confirmation by the time the flow is waiting,
+        // and it waits for up to a minute. Inert over the form would take that confirmation out of
+        // the accessibility tree for all of it, so the hold stops at the keyboard here.
+        it('leaves the confirmation within reach while it waits, holding the form as before', async () => {
+            const { wrapper, form } = await mountFlow();
+
+            form().vm.$emit('payment-success');
+            await wrapper.vm.$nextTick();
+
+            expect(form().element.closest('[inert]')).toBe(null);
+            expect(wrapper.find('.sv-checkout__payment-form .pointer-events-none').exists()).toBe(
+                true,
+            );
+        });
+
         // A session waits on its own completion after a payment, so the branch that does the
         // waiting is the one that has to let the wallet's hold go with it.
         it('lets the wallet’s hold go once its payment is through', async () => {

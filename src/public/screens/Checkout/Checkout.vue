@@ -153,7 +153,16 @@ const isExpressCheckoutEnabled = computed(
 );
 
 const isPaymentPending = ref(false);
-const { isFormHeld, handleActionRequired } = usePaymentFormHold(isPaymentPending);
+/**
+ * The gateway has the payment. A session goes on waiting from here — it polls for its completion —
+ * so the hold outlives the payment, and what the form shows by then is a confirmation, not fields.
+ * Never unset: the session either completes, redirects, or ends on its own processing screen.
+ */
+const isPaymentThrough = ref(false);
+const { isFormHeld, isFormOutOfReach, handleActionRequired } = usePaymentFormHold(
+    isPaymentPending,
+    isPaymentThrough,
+);
 
 const validatedForms = computed(
     () => customerForms?.value.map(({ form }) => form) ?? [checkoutForm],
@@ -819,6 +828,7 @@ const handlePaymentSuccess = () => {
     // The wallet payment is over however this screen goes on: a session still waiting on its
     // completion is held by `isPaymentPending`, which that branch keeps on.
     isExpressPaymentPending.value = false;
+    isPaymentThrough.value = true;
 
     if (payment?.awaitCompletion) {
         isPaymentPending.value = true;
@@ -1162,7 +1172,7 @@ const retryInvoicePreview = () => loadInvoicePreview().catch(() => {});
                             >
                                 <div
                                     :class="{ 'pointer-events-none opacity-60': isFormHeld }"
-                                    :inert="isFormHeld || undefined"
+                                    :inert="isFormOutOfReach || undefined"
                                 >
                                     <PaymentIntegrationForm
                                         ref="paymentIntegrationFormRef"

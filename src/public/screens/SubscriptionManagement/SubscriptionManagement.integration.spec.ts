@@ -801,6 +801,14 @@ describe('SubscriptionManagement', () => {
             expect(mockFetchAll).toHaveBeenCalled();
         });
 
+        it('opens nothing before the subscription says whether it takes a method at all', async () => {
+            redirectReturn.value = true;
+            const wrapper = mountComponent({ currentPricingId: 'pri_5000', subscription: null });
+            await flushPromises();
+
+            expect(wrapper.findComponent({ name: 'AddPaymentMethodModal' }).exists()).toBe(false);
+        });
+
         it('opens no modal for a subscription that accepts no gateway', async () => {
             redirectReturn.value = true;
             const wrapper = mountComponent({

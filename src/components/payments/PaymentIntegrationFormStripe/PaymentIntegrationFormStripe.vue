@@ -19,7 +19,7 @@ import PaymentErrorCard from '@/components/payments/PaymentErrorCard/PaymentErro
 import type { SdkError } from '@/types/errors';
 import { createPaymentsService } from '@/services/payments';
 import { createPaymentMethodsService } from '@/services/paymentMethods';
-import { createReturnUrl } from '@/utils/adyen';
+import { createReturnUrl } from '@/utils/paymentRedirect';
 import {
     clearPaymentRedirectParams,
     readStripeRedirectReturn,
@@ -53,6 +53,7 @@ const showPaymentSuccess = ref<boolean>(false);
 const integrationError = ref<SdkError>();
 const redirectReturn = readStripeRedirectReturn(
     props.paymentMethodOptionResponseEntry.payment_acceptor.id,
+    props.variant,
 );
 // The form stays away until the payment the customer came back from is settled, so it cannot be
 // paid a second time in the meantime.

@@ -9,12 +9,10 @@ import {
     getAdyenDropInPaymentMethods,
     mapAdyenPaymentMethods,
     mapAdyenPaymentMethod,
-    createReturnUrl,
     getAdyenEnvironmentFromPaymentMethodOptionsResponse,
     getAdyenExpressCheckoutConfiguration,
     transformObjectToAdyenObject,
 } from './adyen';
-import { PAYMENT_ACCEPTOR_ID_QUERY_STRING } from './paymentRedirect';
 
 // Helper function to create a minimal PaymentAcceptor
 function createMockPaymentAcceptor(overrides: Partial<PaymentAcceptor> = {}): PaymentAcceptor {
@@ -320,83 +318,6 @@ describe('adyen utils', () => {
                     excludeExpressPaymentMethods: true,
                 }),
             ).toEqual([]);
-        });
-    });
-
-    describe('createReturnUrl', () => {
-        let originalLocation: Location;
-
-        beforeEach(() => {
-            // Save original location
-            originalLocation = window.location;
-            // Mock window.location.href using defineProperty
-            Object.defineProperty(window, 'location', {
-                writable: true,
-                value: { ...window.location, href: 'https://example.com/checkout' },
-            });
-        });
-
-        afterEach(() => {
-            // Restore original location
-            Object.defineProperty(window, 'location', {
-                writable: true,
-                value: originalLocation,
-            });
-        });
-
-        it('names what the customer was sent away for, so another element leaves it alone', () => {
-            const result = createReturnUrl({
-                paymentAcceptorId: 'paya_123',
-                intent: 'TOKENIZE',
-            });
-
-            expect(new URL(result).searchParams.get('solvimon_intent')).toBe('TOKENIZE');
-        });
-
-        it('should create return URL with payment acceptor ID', () => {
-            const result = createReturnUrl({
-                paymentAcceptorId: 'paya_123',
-                intent: 'AUTHORIZE',
-            });
-
-            const url = new URL(result);
-            expect(url.searchParams.get(PAYMENT_ACCEPTOR_ID_QUERY_STRING)).toBe('paya_123');
-        });
-
-        it('should use provided redirect URL', () => {
-            const result = createReturnUrl({
-                paymentAcceptorId: 'paya_123',
-                intent: 'AUTHORIZE',
-                redirectUrl: 'https://custom.com/payment',
-            });
-
-            const url = new URL(result);
-            expect(url.origin).toBe('https://custom.com');
-            expect(url.pathname).toBe('/payment');
-            expect(url.searchParams.get(PAYMENT_ACCEPTOR_ID_QUERY_STRING)).toBe('paya_123');
-        });
-
-        it('should preserve existing query parameters', () => {
-            const result = createReturnUrl({
-                paymentAcceptorId: 'paya_123',
-                intent: 'AUTHORIZE',
-                redirectUrl: 'https://example.com/checkout?existing=param',
-            });
-
-            const url = new URL(result);
-            expect(url.searchParams.get('existing')).toBe('param');
-            expect(url.searchParams.get(PAYMENT_ACCEPTOR_ID_QUERY_STRING)).toBe('paya_123');
-        });
-
-        it('should override existing payment acceptor ID if present', () => {
-            const result = createReturnUrl({
-                paymentAcceptorId: 'paya_new',
-                intent: 'AUTHORIZE',
-                redirectUrl: 'https://example.com/checkout?payment_acceptor_id=paya_old',
-            });
-
-            const url = new URL(result);
-            expect(url.searchParams.get(PAYMENT_ACCEPTOR_ID_QUERY_STRING)).toBe('paya_new');
         });
     });
 

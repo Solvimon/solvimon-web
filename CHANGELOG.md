@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A gateway's redirect return is acted on only by the element that sent the customer away. The return carried the payment acceptor and nothing else, so on a page holding more than one of the SDK's elements — a pay-invoice beside a subscription or a customer overview — whichever matched the acceptor first confirmed the answer and took the parameters out of the address, leaving the element that was actually waiting for it unable to confirm anything. The return URL now also names what the customer was sent away for — paying, or storing a method — and both the screens that open a form and the forms that confirm a return act only on their own. Elements doing different things can share an acceptor; two doing the same thing still cannot be told apart, so those still need one each. A return from a version before this one names nothing and is still answered, so a customer part-way through one is not left stranded.
+
 ## [0.1.0-alpha.37] - 2026-12-10
 
 ### Added
@@ -41,8 +45,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `customer.options` (`edit_customer_details`, `download_invoice`, `pay_open_invoice`, `combine_open_invoices`) from `CustomerPortalUrl` and `CustomerPortalUrlPayload`. The SDK never read it. A host that sets or reads it through these types gets a compile error and can delete it.
 
 ### Fixed
-
-- A gateway's redirect return is acted on only by the element that sent the customer away. The return carried the payment acceptor and nothing else, so on a page holding more than one of the SDK's elements — a pay-invoice beside a subscription or a customer overview — whichever matched the acceptor first confirmed the answer and took the parameters out of the address, leaving the element that was actually waiting for it unable to confirm anything. The return URL now also names what the customer was sent away for, and each element answers only to its own. A return from a version before this one names nothing and is still answered, so a customer part-way through one is not left stranded.
 
 - The plan and add-ons picked on **Manage subscription** survive a payment gateway's redirect. Adding a method with iDEAL or a 3-D Secure challenge navigates away from the page, and the screen came back with every choice reset to what the subscription already had, so the customer had to pick the upgrade again. The choice is kept for the length of the trip and put back on the way in, and anything it names that has since gone — a plan no longer in the group, a pricing the plan no longer holds — is dropped rather than restored.
 

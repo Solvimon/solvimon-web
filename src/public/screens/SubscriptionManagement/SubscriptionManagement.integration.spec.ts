@@ -86,7 +86,8 @@ vi.mock('@/composables/useCustomer', async () => {
 
 vi.mock('@/utils/paymentRedirect', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/utils/paymentRedirect')>()),
-    hasPaymentRedirectReturn: () => redirectReturn.value,
+    // Both screens store a method; a return sent for a payment belongs to another element.
+    hasPaymentRedirectReturn: (intent: string) => redirectReturn.value && intent === 'TOKENIZE',
 }));
 
 // Stores the method through the payment gateway; its own spec covers that.

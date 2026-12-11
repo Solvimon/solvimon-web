@@ -713,6 +713,22 @@ describe('PaymentIntegrationFormAdyen', () => {
             expect(wrapper.emitted('payment-success')).toHaveLength(1);
             expect(wrapper.findComponent({ name: 'PaymentCompletedCard' }).exists()).toBe(true);
         });
+
+        // Taking the drop-in away is Adyen's to do and can leave fields behind, which would take an
+        // Enter under the confirmation. The confirmation itself stays out of the inert part.
+        it('puts what the drop-in leaves behind out of reach once the payment is through', async () => {
+            const wrapper = await mountComponent();
+
+            expect(wrapper.find('[inert]').exists()).toBe(false);
+
+            captured.checkoutConfig?.onPaymentCompleted?.({ resultCode: 'Authorised' });
+            await flushPromises();
+
+            expect(wrapper.find('[inert]').exists()).toBe(true);
+            expect(
+                wrapper.findComponent({ name: 'PaymentCompletedCard' }).attributes('inert'),
+            ).toBe(undefined);
+        });
     });
 
     describe('returning from a redirect', () => {

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A payment method added through a gateway that redirects, such as iDEAL, is confirmed in view on the payment methods screen. The screen closed its form the moment the gateway's confirmation landed, a second after the customer came back, so all they saw was a flash — and the list it left them with is the host's to reload, which the SDK cannot promise had happened yet. The confirmation now stays up, with a Done button under it, while a method added without leaving the page still closes the form as before.
+
 - A gateway's redirect return is acted on only by the element that sent the customer away. The return carried the payment acceptor and nothing else, so on a page holding more than one of the SDK's elements — a pay-invoice beside a subscription or a customer overview — whichever matched the acceptor first confirmed the answer and took the parameters out of the address, leaving the element that was actually waiting for it unable to confirm anything. The return URL now also names what the customer was sent away for — paying, or storing a method — and both the screens that open a form and the forms that confirm a return act only on their own. Elements doing different things can share an acceptor; two doing the same thing still cannot be told apart, so those still need one each. A return from a version before this one names nothing and is still answered, so a customer part-way through one is not left stranded.
 
 ## [0.1.0-alpha.37] - 2026-12-10

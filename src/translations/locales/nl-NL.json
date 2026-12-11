@@ -418,6 +418,7 @@
     "screens.payment_method_management.add_button": "Betaalmethode toevoegen",
     "screens.payment_method_management.cancel_button": "Annuleren",
     "screens.payment_method_management.description": "Voeg een nieuwe betaalmethode toe of stel een standaard betaalmethode in voor uw betalingen.",
+    "screens.payment_method_management.done_button": "Klaar",
     "screens.payment_method_management.list_title": "Jouw betaalmethoden",
     "screens.payment_method_management.title": "Betaalmethoden",
     "sdk.invoice_details.customer_billing_information.title": "Jouw factuur gegevens",

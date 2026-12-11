@@ -1675,6 +1675,10 @@
     "defaultMessage": "Add a new payment method or set a default payment method for your payments.",
     "description": "The descriptive text for the payment method management screen"
   },
+  "screens.payment_method_management.done_button": {
+    "defaultMessage": "Done",
+    "description": "Button closing the confirmation of a payment method stored at a gateway on the payment method management screen"
+  },
   "screens.payment_method_management.list_title": {
     "defaultMessage": "Your payment methods",
     "description": "The title above the list of saved payment methods on the payment method management screen"

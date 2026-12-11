@@ -418,6 +418,7 @@
     "screens.payment_method_management.add_button": "Aggiungi metodo di pagamento",
     "screens.payment_method_management.cancel_button": "Annulla",
     "screens.payment_method_management.description": "Aggiungi un nuovo metodo di pagamento o imposta un metodo di pagamento predefinito per i tuoi pagamenti.",
+    "screens.payment_method_management.done_button": "Fatto",
     "screens.payment_method_management.list_title": "I tuoi metodi di pagamento",
     "screens.payment_method_management.title": "Metodi di pagamento",
     "sdk.invoice_details.customer_billing_information.title": "I tuoi dati di fatturazione",

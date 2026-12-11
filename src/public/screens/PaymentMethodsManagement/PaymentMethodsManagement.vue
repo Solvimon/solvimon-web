@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Button, Section, useIntl } from '@solvimon/solvimon-ui';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import type { PaymentMethodsManagementProps } from './PaymentMethodsManagement.types';
 import ScreenTitle from '@/components/shared/ScreenTitle/ScreenTitle.vue';
 import { ContentWithAsideLayout } from '@/layouts';
@@ -16,16 +16,48 @@ const { $t } = useIntl();
 const showPaymentMethodForm = ref(false);
 
 // Back from a 3DS or bank redirect: only the form can confirm the method, so it opens on its own.
-useAddPaymentMethodRedirectReturn({ open: () => (showPaymentMethodForm.value = true) });
+const { isConfirming, settle } = useAddPaymentMethodRedirectReturn({
+    open: () => (showPaymentMethodForm.value = true),
+});
+
+/** Whether the gateway's confirmation is on screen, waiting for the customer to read it. */
+const isShowingConfirmation = ref(false);
 
 /**
- * The new method appears in the list above, which is confirmation enough. Leaving the spent form
- * open would sit a save button under it with nothing left to save.
+ * A method added here needs no confirmation of its own: the customer watched it happen and it
+ * appears in the list above, while leaving the spent form open would sit a save button under it
+ * with nothing left to save. One authorised at a gateway is the other way round — the confirmation
+ * is the first the customer sees of it, a second after the page came back, so it stays up.
  */
 const handleAdded = () => {
-    showPaymentMethodForm.value = false;
+    if (isConfirming.value) isShowingConfirmation.value = true;
+    else showPaymentMethodForm.value = false;
+
     emit('added');
 };
+
+const closePaymentMethodForm = () => {
+    showPaymentMethodForm.value = false;
+    isShowingConfirmation.value = false;
+    settle();
+};
+
+/** Cancelling is for a form with something still in it; a stored method is only left behind. */
+const closeButtonLabel = computed(() =>
+    isShowingConfirmation.value
+        ? $t({
+              defaultMessage: 'Done',
+              id: 'screens.payment_method_management.done_button',
+              description:
+                  'Button closing the confirmation of a payment method stored at a gateway on the payment method management screen',
+          })
+        : $t({
+              defaultMessage: 'Cancel',
+              id: 'screens.payment_method_management.cancel_button',
+              description:
+                  'Button closing the add payment method form on the payment method management screen',
+          }),
+);
 </script>
 
 <template>
@@ -79,15 +111,8 @@ const handleAdded = () => {
             />
 
             <template v-if="showPaymentMethodForm">
-                <Button intent="secondary" @click="showPaymentMethodForm = false">
-                    {{
-                        $t({
-                            defaultMessage: 'Cancel',
-                            id: 'screens.payment_method_management.cancel_button',
-                            description:
-                                'Button closing the add payment method form on the payment method management screen',
-                        })
-                    }}
+                <Button intent="secondary" @click="closePaymentMethodForm">
+                    {{ closeButtonLabel }}
                 </Button>
             </template>
             <template v-else>

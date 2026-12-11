@@ -57,16 +57,26 @@ const integrationOptions = computed(() =>
  * fields or their own wallet button without the screen, which would store a second method nobody
  * asked for.
  */
-const succeededFormId = ref<string>();
+const succeededForm = ref<string>();
 
-/** Once one is through it is the only one left; until then, every way to pay is on offer. */
-const shownOptions = computed(() =>
-    succeededFormId.value
-        ? integrationOptions.value.filter(
-              ({ integration }) => integration.id === succeededFormId.value,
-          )
-        : integrationOptions.value,
-);
+/**
+ * One form per integration *and* acceptor, which is what the list is keyed by: a payment keeps
+ * every acceptor, so an integration id alone would leave an acceptor's twin on screen.
+ */
+const formKeyOf = ({ integration, payment_acceptor: acceptor }: PaymentMethodOptionResponseEntry) =>
+    `${integration.id}:${acceptor.id}`;
+
+/**
+ * Once one is through it is the only one left; until then, every way to pay is on offer. Options
+ * that have moved on and no longer hold it are shown as they are: whatever can be paid with now.
+ */
+const shownOptions = computed(() => {
+    const succeeded = succeededForm.value;
+    if (!succeeded) return integrationOptions.value;
+
+    const kept = integrationOptions.value.filter((option) => formKeyOf(option) === succeeded);
+    return kept.length ? kept : integrationOptions.value;
+});
 
 const userSelectedIntegration = ref<PaymentGatewayVariant>();
 const selectedIntegration = computed(
@@ -84,9 +94,24 @@ const handleSelect = (selection: SelectedPaymentMethod) => {
     emit('select', selection);
 };
 
+/**
+ * Kept by gateway, which is what `submit` has to go on. Two integrations of one gateway therefore
+ * share an entry, so a form leaving the list only clears it when it is still the one in there —
+ * otherwise the one that is through would have its own record wiped by the twin that unmounted.
+ */
 const setIntegrationRef = (paymentMethodOption: PaymentMethodOptionResponseEntry) => {
-    return (el: unknown) =>
-        integrationRefs.value.set(paymentMethodOption.integration.payment_gateway?.variant, el);
+    const variant = paymentMethodOption.integration.payment_gateway?.variant;
+    let own: unknown;
+
+    return (el: unknown) => {
+        if (el) {
+            own = el;
+            integrationRefs.value.set(variant, el);
+            return;
+        }
+
+        if (integrationRefs.value.get(variant) === own) integrationRefs.value.delete(variant);
+    };
 };
 
 /**
@@ -148,9 +173,11 @@ const handlePaymentFailed = (formId: string, error: PaymentError) => {
     emit('payment-failed', error);
 };
 
-const handlePaymentSuccess = (formId: string) => {
-    settle(formId);
-    succeededFormId.value = formId;
+const handlePaymentSuccess = (option: PaymentMethodOptionResponseEntry) => {
+    settle(option.integration.id);
+    // The first through is the one whose confirmation is on screen; a later one must not take it
+    // away from under the customer reading it.
+    succeededForm.value ??= formKeyOf(option);
     emit('payment-success');
 };
 
@@ -213,7 +240,7 @@ function submit() {
             :billing-entity-name="billingEntityName"
             @select="handleSelect"
             @payment-failed="handlePaymentFailed(paymentMethodOption.integration.id, $event)"
-            @payment-success="handlePaymentSuccess(paymentMethodOption.integration.id)"
+            @payment-success="handlePaymentSuccess(paymentMethodOption)"
             @invalid="(reason) => handleInvalid(paymentMethodOption.integration.id, reason)"
             @submitting="handleSubmitting(paymentMethodOption.integration.id)"
             @action-required="$emit('action-required')"
@@ -242,7 +269,7 @@ function submit() {
             :collapsed="!openFirstPaymentMethod"
             @select="handleSelect"
             @payment-failed="handlePaymentFailed(paymentMethodOption.integration.id, $event)"
-            @payment-success="handlePaymentSuccess(paymentMethodOption.integration.id)"
+            @payment-success="handlePaymentSuccess(paymentMethodOption)"
             @invalid="handleInvalid(paymentMethodOption.integration.id)"
             @submitting="handleSubmitting(paymentMethodOption.integration.id)"
             @ready="$emit('ready')"

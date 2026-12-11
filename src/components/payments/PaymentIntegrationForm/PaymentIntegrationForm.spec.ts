@@ -395,6 +395,18 @@ describe('PaymentIntegrationForm with one payment in flight across its gateway f
             await expect(validate(first!)()).resolves.toBe(true);
         });
 
+        // The other direction: an outcome on the twin must not let go of a record it never took.
+        it('leaves the payment in flight alone when the twin fails', async () => {
+            const { all } = await mounted(twins);
+            const [first, second] = all;
+
+            first!.vm.$emit('submitting');
+            second!.vm.$emit('payment-failed', { code: 'AUTHORIZATION_FAILED', message: 'x' });
+
+            await expect(validate(second!)()).resolves.toBe(false);
+            await expect(validate(first!)()).resolves.toBe(true);
+        });
+
         it('lets the twin pay once the first payment is over', async () => {
             const { all } = await mounted(twins);
             const [first, second] = all;

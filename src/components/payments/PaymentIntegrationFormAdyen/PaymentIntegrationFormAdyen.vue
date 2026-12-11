@@ -1069,14 +1069,34 @@ async function confirmRedirectResult() {
     if (!pendingRedirectResult) return;
 
     isConfirmingRedirect = true;
-    // The payment the customer came back from is still in flight until the gateway answers for it,
-    // so the screen and the other forms wait on this one as they would on a submit from here.
-    isSubmissionInFlight = true;
-    emit('submitting');
     try {
+        // The payment the customer came back from is still in flight until the gateway answers for
+        // it, so the screen and the other forms wait on this one as on a submit from here.
+        isSubmissionInFlight = true;
+        emit('submitting');
         await handlePaymentDetails({
             paymentAcceptorId: props.paymentMethodOptionResponseEntry.payment_acceptor.id,
             detailsResult: { redirectResult: pendingRedirectResult },
+        });
+    } catch (error) {
+        // Nothing within the call reported this one, so it is reported here: a payment claimed and
+        // never answered for leaves the screen waiting on it for the life of the page. The result
+        // is kept, so "Try again" asks about this payment again rather than making a new one.
+        logger.error(
+            'PAYMENT_DETAILS_CALL_FAILED',
+            'Failed fetching payment details',
+            failureContext({
+                reason: 'PAYMENT_DETAILS_CALL_FAILED',
+                paymentAcceptorId: props.paymentMethodOptionResponseEntry.payment_acceptor.id,
+                cause: error,
+            }),
+            error,
+        );
+        withholdDropIn();
+        emitError({
+            code: 'PAYMENT_DETAILS_CALL_FAILED',
+            message: 'Failed fetching payment details',
+            error,
         });
     } finally {
         isConfirmingRedirect = false;

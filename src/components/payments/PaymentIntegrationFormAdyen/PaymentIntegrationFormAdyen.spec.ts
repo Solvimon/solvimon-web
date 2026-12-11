@@ -737,6 +737,22 @@ describe('PaymentIntegrationFormAdyen', () => {
             expect(wrapper.emitted('submitting')).toHaveLength(1);
         });
 
+        // Claimed and never answered for, the screen would wait on this payment for the life of
+        // the page: its pay button off and every form on it held.
+        it('reports the payment it claimed when the call cannot even be made', async () => {
+            mockGetPaymentDetails.mockImplementation(() => {
+                throw new TypeError('bad url');
+            });
+
+            const wrapper = await mountComponent();
+
+            expect(wrapper.emitted('submitting')).toHaveLength(1);
+            expect((wrapper.emitted('payment-failed')?.[0]?.[0] as { code: string }).code).toBe(
+                'PAYMENT_DETAILS_CALL_FAILED',
+            );
+            expect(mockAdyenCheckout).not.toHaveBeenCalled();
+        });
+
         it.each([
             ['refused', { payment_status: 'REFUSED' }],
             ['unconfirmed', { payment_status: 'ACTION_REQUIRED' }],

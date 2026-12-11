@@ -23,7 +23,6 @@ import type { SdkError } from '@/types/errors';
 import { createPaymentsService } from '@/services/payments';
 import { createPaymentMethodsService } from '@/services/paymentMethods';
 import {
-    createReturnUrl,
     getAdyenClientKeyFromPaymentMethodOptionsResponse,
     getAdyenDropInPaymentMethods,
     getAdyenEnvironmentFromPaymentMethodOptionsResponse,
@@ -44,7 +43,11 @@ import {
     createPaymentFailureError,
     type PaymentFailureParams,
 } from '@/utils/paymentFailure';
-import { clearPaymentRedirectParams, readAdyenRedirectReturn } from '@/utils/paymentRedirect';
+import {
+    clearPaymentRedirectParams,
+    createReturnUrl,
+    readAdyenRedirectReturn,
+} from '@/utils/paymentRedirect';
 import { useHostPage } from '@/components/providers/ConfigProvider/composables/useHostPage';
 
 /**
@@ -629,7 +632,7 @@ function handleOnSubmit(
             if (props.variant === 'AUTHORIZE') {
                 const returnUrl = createReturnUrl({
                     paymentAcceptorId: props.paymentMethodOptionResponseEntry.payment_acceptor.id,
-                    intent: 'AUTHORIZE',
+                    intent: props.variant,
                     redirectUrl: hostPage.value.returnUrl,
                 });
 
@@ -712,7 +715,7 @@ function handleOnSubmit(
             if (props.variant === 'TOKENIZE') {
                 const returnUrl = createReturnUrl({
                     paymentAcceptorId: props.paymentMethodOptionResponseEntry.payment_acceptor.id,
-                    intent: 'TOKENIZE',
+                    intent: props.variant,
                     redirectUrl: hostPage.value.returnUrl,
                 });
 
@@ -1030,6 +1033,7 @@ function handlePaymentDetails({
 async function handleRedirectResult() {
     const redirectReturn = readAdyenRedirectReturn(
         props.paymentMethodOptionResponseEntry.payment_acceptor.id,
+        props.variant,
     );
 
     if (!redirectReturn) {

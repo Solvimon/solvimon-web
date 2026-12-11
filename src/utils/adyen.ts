@@ -7,11 +7,6 @@ import type {
 import type { Logger } from '@/components/providers/LoggerProvider/LoggerProvider.types';
 import { toMinorUnitAmount } from '@/utils/amount';
 import { filterOutExpressPaymentMethods } from '@/utils/paymentMethods';
-import {
-    PAYMENT_ACCEPTOR_ID_QUERY_STRING,
-    PAYMENT_INTENT_QUERY_STRING,
-    type PaymentIntent,
-} from '@/utils/paymentRedirect';
 
 export function getAdyenClientKeyFromPaymentMethodOptionsResponse(
     paymentMethodOptionResponse: PaymentMethodOptionResponseEntry,
@@ -61,26 +56,6 @@ export function mapAdyenPaymentMethod(adyen: PaymentMethodOptionAdyen['adyen']):
         ...(adyen.funding_source ? { fundingSource: adyen.funding_source } : {}),
         ...(adyen.configuration ? { configuration: adyen.configuration } : {}),
     };
-}
-
-/**
- * Where a gateway sends the customer back to. It carries the acceptor that was used and what the
- * customer was sent away for, so that of the SDK's elements on the page, only the one waiting for
- * this answer acts on it.
- */
-export function createReturnUrl({
-    paymentAcceptorId,
-    intent,
-    redirectUrl = window.location.href,
-}: {
-    redirectUrl?: string;
-    paymentAcceptorId: string;
-    intent: PaymentIntent;
-}): string {
-    const returnUrl = new URL(redirectUrl);
-    returnUrl.searchParams.set(PAYMENT_ACCEPTOR_ID_QUERY_STRING, paymentAcceptorId);
-    returnUrl.searchParams.set(PAYMENT_INTENT_QUERY_STRING, intent);
-    return returnUrl.toString();
 }
 
 /**

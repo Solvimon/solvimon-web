@@ -413,12 +413,13 @@ each of these is yours to control.
 
 ### Query parameters it reads
 
-| Parameter                                                                                                         | Read by          | When                                                                                                                                       |
-| ----------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `coupon_code`                                                                                                     | the checkout     | on load, as the default for `configuration.couponCode`. Set that option and the address is not consulted.                                  |
-| `payment_acceptor_id`                                                                                             | any payment form | on return from a gateway redirect. The SDK puts it on the return URL itself, and a form only acts on a return naming **its own** acceptor. |
-| `redirectResult`                                                                                                  | an Adyen form    | on return from a gateway redirect.                                                                                                         |
-| `redirect_status`, `payment_intent`, `payment_intent_client_secret`, `setup_intent`, `setup_intent_client_secret` | a Stripe form    | on return from a gateway redirect.                                                                                                         |
+| Parameter                                                                                                         | Read by          | When                                                                                                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `coupon_code`                                                                                                     | the checkout     | on load, as the default for `configuration.couponCode`. Set that option and the address is not consulted.                                                                                           |
+| `payment_acceptor_id`                                                                                             | any payment form | on return from a gateway redirect. The SDK puts it on the return URL itself, and a form only acts on a return naming **its own** acceptor.                                                          |
+| `solvimon_intent`                                                                                                 | any payment form | on return from a gateway redirect. The SDK puts it on the return URL itself: `AUTHORIZE` for a payment, `TOKENIZE` for storing a method, so an element only acts on a return sent for what it does. |
+| `redirectResult`                                                                                                  | an Adyen form    | on return from a gateway redirect.                                                                                                                                                                  |
+| `redirect_status`, `payment_intent`, `payment_intent_client_secret`, `setup_intent`, `setup_intent_client_secret` | a Stripe form    | on return from a gateway redirect.                                                                                                                                                                  |
 
 ### What it writes
 
@@ -444,9 +445,14 @@ somewhere of your own with `returnUrl`:
 createSolvimonCore({ environment: 'LIVE', returnUrl: 'https://shop.example/checkout/done' });
 ```
 
-The SDK appends `payment_acceptor_id` to whatever you give, which is what lets two payment embeds
-on one page tell their own return from the other's. Two embeds using the **same** acceptor would
-both read the same return, so give each its own acceptor if both can be paid at once.
+The SDK appends `payment_acceptor_id` and `solvimon_intent` to whatever you give, which is what
+lets embeds on one page tell their own return from the other's: the acceptor that was used, and
+whether the customer was sent away to pay or to store a method. So a checkout and a customer
+overview on one page can share an acceptor — the return names which of them it belongs to.
+
+Two embeds doing the **same** thing with the same acceptor — two checkouts, or a checkout beside a
+pay-invoice — still cannot be told apart, and would both read the same return. Give those their own
+acceptor if both can be used at once.
 
 ### Hosts it contacts
 

@@ -1,5 +1,7 @@
 import {
+    PAYMENT_ACCEPTOR_ID_QUERY_STRING,
     clearPaymentRedirectParams,
+    createReturnUrl,
     hasPaymentRedirectReturn,
     readAdyenRedirectReturn,
     readStripeRedirectReturn,
@@ -24,14 +26,19 @@ describe('paymentRedirect', () => {
             ['', false],
         ])('reads %s as %s', (search, expected) => {
             visit(search);
-            expect(hasPaymentRedirectReturn()).toBe(expected);
+            expect(hasPaymentRedirectReturn('AUTHORIZE')).toBe(expected);
         });
 
         it.each([
             ['the intent it was sent away for', 'TOKENIZE', 'TOKENIZE', true],
             ['another element on the page', 'AUTHORIZE', 'TOKENIZE', false],
             ['a return that names no intent, as an older version wrote', '', 'TOKENIZE', true],
-            ['an intent this version does not know', 'SOMETHING_ELSE', 'TOKENIZE', true],
+            [
+                'an intent this version does not know, which it leaves alone',
+                'LATER',
+                'TOKENIZE',
+                false,
+            ],
         ])('answers %s', (_, inUrl, asked, expected) => {
             visit(
                 `?payment_acceptor_id=paya_1&redirectResult=abc${inUrl ? `&solvimon_intent=${inUrl}` : ''}`,
@@ -39,31 +46,46 @@ describe('paymentRedirect', () => {
 
             expect(hasPaymentRedirectReturn(asked as 'TOKENIZE')).toBe(expected);
         });
-
-        it('answers a caller that does not care which intent it was', () => {
-            visit('?payment_acceptor_id=paya_1&redirectResult=abc&solvimon_intent=AUTHORIZE');
-
-            expect(hasPaymentRedirectReturn()).toBe(true);
-        });
     });
 
-    describe('clearPaymentRedirectParams', () => {
-        it('takes the intent out of the address along with the rest', () => {
-            visit('?payment_acceptor_id=paya_1&redirectResult=abc&solvimon_intent=TOKENIZE&keep=1');
+    describe('a return another element on the page is waiting for', () => {
+        it('is left alone by an Adyen form that does something else', () => {
+            visit('?payment_acceptor_id=paya_1&redirectResult=abc&solvimon_intent=TOKENIZE');
 
-            clearPaymentRedirectParams();
+            expect(readAdyenRedirectReturn('paya_1', 'AUTHORIZE')).toBeUndefined();
+            expect(readAdyenRedirectReturn('paya_1', 'TOKENIZE')).toEqual({
+                kind: 'RESULT',
+                redirectResult: 'abc',
+            });
+        });
 
-            const params = new URLSearchParams(window.location.search);
-            expect(params.get('solvimon_intent')).toBeNull();
-            expect(params.get('payment_acceptor_id')).toBeNull();
-            expect(params.get('keep')).toBe('1');
+        it('is left alone by a Stripe form that does something else', () => {
+            visit(
+                `?payment_acceptor_id=paya_1&redirect_status=succeeded&setup_intent_client_secret=${SETI_SECRET}&solvimon_intent=TOKENIZE`,
+            );
+
+            expect(readStripeRedirectReturn('paya_1', 'AUTHORIZE')).toBeUndefined();
+            expect(readStripeRedirectReturn('paya_1', 'TOKENIZE')).toMatchObject({
+                intent: 'SETUP',
+            });
+        });
+
+        it('is taken by either where a version before this one wrote it', () => {
+            visit('?payment_acceptor_id=paya_1&redirectResult=abc');
+
+            expect(readAdyenRedirectReturn('paya_1', 'AUTHORIZE')).toMatchObject({
+                kind: 'RESULT',
+            });
+            expect(readAdyenRedirectReturn('paya_1', 'TOKENIZE')).toMatchObject({
+                kind: 'RESULT',
+            });
         });
     });
 
     describe('readAdyenRedirectReturn', () => {
         it('returns the result addressed to this acceptor, as the address decoded it', () => {
             visit('?payment_acceptor_id=paya_1&redirectResult=X6XtfGC3%21H4sI%2B%2F_-.%3D');
-            expect(readAdyenRedirectReturn('paya_1')).toEqual({
+            expect(readAdyenRedirectReturn('paya_1', 'AUTHORIZE')).toEqual({
                 kind: 'RESULT',
                 redirectResult: 'X6XtfGC3!H4sI+/_-.=',
             });
@@ -71,12 +93,12 @@ describe('paymentRedirect', () => {
 
         it('leaves another acceptor its own return', () => {
             visit('?payment_acceptor_id=paya_2&redirectResult=abc');
-            expect(readAdyenRedirectReturn('paya_1')).toBeUndefined();
+            expect(readAdyenRedirectReturn('paya_1', 'AUTHORIZE')).toBeUndefined();
         });
 
         it('says when the return names no acceptor', () => {
             visit('?redirectResult=abc');
-            expect(readAdyenRedirectReturn('paya_1')).toEqual({
+            expect(readAdyenRedirectReturn('paya_1', 'AUTHORIZE')).toEqual({
                 kind: 'MISSING_PAYMENT_ACCEPTOR',
             });
         });
@@ -91,12 +113,12 @@ describe('paymentRedirect', () => {
             ['"quoted"'],
         ])('turns down a result no gateway sends: %#', (value) => {
             visit(`?payment_acceptor_id=paya_1&redirectResult=${encodeURIComponent(value)}`);
-            expect(readAdyenRedirectReturn('paya_1')).toEqual({ kind: 'INVALID' });
+            expect(readAdyenRedirectReturn('paya_1', 'AUTHORIZE')).toEqual({ kind: 'INVALID' });
         });
 
         it('finds nothing without a redirect result', () => {
             visit('?payment_acceptor_id=paya_1');
-            expect(readAdyenRedirectReturn('paya_1')).toBeUndefined();
+            expect(readAdyenRedirectReturn('paya_1', 'AUTHORIZE')).toBeUndefined();
         });
     });
 
@@ -105,7 +127,7 @@ describe('paymentRedirect', () => {
             visit(
                 `?payment_acceptor_id=paya_1&redirect_status=succeeded&payment_intent_client_secret=${PI_SECRET}`,
             );
-            expect(readStripeRedirectReturn('paya_1')).toEqual({
+            expect(readStripeRedirectReturn('paya_1', 'AUTHORIZE')).toEqual({
                 redirectStatus: 'succeeded',
                 intent: 'PAYMENT',
                 clientSecret: PI_SECRET,
@@ -116,7 +138,7 @@ describe('paymentRedirect', () => {
             visit(
                 `?payment_acceptor_id=paya_1&redirect_status=failed&setup_intent_client_secret=${SETI_SECRET}`,
             );
-            expect(readStripeRedirectReturn('paya_1')).toEqual({
+            expect(readStripeRedirectReturn('paya_1', 'AUTHORIZE')).toEqual({
                 redirectStatus: 'failed',
                 intent: 'SETUP',
                 clientSecret: SETI_SECRET,
@@ -143,7 +165,7 @@ describe('paymentRedirect', () => {
             ['no secret', '?payment_acceptor_id=paya_1&redirect_status=succeeded'],
         ])('finds nothing for %s', (_, search) => {
             visit(search);
-            expect(readStripeRedirectReturn('paya_1')).toBeUndefined();
+            expect(readStripeRedirectReturn('paya_1', 'AUTHORIZE')).toBeUndefined();
         });
     });
 
@@ -156,11 +178,11 @@ describe('paymentRedirect', () => {
         it('gives an Adyen return to the acceptor it was sent for, and to no other', () => {
             visit('?payment_acceptor_id=paya_1&redirectResult=abc');
 
-            expect(readAdyenRedirectReturn('paya_1')).toEqual({
+            expect(readAdyenRedirectReturn('paya_1', 'AUTHORIZE')).toEqual({
                 kind: 'RESULT',
                 redirectResult: 'abc',
             });
-            expect(readAdyenRedirectReturn('paya_2')).toBeUndefined();
+            expect(readAdyenRedirectReturn('paya_2', 'AUTHORIZE')).toBeUndefined();
         });
 
         it('gives a Stripe return to the acceptor it was sent for, and to no other', () => {
@@ -168,25 +190,25 @@ describe('paymentRedirect', () => {
                 `?payment_acceptor_id=paya_1&redirect_status=succeeded&payment_intent_client_secret=${PI_SECRET}`,
             );
 
-            expect(readStripeRedirectReturn('paya_1')).toEqual({
+            expect(readStripeRedirectReturn('paya_1', 'AUTHORIZE')).toEqual({
                 redirectStatus: 'succeeded',
                 intent: 'PAYMENT',
                 clientSecret: PI_SECRET,
             });
-            expect(readStripeRedirectReturn('paya_2')).toBeUndefined();
+            expect(readStripeRedirectReturn('paya_2', 'AUTHORIZE')).toBeUndefined();
         });
 
         it('leaves an Adyen return alone for a Stripe form, and the other way about', () => {
             visit('?payment_acceptor_id=paya_1&redirectResult=abc');
 
-            expect(readStripeRedirectReturn('paya_1')).toBeUndefined();
+            expect(readStripeRedirectReturn('paya_1', 'AUTHORIZE')).toBeUndefined();
         });
     });
 
     describe('clearPaymentRedirectParams', () => {
         it('takes every redirect parameter out and keeps the rest', () => {
             visit(
-                `?coupon_code=SAVE&payment_acceptor_id=paya_1&redirectResult=abc&redirect_status=succeeded&payment_intent=pi_1&payment_intent_client_secret=${PI_SECRET}&setup_intent=seti_1&setup_intent_client_secret=${SETI_SECRET}#plans`,
+                `?coupon_code=SAVE&payment_acceptor_id=paya_1&solvimon_intent=TOKENIZE&redirectResult=abc&redirect_status=succeeded&payment_intent=pi_1&payment_intent_client_secret=${PI_SECRET}&setup_intent=seti_1&setup_intent_client_secret=${SETI_SECRET}#plans`,
             );
 
             clearPaymentRedirectParams();
@@ -204,6 +226,83 @@ describe('paymentRedirect', () => {
 
             expect(replaceState).not.toHaveBeenCalled();
             replaceState.mockRestore();
+        });
+    });
+
+    describe('createReturnUrl', () => {
+        let originalLocation: Location;
+
+        beforeEach(() => {
+            // Save original location
+            originalLocation = window.location;
+            // Mock window.location.href using defineProperty
+            Object.defineProperty(window, 'location', {
+                writable: true,
+                value: { ...window.location, href: 'https://example.com/checkout' },
+            });
+        });
+
+        afterEach(() => {
+            // Restore original location
+            Object.defineProperty(window, 'location', {
+                writable: true,
+                value: originalLocation,
+            });
+        });
+
+        it('names what the customer was sent away for, so another element leaves it alone', () => {
+            const result = createReturnUrl({
+                paymentAcceptorId: 'paya_123',
+                intent: 'TOKENIZE',
+            });
+
+            expect(new URL(result).searchParams.get('solvimon_intent')).toBe('TOKENIZE');
+        });
+
+        it('should create return URL with payment acceptor ID', () => {
+            const result = createReturnUrl({
+                paymentAcceptorId: 'paya_123',
+                intent: 'AUTHORIZE',
+            });
+
+            const url = new URL(result);
+            expect(url.searchParams.get(PAYMENT_ACCEPTOR_ID_QUERY_STRING)).toBe('paya_123');
+        });
+
+        it('should use provided redirect URL', () => {
+            const result = createReturnUrl({
+                paymentAcceptorId: 'paya_123',
+                intent: 'AUTHORIZE',
+                redirectUrl: 'https://custom.com/payment',
+            });
+
+            const url = new URL(result);
+            expect(url.origin).toBe('https://custom.com');
+            expect(url.pathname).toBe('/payment');
+            expect(url.searchParams.get(PAYMENT_ACCEPTOR_ID_QUERY_STRING)).toBe('paya_123');
+        });
+
+        it('should preserve existing query parameters', () => {
+            const result = createReturnUrl({
+                paymentAcceptorId: 'paya_123',
+                intent: 'AUTHORIZE',
+                redirectUrl: 'https://example.com/checkout?existing=param',
+            });
+
+            const url = new URL(result);
+            expect(url.searchParams.get('existing')).toBe('param');
+            expect(url.searchParams.get(PAYMENT_ACCEPTOR_ID_QUERY_STRING)).toBe('paya_123');
+        });
+
+        it('should override existing payment acceptor ID if present', () => {
+            const result = createReturnUrl({
+                paymentAcceptorId: 'paya_new',
+                intent: 'AUTHORIZE',
+                redirectUrl: 'https://example.com/checkout?payment_acceptor_id=paya_old',
+            });
+
+            const url = new URL(result);
+            expect(url.searchParams.get(PAYMENT_ACCEPTOR_ID_QUERY_STRING)).toBe('paya_new');
         });
     });
 });

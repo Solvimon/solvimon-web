@@ -16,7 +16,8 @@ import type { ExpressPaymentMethodEmits } from './ExpressPaymentMethod.types';
 import type { ExpressPaymentMethodApplePayProps } from './ExpressPaymentMethodApplePay.types';
 import { createExpressCheckout } from './expressCheckout';
 import ExpressPaymentMethodButton from '@/components/payments/ExpressPaymentMethodButton/ExpressPaymentMethodButton.vue';
-import { createReturnUrl, transformObjectToAdyenObject } from '@/utils/adyen';
+import { transformObjectToAdyenObject } from '@/utils/adyen';
+import { createReturnUrl } from '@/utils/paymentRedirect';
 import { useLogger } from '@/components/providers';
 import { createPaymentsService } from '@/services/payments';
 import { loadAdyenSdk } from '@/utils/adyenSdk';
@@ -95,7 +96,7 @@ const handleSubmit = async (state: SubmitData, actions: SubmitActions) => {
             ...(props.context ? { context: props.context } : {}),
             return_url: createReturnUrl({
                 paymentAcceptorId,
-                // An express sheet only ever pays; it never stores a method on its own.
+                // The sheet pays, and stores the method along the way; the return is the payment's.
                 intent: 'AUTHORIZE',
                 redirectUrl: hostPage.value.returnUrl,
             }),

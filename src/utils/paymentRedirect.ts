@@ -44,44 +44,65 @@ export type StripeRedirectReturn = {
 /** Paying for something, or storing a method to pay with later. */
 export type PaymentIntent = 'AUTHORIZE' | 'TOKENIZE';
 
-const PAYMENT_INTENTS: PaymentIntent[] = ['AUTHORIZE', 'TOKENIZE'];
-
-/** What the return in the address was for, when it says; a URL that does not name one is `undefined`. */
-function readPaymentIntent(): PaymentIntent | undefined {
-    return PAYMENT_INTENTS.find((intent) => intent === getQueryParam(PAYMENT_INTENT_QUERY_STRING));
+/**
+ * Whether a return in the address was sent for this intent.
+ *
+ * A page can hold several of the SDK's elements and a return carries one acceptor for all of them,
+ * so without this an element that stores payment methods would confirm — and clear the address of —
+ * a payment another element is waiting for.
+ *
+ * A URL that names no intent was written by a version before this one, and is taken by whoever asks:
+ * that is what those versions did, and a customer part-way through a redirect when the host moved on
+ * still gets their answer. One naming something this version does not know is left alone instead,
+ * since acting on it would be guessing at what a later version meant.
+ */
+function isForIntent(intent: PaymentIntent): boolean {
+    const named = getQueryParam(PAYMENT_INTENT_QUERY_STRING);
+    return !named || named === intent;
 }
 
 /**
- * Whether the page was returned to from a gateway redirect this caller started.
- *
- * `intent` is what the caller would act on. A page can hold several of the SDK's elements, and a
- * return carries one acceptor for all of them, so without this an element that stores payment
- * methods would confirm — and clear the address of — a payment another element is waiting for.
- *
- * A URL that names no intent was written by a version before this one. It is answered for whoever
- * asks, which is what those versions did: a customer part-way through a redirect when the host
- * moved on still gets their answer.
+ * Where a gateway sends the customer back to. It carries the acceptor that was used and what the
+ * customer was sent away for, so that of the SDK's elements on the page, only the one waiting for
+ * this answer acts on it.
  */
-export function hasPaymentRedirectReturn(intent?: PaymentIntent): boolean {
+export function createReturnUrl({
+    paymentAcceptorId,
+    intent,
+    redirectUrl = window.location.href,
+}: {
+    redirectUrl?: string;
+    paymentAcceptorId: string;
+    intent: PaymentIntent;
+}): string {
+    const returnUrl = new URL(redirectUrl);
+    returnUrl.searchParams.set(PAYMENT_ACCEPTOR_ID_QUERY_STRING, paymentAcceptorId);
+    returnUrl.searchParams.set(PAYMENT_INTENT_QUERY_STRING, intent);
+    return returnUrl.toString();
+}
+
+/** Whether the page was returned to from a gateway redirect sent for this intent. */
+export function hasPaymentRedirectReturn(intent: PaymentIntent): boolean {
     const hasReturn =
         !!getQueryParam(PAYMENT_ACCEPTOR_ID_QUERY_STRING) &&
         (!!getQueryParam(REDIRECT_RESULT_QUERY_STRING) ||
             !!getQueryParam(STRIPE_REDIRECT_STATUS_QUERY_STRING));
-    if (!hasReturn) return false;
 
-    const returned = readPaymentIntent();
-    return intent === undefined || returned === undefined || returned === intent;
+    return hasReturn && isForIntent(intent);
 }
 
 /**
- * The Adyen redirect return meant for this payment acceptor. Another acceptor's return is left to
- * the form it belongs to, so several forms on one page never confirm the same payment.
+ * The Adyen redirect return this form is waiting for. One sent for another acceptor, or for
+ * something other than what this form does, is left to the form it belongs to, so of the forms on a
+ * page only one ever confirms a return and takes it out of the address.
  */
 export function readAdyenRedirectReturn(
     paymentAcceptorId: string,
+    intent: PaymentIntent,
 ): AdyenRedirectReturn | undefined {
     const redirectResult = getQueryParam(REDIRECT_RESULT_QUERY_STRING);
     if (!redirectResult) return;
+    if (!isForIntent(intent)) return;
 
     const urlPaymentAcceptorId = getQueryParam(PAYMENT_ACCEPTOR_ID_QUERY_STRING);
     if (!urlPaymentAcceptorId) return { kind: 'MISSING_PAYMENT_ACCEPTOR' };
@@ -92,11 +113,16 @@ export function readAdyenRedirectReturn(
     return { kind: 'RESULT', redirectResult };
 }
 
-/** The Stripe redirect return meant for this payment acceptor, if it is one Stripe could send. */
+/**
+ * The Stripe redirect return this form is waiting for, if it is one Stripe could send. As for Adyen,
+ * a return for another acceptor or for something other than what this form does is left alone.
+ */
 export function readStripeRedirectReturn(
     paymentAcceptorId: string,
+    intent: PaymentIntent,
 ): StripeRedirectReturn | undefined {
     if (getQueryParam(PAYMENT_ACCEPTOR_ID_QUERY_STRING) !== paymentAcceptorId) return;
+    if (!isForIntent(intent)) return;
 
     const redirectStatus = getQueryParam(STRIPE_REDIRECT_STATUS_QUERY_STRING);
     if (!redirectStatus || !STRIPE_REDIRECT_STATUS_PATTERN.test(redirectStatus)) return;

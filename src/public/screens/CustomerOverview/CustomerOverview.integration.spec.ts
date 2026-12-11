@@ -36,7 +36,8 @@ const {
 
 vi.mock('@/utils/paymentRedirect', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/utils/paymentRedirect')>()),
-    hasPaymentRedirectReturn: () => redirectReturn.value,
+    // Both screens store a method; a return sent for a payment belongs to another element.
+    hasPaymentRedirectReturn: (intent: string) => redirectReturn.value && intent === 'TOKENIZE',
 }));
 
 vi.mock('@/components/payments/PaymentIntegrationForm/preloadPaymentIntegrationForms', () => ({

@@ -6,7 +6,7 @@ import ExpressPaymentMethods from './ExpressPaymentMethods.vue';
 const ApplePayStub = defineComponent({
     name: 'ExpressPaymentMethodApplePay',
     props: { isVisible: Boolean },
-    emits: ['ready', 'unavailable'],
+    emits: ['ready', 'unavailable', 'submitting'],
     setup: (props) => () =>
         h('div', { class: 'apple-pay', 'data-visible': String(props.isVisible) }),
 });
@@ -58,5 +58,14 @@ describe('ExpressPaymentMethods', () => {
         await applePay(wrapper).vm.$emit('unavailable');
 
         expect(wrapper.html()).toBe('<!--v-if-->');
+    });
+
+    // Only the screen above sees both this block and the payment forms beside it.
+    it('passes on that the wallet payment is on its way', async () => {
+        const wrapper = mountWith(optionsWith('Apple Pay'));
+
+        await applePay(wrapper).vm.$emit('submitting');
+
+        expect(wrapper.emitted('submitting')).toHaveLength(1);
     });
 });

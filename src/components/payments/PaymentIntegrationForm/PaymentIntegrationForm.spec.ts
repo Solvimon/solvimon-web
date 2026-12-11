@@ -501,4 +501,81 @@ describe('PaymentIntegrationForm with one payment in flight across its gateway f
 
         await expect(validate(a!)()).resolves.toBe(false);
     });
+
+    // A form that never submitted still reaches the failure path, from a redirect result it could
+    // not read or a payment-details call that would not go through.
+    describe('an outcome from a form that is not the one paying', () => {
+        it('does not reach the screen while the other payment is on its way', async () => {
+            const { wrapper, all } = await mounted([adyen('a'), adyen('b')]);
+            const [a, b] = all;
+
+            a!.vm.$emit('submitting');
+            b!.vm.$emit('payment-failed', { code: 'PAYMENT_OUTCOME_UNCONFIRMED', message: 'x' });
+
+            expect(wrapper.emitted('payment-failed')).toBeUndefined();
+        });
+
+        it('does not mark it as the form that went through', async () => {
+            const { wrapper, all } = await mounted([adyen('a'), adyen('b')]);
+            const [a, b] = all;
+
+            a!.vm.$emit('submitting');
+            b!.vm.$emit('payment-success');
+            await flushPromises();
+
+            expect(wrapper.emitted('payment-success')).toBeUndefined();
+            expect(forms(wrapper)).toHaveLength(2);
+        });
+
+        it('leaves the payment in flight to report for itself', async () => {
+            const { wrapper, all } = await mounted([adyen('a'), adyen('b')]);
+            const [a, b] = all;
+
+            a!.vm.$emit('submitting');
+            b!.vm.$emit('payment-failed', { code: 'AUTHORIZATION_FAILED', message: 'x' });
+            a!.vm.$emit('payment-success');
+            await flushPromises();
+
+            expect(wrapper.emitted('payment-failed')).toBeUndefined();
+            expect(wrapper.emitted('payment-success')).toHaveLength(1);
+        });
+    });
+
+    // A payment can start from an express wallet sheet the screen mounts beside these forms, which
+    // this component neither renders nor hears from.
+    describe('while a payment the screen knows of is on its way elsewhere', () => {
+        it('turns down a submit from every form it renders', async () => {
+            const wrapper = mountWithOptions([adyen('a'), adyen('b')]);
+            await wrapper.setProps({ paymentInFlightElsewhere: true });
+            await flushPromises();
+            const [a, b] = forms(wrapper);
+
+            await expect(validate(a!)()).resolves.toBe(false);
+            await expect(validate(b!)()).resolves.toBe(false);
+        });
+
+        it('says nothing of the turned-down submit, which the screen would read as the outcome', async () => {
+            const wrapper = mountWithOptions([adyen('a')]);
+            await wrapper.setProps({ paymentInFlightElsewhere: true });
+            await flushPromises();
+            const [a] = forms(wrapper);
+
+            a!.vm.$emit('invalid');
+            a!.vm.$emit('payment-failed', { code: 'AUTHORIZATION_FAILED', message: 'x' });
+
+            expect(wrapper.emitted('invalid')).toBeUndefined();
+            expect(wrapper.emitted('payment-failed')).toBeUndefined();
+        });
+
+        it('lets the forms pay again once it is over', async () => {
+            const wrapper = mountWithOptions([adyen('a')]);
+            await wrapper.setProps({ paymentInFlightElsewhere: true });
+            await flushPromises();
+            const [a] = forms(wrapper);
+
+            await wrapper.setProps({ paymentInFlightElsewhere: false });
+
+            await expect(validate(a!)()).resolves.toBe(true);
+        });
+    });
 });

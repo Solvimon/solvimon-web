@@ -28,6 +28,8 @@ export interface ExpressPaymentMethodsProps {
 
 export interface ExpressPaymentMethodsEmits {
     (e: 'update-billing-information', billingInformation: Partial<Address>): void;
+    /** The wallet payment is going through; see the note on the same event one level down. */
+    (e: 'submitting'): void;
     (e: 'payment-success'): void;
     (e: 'payment-failed', error: Error): void;
 }

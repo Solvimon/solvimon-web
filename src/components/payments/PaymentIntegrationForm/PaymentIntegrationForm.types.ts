@@ -86,6 +86,12 @@ interface BasePaymentIntegrationFormProps {
      * and the mandate falls back to unnamed wording without it.
      */
     billingEntityName?: string;
+    /**
+     * Whether a payment that did not start in one of these forms is on its way — an express wallet
+     * sheet the screen mounts beside them. Only the screen sees both, and these forms take a
+     * payment without being asked, so they are held off until it is over.
+     */
+    paymentInFlightElsewhere?: boolean;
 }
 
 export interface AuthorizePaymentIntegrationFormProps extends BasePaymentIntegrationFormProps {

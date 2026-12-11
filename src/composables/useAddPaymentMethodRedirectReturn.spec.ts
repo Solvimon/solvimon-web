@@ -1,3 +1,4 @@
+import { flushPromises } from '@vue/test-utils';
 import { type EffectScope, effectScope, nextTick, ref } from 'vue';
 import { useAddPaymentMethodRedirectReturn } from './useAddPaymentMethodRedirectReturn';
 
@@ -52,10 +53,51 @@ describe('useAddPaymentMethodRedirectReturn', () => {
         visit(`${RETURN}&solvimon_intent=AUTHORIZE`);
         const open = vi.fn();
 
-        inScope(() => useAddPaymentMethodRedirectReturn({ open }));
+        const { isConfirming } = inScope(() => useAddPaymentMethodRedirectReturn({ open }));
         await nextTick();
 
         expect(open).not.toHaveBeenCalled();
+        expect(isConfirming.value).toBe(false);
+    });
+
+    // Asked on an ordinary visit, a screen would be answering about data it has no reason to load.
+    it('does not ask a screen whether it is ready when there is no return', async () => {
+        visit('');
+        const when = vi.fn(() => true);
+
+        inScope(() => useAddPaymentMethodRedirectReturn({ open: vi.fn(), when }));
+        await nextTick();
+
+        expect(when).not.toHaveBeenCalled();
+    });
+
+    it('is not confirming when the screen is ready but its open finds nothing to show', async () => {
+        const canAdd = ref<boolean | undefined>(undefined);
+
+        const { isConfirming } = inScope(() =>
+            useAddPaymentMethodRedirectReturn({ open: () => false, when: () => canAdd.value }),
+        );
+
+        canAdd.value = true;
+        await flushPromises();
+
+        expect(isConfirming.value).toBe(false);
+    });
+
+    it('settles and reports an open that threw, rather than leaving it to float', async () => {
+        const onOpenFailed = vi.fn();
+        const failure = new Error('the modal could not load');
+
+        const { isConfirming } = inScope(() =>
+            useAddPaymentMethodRedirectReturn({
+                open: () => Promise.reject(failure),
+                onOpenFailed,
+            }),
+        );
+        await flushPromises();
+
+        expect(onOpenFailed).toHaveBeenCalledWith(failure);
+        expect(isConfirming.value).toBe(false);
     });
 
     it('waits for the screen to know, then opens once', async () => {

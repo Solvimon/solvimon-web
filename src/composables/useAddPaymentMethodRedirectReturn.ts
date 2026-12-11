@@ -24,6 +24,7 @@ export interface AddPaymentMethodRedirectReturn {
 export function useAddPaymentMethodRedirectReturn({
     open,
     when,
+    onOpenFailed,
 }: {
     /**
      * Shows whatever confirms the return. Called once. A screen that may find it has nothing to
@@ -40,6 +41,8 @@ export function useAddPaymentMethodRedirectReturn({
      * a method for.
      */
     when?: () => boolean | undefined;
+    /** An `open` that threw. Without it the failure is swallowed, which is the caller's choice. */
+    onOpenFailed?: (error: unknown) => void;
 }): AddPaymentMethodRedirectReturn {
     const isConfirming = ref(false);
     const settle = () => {
@@ -52,7 +55,22 @@ export function useAddPaymentMethodRedirectReturn({
 
     const confirm = async () => {
         isConfirming.value = true;
-        if ((await open()) === false) settle();
+
+        try {
+            if ((await open()) === false) settle();
+        } catch (error) {
+            // Nothing opened, so the screen is not confirming anything. The caller's own error
+            // handling says so to the customer; a rejection left floating here would be unhandled.
+            settle();
+            throw error;
+        }
+    };
+
+    /** Reported by whoever opens, not swallowed here, but it must not float as an unhandled one. */
+    const confirmReportingFailure = () => {
+        confirm().catch((error: unknown) => {
+            onOpenFailed?.(error);
+        });
     };
 
     if (when) {
@@ -66,12 +84,12 @@ export function useAddPaymentMethodRedirectReturn({
                 if (hasAnswered || ready === undefined) return;
 
                 hasAnswered = true;
-                if (ready) void confirm();
+                if (ready) confirmReportingFailure();
             },
             { immediate: true },
         );
     } else {
-        void confirm();
+        confirmReportingFailure();
     }
 
     return { isConfirming: readonly(isConfirming), settle };

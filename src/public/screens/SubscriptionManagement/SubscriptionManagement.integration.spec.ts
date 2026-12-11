@@ -771,6 +771,22 @@ describe('SubscriptionManagement', () => {
             expect(mockFetchCustomer).toHaveBeenCalledTimes(1);
         });
 
+        it('closes on a method stored after the confirmation, like any other', async () => {
+            redirectReturn.value = true;
+            const wrapper = mountComponent({ currentPricingId: 'pri_5000' });
+            await flushPromises();
+
+            const modal = () => wrapper.findComponent({ name: 'AddPaymentMethodModal' });
+            modal().vm.$emit('stored');
+            await flushPromises();
+            expect(modal().exists()).toBe(true);
+
+            modal().vm.$emit('stored');
+            await flushPromises();
+
+            expect(wrapper.findComponent({ name: 'AddPaymentMethodModal' }).exists()).toBe(false);
+        });
+
         it('stays open on the confirmation the customer came back for', async () => {
             redirectReturn.value = true;
             const wrapper = mountComponent({ currentPricingId: 'pri_5000' });

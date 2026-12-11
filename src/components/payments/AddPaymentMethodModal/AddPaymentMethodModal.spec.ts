@@ -3,10 +3,11 @@ import { defineComponent, h, ref } from 'vue';
 import type { Customer, PaymentMethodOptionsResponse } from '@solvimon/solvimon-types';
 import AddPaymentMethodModal from './AddPaymentMethodModal.vue';
 
-const { mockUseOptions, mockSubmit, isSaving } = vi.hoisted(() => ({
+const { mockUseOptions, mockSubmit, isSaving, isCompleted } = vi.hoisted(() => ({
     mockUseOptions: vi.fn(),
     mockSubmit: vi.fn(),
     isSaving: { value: false },
+    isCompleted: { value: false },
 }));
 
 vi.mock('@/composables/useCustomerPaymentMethodOptions', () => ({
@@ -30,6 +31,9 @@ vi.mock('@/components/payments/AddPaymentMethodPane/AddPaymentMethodPane.vue', (
                 get isSaving() {
                     return isSaving.value;
                 },
+                get isCompleted() {
+                    return isCompleted.value;
+                },
             });
             return () => h('div', { class: 'add-payment-method-pane-stub' });
         },
@@ -51,12 +55,11 @@ vi.mock('@solvimon/solvimon-ui', async () => {
             },
             emits: ['confirm', 'close'],
             setup(props, { slots, emit }) {
-                return () =>
-                    props.showModal
-                        ? h('div', { class: 'modal' }, [
-                              h('h1', { class: 'modal__title' }, props.title),
-                              h('p', { class: 'modal__subtitle' }, props.subTitle),
-                              h('div', { class: 'modal__body' }, slots.body?.()),
+                // The real modal draws its own two buttons only for a caller that fills no footer.
+                const footer = () =>
+                    slots.footer
+                        ? [h('div', { class: 'modal__footer' }, slots.footer())]
+                        : [
                               h(
                                   'button',
                                   { class: 'modal__confirm', onClick: () => emit('confirm') },
@@ -67,6 +70,15 @@ vi.mock('@solvimon/solvimon-ui', async () => {
                                   { class: 'modal__cancel', onClick: () => emit('close') },
                                   props.cancelButtonText,
                               ),
+                          ];
+
+                return () =>
+                    props.showModal
+                        ? h('div', { class: 'modal' }, [
+                              h('h1', { class: 'modal__title' }, props.title),
+                              h('p', { class: 'modal__subtitle' }, props.subTitle),
+                              h('div', { class: 'modal__body' }, slots.body?.()),
+                              ...footer(),
                           ])
                         : null;
             },
@@ -99,6 +111,7 @@ describe('AddPaymentMethodModal', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         isSaving.value = false;
+        isCompleted.value = false;
         onError = undefined;
         mockUseOptions.mockImplementation((args: { onError?: (error: unknown) => void }) => {
             onError = args.onError;
@@ -181,6 +194,39 @@ describe('AddPaymentMethodModal', () => {
         await wrapper.find('.modal__cancel').trigger('click');
 
         expect(wrapper.emitted('close')).toBeUndefined();
+    });
+
+    // Save had nothing left to save, and Cancel read as undoing what the gateway had just done.
+    describe('once the gateway has confirmed the method', () => {
+        const completed = async () => {
+            const wrapper = mountComponent();
+            isCompleted.value = true;
+            await wrapper.setProps({ subTitle: 'refresh' });
+
+            return wrapper;
+        };
+
+        it('offers leaving it rather than saving what is already stored', async () => {
+            const wrapper = await completed();
+
+            expect(wrapper.find('.modal__confirm').exists()).toBe(false);
+            expect(wrapper.find('.sv-add-payment-method-modal__done').text()).toBe('Done');
+        });
+
+        it('closes on that one action', async () => {
+            const wrapper = await completed();
+
+            await wrapper.find('.sv-add-payment-method-modal__done').trigger('click');
+
+            expect(wrapper.emitted('close')).toHaveLength(1);
+        });
+
+        it('keeps Save and Cancel while the form is still a form', () => {
+            const wrapper = mountComponent();
+
+            expect(wrapper.find('.modal__confirm').text()).toBe('Save payment method');
+            expect(wrapper.find('.modal__cancel').text()).toBe('Cancel');
+        });
     });
 
     it('says so when the ways to pay cannot be loaded', async () => {

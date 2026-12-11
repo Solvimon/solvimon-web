@@ -98,6 +98,14 @@ const mountComponent = (props: Record<string, unknown> = {}) =>
         global: { stubs: { teleport: true } },
     });
 
+/** Whether the form renders before the list, which is what decides where a short screen opens. */
+const isFormAboveTheList = (wrapper: ReturnType<typeof mountComponent>) => {
+    const form = wrapper.find('[data-testid="payment-method-form"]').element;
+    const list = wrapper.findComponent(PaymentMethodsList).element;
+
+    return Boolean(form.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING);
+};
+
 const getButtonByText = (wrapper: ReturnType<typeof mountComponent>, label: string) => {
     const button = wrapper.findAll('button').find((b) => b.text() === label);
     expect(button, `Button "${label}" not found`).toBeDefined();
@@ -144,6 +152,15 @@ describe('PaymentMethodsManagement', () => {
         expect(wrapper.find('[data-testid="payment-method-form"]').exists()).toBe(true);
     });
 
+    // The customer scrolled to that button, so the form opens where they already are.
+    it('opens the form under the list when the customer asks for it', async () => {
+        const wrapper = mountComponent();
+
+        await getButtonByText(wrapper, 'Add payment method').trigger('click');
+
+        expect(isFormAboveTheList(wrapper)).toBe(false);
+    });
+
     it('shows "Cancel" and hides "Add payment method" while the form is open', async () => {
         const wrapper = mountComponent();
 
@@ -180,6 +197,14 @@ describe('PaymentMethodsManagement', () => {
             const wrapper = mountComponent();
 
             expect(wrapper.find('[data-testid="payment-method-form"]').exists()).toBe(true);
+        });
+
+        // The page comes back at the top, so a confirmation under a list of several methods is one
+        // the customer would have to go looking for.
+        it('opens it above the list, where the page is restored', () => {
+            returnFromGateway();
+
+            expect(isFormAboveTheList(mountComponent())).toBe(true);
         });
 
         it('keeps the form closed on an ordinary visit', () => {
@@ -230,6 +255,18 @@ describe('PaymentMethodsManagement', () => {
             await nextTick();
 
             expect(wrapper.find('[data-testid="payment-method-form"]').exists()).toBe(false);
+        });
+
+        it('opens an ordinary add under the list again once the confirmation is closed', async () => {
+            returnFromGateway();
+            const wrapper = mountComponent();
+            wrapper.findComponent({ name: 'PaymentMethodFormStub' }).vm.$emit('success');
+            await nextTick();
+            await getButtonByText(wrapper, 'Done').trigger('click');
+
+            await getButtonByText(wrapper, 'Add payment method').trigger('click');
+
+            expect(isFormAboveTheList(wrapper)).toBe(false);
         });
 
         it('closes the form on a method added after the confirmation', async () => {

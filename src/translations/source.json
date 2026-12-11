@@ -1677,7 +1677,7 @@
   },
   "screens.payment_method_management.done_button": {
     "defaultMessage": "Done",
-    "description": "Button closing the confirmation of a payment method stored at a gateway on the payment method management screen"
+    "description": "Button closing the confirmation of a payment method stored at a gateway, on every screen that shows one"
   },
   "screens.payment_method_management.list_title": {
     "defaultMessage": "Your payment methods",

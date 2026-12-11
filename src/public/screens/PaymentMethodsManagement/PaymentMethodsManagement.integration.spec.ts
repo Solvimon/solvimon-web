@@ -198,7 +198,7 @@ describe('PaymentMethodsManagement', () => {
             await nextTick();
 
             expect(wrapper.find('[data-testid="payment-method-form"]').exists()).toBe(true);
-            expect(getButtonByText(wrapper, 'Done').exists()).toBe(true);
+            expect(wrapper.text()).toContain('Done');
 
             await getButtonByText(wrapper, 'Done').trigger('click');
 
@@ -210,7 +210,24 @@ describe('PaymentMethodsManagement', () => {
             returnFromGateway();
             const wrapper = mountComponent();
 
-            expect(getButtonByText(wrapper, 'Cancel').exists()).toBe(true);
+            expect(wrapper.text()).toContain('Cancel');
+            expect(wrapper.text()).not.toContain('Done');
+        });
+
+        // The return is answered once; what the customer adds afterwards is an ordinary add.
+        it('closes the form on a method added after the confirmation', async () => {
+            returnFromGateway();
+            const wrapper = mountComponent();
+            wrapper.findComponent({ name: 'PaymentMethodFormStub' }).vm.$emit('success');
+            await nextTick();
+            await getButtonByText(wrapper, 'Done').trigger('click');
+
+            await getButtonByText(wrapper, 'Add payment method').trigger('click');
+            wrapper.findComponent({ name: 'PaymentMethodFormStub' }).vm.$emit('success');
+            await nextTick();
+
+            expect(wrapper.find('[data-testid="payment-method-form"]').exists()).toBe(false);
+            expect(wrapper.text()).toContain('Add payment method');
         });
     });
 

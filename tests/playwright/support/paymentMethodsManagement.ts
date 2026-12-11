@@ -45,6 +45,8 @@ export function paymentMethodsManagement(page: Page) {
         items: page.locator('.sv-payment-methods__item'),
         addButton: page.getByRole('button', { name: /add payment method/i }),
         cancelButton: page.getByRole('button', { name: /^cancel$/i }),
+        /** Closes a confirmation the customer came back from a gateway to read. */
+        doneButton: page.getByRole('button', { name: /^done$/i }),
         /** The per-method menu, which is an icon button with no text of its own. */
         menuFor: (index: number) =>
             page.locator('.sv-payment-methods__item').nth(index).getByRole('button'),

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Confirming a payment the customer was redirected for, such as iDEAL, holds off every other payment form while the gateway is asked how it went. The confirmation never said it was in flight, so for the second the customer was back on a freshly loaded page, every other form was live and could take a second payment for the same order.
+
 - A payment on its way through one gateway form now holds off every other form on screen, including one of the same integration. A billing entity can put two payment acceptors on one integration, and a payment keeps both, so two such forms can be up at once — and they shared the record of the payment in flight, which meant neither held the other off. A gateway form takes an Enter in its card fields or its own wallet button without the screen asking, so the customer could be charged twice.
 
 - Once a payment or a payment method goes through, the gateway form that took it is the only one left on screen. A customer whose options carry two gateways saw the one that succeeded swap its fields for a confirmation while the other kept a full, live form underneath it — and a gateway form takes an Enter in its card fields or its own wallet button without the screen asking, so a second method could be stored that nobody asked for. It only showed where a screen leaves the form up after it succeeds, which is what the confirmation of a gateway redirect does.

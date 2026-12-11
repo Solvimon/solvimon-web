@@ -1069,6 +1069,10 @@ async function confirmRedirectResult() {
     if (!pendingRedirectResult) return;
 
     isConfirmingRedirect = true;
+    // The payment the customer came back from is still in flight until the gateway answers for it,
+    // so the screen and the other forms wait on this one as they would on a submit from here.
+    isSubmissionInFlight = true;
+    emit('submitting');
     try {
         await handlePaymentDetails({
             paymentAcceptorId: props.paymentMethodOptionResponseEntry.payment_acceptor.id,

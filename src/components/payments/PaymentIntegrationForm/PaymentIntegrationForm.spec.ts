@@ -226,34 +226,60 @@ describe('PaymentIntegrationForm', () => {
             expect(acceptorIds(wrapper)).toEqual(['pa_1', 'pa_2']);
         });
 
-        // `options` is optional on the wire and LIVE has been seen to omit it. Keeping the first
-        // entry blindly would leave the customer the one form that renders nothing.
-        it('keeps the twin that has methods to offer, whichever comes first', () => {
-            const withOptions = createPaymentMethodOptionEntry({
+        const twinOf = (name: string, options?: PaymentMethodOptionResponseEntry['options']) =>
+            createPaymentMethodOptionEntry({
                 paymentAcceptorId: 'pa_1',
                 integrationId: 'int_1',
+                ...(options
+                    ? { options }
+                    : {
+                          options: [
+                              {
+                                  name,
+                                  payment_method_variant: 'CARD',
+                                  payment_gateway_variant: 'ADYEN',
+                                  adyen: { name, type: name.toLowerCase(), brands: [] },
+                              },
+                          ],
+                      }),
             });
-            const withNone = createPaymentMethodOptionEntry({
-                paymentAcceptorId: 'pa_1',
-                integrationId: 'int_1',
-                options: [],
-            });
-            const optionsOf = (wrapper: Wrapper) =>
-                forms(wrapper).map(
-                    (form) =>
-                        (
-                            (form.vm.$attrs['payment-method-option-response-entry'] ??
-                                form.vm.$attrs[
-                                    'paymentMethodOptionResponseEntry'
-                                ]) as PaymentMethodOptionResponseEntry
-                        ).options?.length,
-                );
 
-            expect(optionsOf(mountForm({ paymentMethodOptions: [withNone, withOptions] }))).toEqual(
-                [1],
+        const methodsOf = (wrapper: Wrapper) =>
+            forms(wrapper).map((form) =>
+                (
+                    (form.vm.$attrs['payment-method-option-response-entry'] ??
+                        form.vm.$attrs[
+                            'paymentMethodOptionResponseEntry'
+                        ]) as PaymentMethodOptionResponseEntry
+                ).options?.map(({ name }) => name),
             );
-            expect(optionsOf(mountForm({ paymentMethodOptions: [withOptions, withNone] }))).toEqual(
-                [1],
+
+        // Keeping one entry and dropping the other would take a way to pay off the screen.
+        it('offers everything either entry named', () => {
+            const wrapper = mountForm({
+                paymentMethodOptions: [twinOf('Card'), twinOf('iDEAL')],
+            });
+
+            expect(methodsOf(wrapper)).toEqual([['Card', 'iDEAL']]);
+        });
+
+        it('names a method the two entries share only once', () => {
+            const wrapper = mountForm({
+                paymentMethodOptions: [twinOf('Card'), twinOf('Card')],
+            });
+
+            expect(methodsOf(wrapper)).toEqual([['Card']]);
+        });
+
+        // `options` is optional on the wire and LIVE has been seen to omit it entirely.
+        it('keeps what the other named when one entry names nothing', () => {
+            const empty = twinOf('', []);
+
+            expect(methodsOf(mountForm({ paymentMethodOptions: [empty, twinOf('Card')] }))).toEqual(
+                [['Card']],
+            );
+            expect(methodsOf(mountForm({ paymentMethodOptions: [twinOf('Card'), empty] }))).toEqual(
+                [['Card']],
             );
         });
     });

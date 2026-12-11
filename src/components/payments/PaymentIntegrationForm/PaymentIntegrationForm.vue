@@ -34,47 +34,65 @@ defineExpose({ submit });
 const { $t } = useIntl();
 
 /**
- * One form per thing that can be paid with, and never two that cannot be told apart: the identity
- * below is what the hold-off, the validators and the list's key all go by, and two forms sharing
- * one would hold neither off.
- *
- * Storing a method takes one form per integration. A billing entity can put several payment
- * acceptors on one integration, and asked without a subscription the options list each of them; a
- * method is stored on the integration, so which acceptor stores it makes no difference to it, and
- * the first one is kept. A payment goes through the acceptor it is for, so it keeps every one.
- */
-const integrationOptions = computed(() => {
-    const keyOf =
-        props.variant === 'TOKENIZE'
-            ? ({ integration }: PaymentMethodOptionResponseEntry) => integration.id
-            : formKeyOf;
-
-    const kept = new Map<string, PaymentMethodOptionResponseEntry>();
-    props.paymentMethodOptions.forEach((option) => {
-        const held = kept.get(keyOf(option));
-        // `options` is optional on the wire and LIVE has been seen to omit it, and a form with no
-        // method to offer renders nothing — so of two that describe one form, that one is not it.
-        if (!held || !held.options?.length) kept.set(keyOf(option), option);
-    });
-    return [...kept.values()];
-});
-
-/**
- * The form that put a payment or a method through, by the key below. A form that is through swaps
- * its fields for a confirmation, and a screen may leave that on screen for the customer to read —
- * so the other forms have to go, or one of them sits there live underneath it. They take an Enter
- * in their card fields or their own wallet button without the screen, which would store a second
- * method nobody asked for.
- */
-const succeededForm = ref<string>();
-
-/**
  * What tells one form from another: a payment keeps every acceptor of an integration, so two forms
  * on screen can share an integration. Anything that is about *this form* — the payment it has on
  * its way, the validator that holds the others off, which one is through — goes by this.
  */
 const formKeyOf = ({ integration, payment_acceptor: acceptor }: PaymentMethodOptionResponseEntry) =>
     `${integration.id}:${acceptor.id}`;
+
+/** What tells one method from another within a form, so merging two never offers one twice. */
+const methodKeyOf = (method: NonNullable<PaymentMethodOptionResponseEntry['options']>[number]) =>
+    `${method.payment_gateway_variant}:${method.payment_method_variant}:${method.name}`;
+
+/**
+ * One form per thing that can be paid with, and never two that cannot be told apart: `formKeyOf`
+ * is what the hold-off, the validators and the list's key all go by, and two forms sharing one
+ * would hold neither off.
+ *
+ * Storing a method takes one form per integration. A billing entity can put several payment
+ * acceptors on one integration, and asked without a subscription the options list each of them; a
+ * method is stored on the integration, so which acceptor stores it makes no difference to it, and
+ * the first one is kept. A payment goes through the acceptor it is for, so it keeps every one —
+ * and two entries naming one acceptor are one form, offering everything either of them named.
+ */
+const integrationOptions = computed(() => {
+    if (props.variant === 'TOKENIZE') {
+        return props.paymentMethodOptions.filter(
+            (option, index, options) =>
+                options.findIndex(({ integration }) => integration.id === option.integration.id) ===
+                index,
+        );
+    }
+
+    const forms = new Map<string, PaymentMethodOptionResponseEntry>();
+    props.paymentMethodOptions.forEach((option) => {
+        const held = forms.get(formKeyOf(option));
+        if (!held) {
+            forms.set(formKeyOf(option), option);
+            return;
+        }
+
+        const methods = [...(held.options ?? []), ...(option.options ?? [])];
+        forms.set(formKeyOf(option), {
+            ...held,
+            options: methods.filter(
+                (method, index) =>
+                    methods.findIndex((m) => methodKeyOf(m) === methodKeyOf(method)) === index,
+            ),
+        });
+    });
+    return [...forms.values()];
+});
+
+/**
+ * The form that put a payment or a method through, by the key above. A form that is through swaps
+ * its fields for a confirmation, and a screen may leave that on screen for the customer to read —
+ * so the other forms have to go, or one of them sits there live underneath it. They take an Enter
+ * in their card fields or their own wallet button without the screen, which would store a second
+ * method nobody asked for.
+ */
+const succeededForm = ref<string>();
 
 /**
  * Once one is through it is the only one left; until then, every way to pay is on offer. Options
@@ -200,27 +218,33 @@ const handleSubmitting = (formId: string) => {
 };
 
 /**
- * A form that is not the one paying still lets go of whatever record it holds, but says nothing
- * upward: the screen is waiting on the payment in flight, and would take this for its outcome —
- * releasing its pay button, or flipping to "we could not confirm your payment" over a payment that
- * is still going.
+ * Asked by a form about to take a payment without a validation to hold it off first, so that
+ * refusing the record also stops the payment: a form told no here does not call the gateway, where
+ * one that only had its `submitting` dropped would have spent the money and lost the answer.
+ *
+ * A function rather than a prop so the answer is this moment's, not last render's.
+ */
+const canTakePaymentFor = (formId: string) => () => !isHeldOff(formId);
+
+/**
+ * An outcome from a form that is not the one paying says nothing upward: the screen is waiting on
+ * the payment in flight, and would take this for its outcome — releasing its pay button, or
+ * flipping to "we could not confirm your payment" over a payment that is still going.
  */
 const handlePaymentFailed = (formId: string, error: PaymentError) => {
-    // Asked before settling: settling clears the record this answer is about, and the question
-    // would then be answered by whatever is paying elsewhere.
-    const heldOff = isHeldOff(formId);
-    settle(formId);
-    if (heldOff) return;
+    // Asked before settling, which clears the very record the question is about — a form held off
+    // holds no record, so there is nothing to let go of on the way out.
+    if (isHeldOff(formId)) return;
 
+    settle(formId);
     emit('payment-failed', error);
 };
 
 const handlePaymentSuccess = (option: PaymentMethodOptionResponseEntry) => {
     const formId = formKeyOf(option);
-    const heldOff = isHeldOff(formId);
-    settle(formId);
-    if (heldOff) return;
+    if (isHeldOff(formId)) return;
 
+    settle(formId);
     // The first through is the one whose confirmation is on screen; a later one must not take it
     // away from under the customer reading it.
     succeededForm.value ??= formId;
@@ -281,6 +305,7 @@ function submit() {
                 isSelectedIntegration({ selectedIntegration, paymentMethodOption })
             "
             :validate-on-submit="validateFor(formKeyOf(paymentMethodOption), { claims: false })"
+            :can-take-payment="canTakePaymentFor(formKeyOf(paymentMethodOption))"
             :force-store-payment-method="forceStorePaymentMethod"
             :store-payment-method="storePaymentMethod"
             :redirects-on-success="redirectsOnSuccess"

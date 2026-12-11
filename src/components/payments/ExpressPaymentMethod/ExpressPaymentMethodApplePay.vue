@@ -71,25 +71,31 @@ const unconfirmedError = () =>
     });
 
 /**
- * Taken when the payment is claimed and let go by whatever reports its outcome. The screen holds
- * every other way to pay off while it is taken, so a payment nothing ever answers for would leave
- * the checkout unpayable for the life of the page.
+ * Where the payment this button started has got to. The screen holds every other way to pay off
+ * from the moment it is claimed, so it has to be reported — once. Two reports would tell the
+ * customer two different things about one payment, and none would leave the checkout unpayable
+ * for the life of the page.
  */
-let isPaymentClaimed = false;
+let payment: 'none' | 'claimed' | 'reported' = 'none';
 
 const claimPayment = () => {
-    isPaymentClaimed = true;
+    payment = 'claimed';
     emit('submitting');
 };
 
+/** True while the one report this payment gets is still to come. */
+const isReportable = () => {
+    if (payment === 'reported') return false;
+    if (payment === 'claimed') payment = 'reported';
+    return true;
+};
+
 const reportFailure = (error: Error) => {
-    isPaymentClaimed = false;
-    emit('payment-failed', error);
+    if (isReportable()) emit('payment-failed', error);
 };
 
 const reportSuccess = () => {
-    isPaymentClaimed = false;
-    emit('payment-success');
+    if (isReportable()) emit('payment-success');
 };
 
 /**
@@ -279,13 +285,9 @@ const initApplePay = async () => {
 
             // Adyen gave up on a payment it had taken over, and nothing else is going to report
             // it. Said here, or the screen waits on it and no form on the page can be paid with.
-            if (isPaymentClaimed) {
-                reportFailure(
-                    error instanceof Error
-                        ? error
-                        : new Error('Apple Pay could not complete the payment'),
-                );
-            }
+            // Unconfirmed, not failed: the charge may already be with the gateway, and "try again"
+            // over a payment that went through is the double charge this whole hold-off is for.
+            if (payment === 'claimed') reportFailure(unconfirmedError());
         },
         /**
          * Resolving here is what starts Adyen's payment flow, which calls `onSubmit` above. The
@@ -375,6 +377,9 @@ const unmountApplePay = () => {
     currentSetup += 1;
     applePayInstance?.unmount();
     applePayInstance = undefined;
+    // The session that claimed it is gone, so the one built next must not answer for its payment:
+    // whatever is still running for the old one reports it, and an error here is about neither.
+    payment = 'none';
 };
 
 const getAppleIntervalConfigFromTimePeriod = (

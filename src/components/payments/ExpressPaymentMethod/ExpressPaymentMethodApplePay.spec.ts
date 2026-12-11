@@ -508,7 +508,35 @@ describe('ExpressPaymentMethodApplePay', () => {
             expect(wrapper.emitted('payment-failed')).toBeFalsy();
         });
 
-        it('reports a payment once, whichever of the two answers for it', async () => {
+        // The charge may already be with the gateway, so "please try again" over a payment that
+        // went through is the double charge the whole hold-off is for.
+        it('says a payment Adyen abandoned may still have gone through', async () => {
+            const wrapper = await mountAndSettle();
+            await authorize({ resolve: vi.fn(), reject: vi.fn() });
+
+            applePayConfig().onError?.(new Error('gone') as never);
+
+            expect((wrapper.emitted('payment-failed')?.[0]?.[0] as { code?: string }).code).toBe(
+                'PAYMENT_OUTCOME_UNCONFIRMED',
+            );
+        });
+
+        it('reports a payment once when the charge answers after the error', async () => {
+            const wrapper = await mountAndSettle();
+            await authorize({ resolve: vi.fn(), reject: vi.fn() });
+            mockAuthorizePayment.mockResolvedValue({
+                status: 'SUCCESS',
+                payment: { result: 'AUTHORIZED' },
+            });
+
+            applePayConfig().onError?.(new Error('gone') as never);
+            await submit(submitState, { resolve: vi.fn(), reject: vi.fn() });
+
+            expect(wrapper.emitted('payment-failed')).toHaveLength(1);
+            expect(wrapper.emitted('payment-success')).toBeFalsy();
+        });
+
+        it('reports a payment once when the error comes after the charge', async () => {
             const wrapper = await mountAndSettle();
             await authorize({ resolve: vi.fn(), reject: vi.fn() });
             mockAuthorizePayment.mockResolvedValue({
@@ -520,6 +548,19 @@ describe('ExpressPaymentMethodApplePay', () => {
             applePayConfig().onError?.(new Error('gone') as never);
 
             expect(wrapper.emitted('payment-success')).toHaveLength(1);
+            expect(wrapper.emitted('payment-failed')).toBeFalsy();
+        });
+
+        // The button is rebuilt when what it charges changes, and the session that claimed the
+        // payment is gone with it: an error from the new one is about neither payment.
+        it('does not answer for the old session’s payment after a rebuild', async () => {
+            const wrapper = await mountAndSettle();
+            await authorize({ resolve: vi.fn(), reject: vi.fn() });
+
+            await wrapper.setProps({ amount: { quantity: '20.00', currency: 'EUR' } });
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            applePayConfig().onError?.(new Error('gone') as never);
+
             expect(wrapper.emitted('payment-failed')).toBeFalsy();
         });
     });

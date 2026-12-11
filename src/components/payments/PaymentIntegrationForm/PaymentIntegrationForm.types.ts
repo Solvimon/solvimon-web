@@ -160,6 +160,13 @@ export interface PaymentIntegrationVariantProps {
     selected: boolean;
     amount: Amount;
     validateOnSubmit?: () => Promise<boolean>;
+    /**
+     * Whether this form may take a payment right now, for the one path that takes one without a
+     * validation to hold it off first: confirming a gateway redirect the customer came back from.
+     * `false` means another payment is already on its way and this one must not be sent, since
+     * nothing would be left to report its outcome to.
+     */
+    canTakePayment?: () => boolean;
     context?: PaymentAuthorizationContext;
     forceStorePaymentMethod?: boolean;
     storePaymentMethod?: boolean;

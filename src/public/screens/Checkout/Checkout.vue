@@ -351,7 +351,16 @@ const handleValidateOnSubmit = async () => {
  */
 const handleExpressValidateOnSubmit = async () => {
     if (isPaymentPending.value) return false;
-    return handleValidateOnSubmit();
+
+    const isValid = await handleValidateOnSubmit();
+
+    // Asked again: a payment can have started while the forms were checked and the price settled,
+    // and the lock the check takes on the order is let go with it.
+    if (isValid && isPaymentPending.value) {
+        paymentOrder.value = undefined;
+        return false;
+    }
+    return isValid;
 };
 
 const hasTrialPeriod = computed(() => !!trialInvoicePreview.value);
@@ -807,6 +816,10 @@ const redirectsOnSuccess = computed(
 );
 
 const handlePaymentSuccess = () => {
+    // The wallet payment is over however this screen goes on: a session still waiting on its
+    // completion is held by `isPaymentPending`, which that branch keeps on.
+    isExpressPaymentPending.value = false;
+
     if (payment?.awaitCompletion) {
         isPaymentPending.value = true;
         paymentErrorMessage.value = null;
@@ -815,7 +828,6 @@ const handlePaymentSuccess = () => {
     }
 
     isPaid.value = true;
-    isExpressPaymentPending.value = false;
     paymentOrder.value = undefined;
     clearSavedFormState?.();
     promotionCodeErrorMessage.value = null;
@@ -959,7 +971,6 @@ const retryInvoicePreview = () => loadInvoicePreview().catch(() => {});
                         expressPaymentMethodBillingInformation
                     "
                     class="sv-checkout__express-payment-methods"
-                    :class="{ 'pointer-events-none opacity-60': isFormHeld }"
                     :amount="amount"
                     :country-code="checkoutForm.form.value.country"
                     :locale="locale"

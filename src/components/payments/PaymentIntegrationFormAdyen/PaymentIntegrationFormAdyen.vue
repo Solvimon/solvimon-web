@@ -1174,7 +1174,14 @@ watch(
         :redirecting="redirectsOnSuccess"
     />
     <PaymentErrorCard v-else-if="integrationError" :error="integrationError" @retry="retry" />
-    <div v-if="canMountDropIn" ref="dropInContainerRef"></div>
+    <!-- Taking the drop-in away is Adyen's to do and can leave fields behind; inert puts whatever
+         is left out of reach of pointer and keyboard, while the confirmation above stays readable
+         — which it would not be under an inert that covered the whole form. -->
+    <div
+        v-if="canMountDropIn"
+        ref="dropInContainerRef"
+        :inert="showPaymentSuccess || undefined"
+    ></div>
 
     <!-- Adyen's SEPA card has no slot of its own, so the notice is placed into it. -->
     <Teleport v-if="sepaNoticeTarget" :to="sepaNoticeTarget">

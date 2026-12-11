@@ -303,6 +303,16 @@ describe('PaymentMethodForm', () => {
         expect(wrapper.vm.isPaymentPending).toBe(true);
     });
 
+    // Pointer events alone left the keyboard reaching the gateway's own fields and wallet button.
+    it('holds the form out of the keyboard’s reach too while a payment is on its way', async () => {
+        const wrapper = mountForm();
+
+        wrapper.findComponent({ name: 'PaymentIntegrationFormStub' }).vm.$emit('submitting');
+        await nextTick();
+
+        expect(wrapper.find('[inert]').exists()).toBe(true);
+    });
+
     it('leaves the form within reach while the gateway waits on the customer', async () => {
         const wrapper = mountForm();
         const integration = wrapper.findComponent({ name: 'PaymentIntegrationFormStub' });
@@ -315,6 +325,7 @@ describe('PaymentMethodForm', () => {
         await nextTick();
 
         expect(wrapper.find('.pointer-events-none').exists()).toBe(false);
+        expect(wrapper.find('[inert]').exists()).toBe(false);
         expect(wrapper.vm.isPaymentPending).toBe(true);
     });
 

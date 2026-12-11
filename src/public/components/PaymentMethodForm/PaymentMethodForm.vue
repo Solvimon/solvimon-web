@@ -194,7 +194,10 @@ const paymentIntegrationProps = computed<PaymentIntegrationFormProps>(() => {
             })
         "
     >
-        <div :class="{ 'pointer-events-none opacity-60': isFormHeld }">
+        <div
+            :class="{ 'pointer-events-none opacity-60': isFormHeld }"
+            :inert="isFormHeld || undefined"
+        >
             <PaymentIntegrationForm
                 ref="paymentIntegrationFormRef"
                 class="sv-payment-method-form__integration"

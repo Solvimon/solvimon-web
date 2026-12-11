@@ -121,10 +121,11 @@ const handleClose = () => {
 
         <!-- The method is stored, so the footer offers leaving it rather than saving it again. -->
         <template v-if="isCompleted" #footer>
+            <!-- Sized as the pair it stands in for, so the footer keeps its height either way. -->
             <Button
-                size="lg"
+                size="md"
                 intent="primary"
-                class="sv-action sv-action--primary sv-add-payment-method-modal__done w-full"
+                class="sv-action sv-action--primary sv-action--full-width sv-add-payment-method-modal__done w-full"
                 @click="handleClose"
                 >{{ doneLabel }}</Button
             >

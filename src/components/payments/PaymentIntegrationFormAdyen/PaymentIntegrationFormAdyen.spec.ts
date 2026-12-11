@@ -725,9 +725,11 @@ describe('PaymentIntegrationFormAdyen', () => {
             await flushPromises();
 
             expect(wrapper.find('[inert]').exists()).toBe(true);
+            // Not merely unmarked itself: inert covers a whole subtree, and the confirmation sits
+            // outside the one that is held, where a screen reader still reaches it.
             expect(
-                wrapper.findComponent({ name: 'PaymentCompletedCard' }).attributes('inert'),
-            ).toBe(undefined);
+                wrapper.findComponent({ name: 'PaymentCompletedCard' }).element.closest('[inert]'),
+            ).toBe(null);
         });
     });
 

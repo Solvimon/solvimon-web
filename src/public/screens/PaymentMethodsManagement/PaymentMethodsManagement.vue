@@ -9,7 +9,7 @@ import PaymentMethodForm from '@/public/components/PaymentMethodForm/PaymentMeth
 import { useAddPaymentMethodRedirectReturn } from '@/composables/useAddPaymentMethodRedirectReturn';
 import { useStoredPaymentMethodDoneLabel } from '@/composables/useStoredPaymentMethodDoneLabel';
 
-defineProps<PaymentMethodsManagementProps>();
+const props = defineProps<PaymentMethodsManagementProps>();
 const emit = defineEmits<{ 'set-default': []; delete: []; added: [] }>();
 
 const { $t } = useIntl();
@@ -32,12 +32,6 @@ const { isConfirming, settle } = useAddPaymentMethodRedirectReturn({
     },
 });
 
-/** Opening it is the one moment the customer's own place on the page decides where it goes. */
-const openPaymentMethodForm = () => {
-    showPaymentMethodForm.value = true;
-    isFormAboveList.value = false;
-};
-
 /** Whether the gateway's confirmation is on screen, waiting for the customer to read it. */
 const isShowingConfirmation = ref(false);
 
@@ -53,7 +47,7 @@ const handleAdded = () => {
         // The return is answered, so a method added after this one is an ordinary add again.
         settle();
     } else {
-        showPaymentMethodForm.value = false;
+        closePaymentMethodForm();
     }
 
     emit('added');
@@ -66,11 +60,29 @@ const handleAdded = () => {
  */
 const handleNotConfirmed = () => settle();
 
-const closePaymentMethodForm = () => {
+/** The one way the form closes, so nothing it was opened with outlives it. */
+function closePaymentMethodForm() {
     showPaymentMethodForm.value = false;
     isShowingConfirmation.value = false;
+    isFormAboveList.value = false;
     settle();
-};
+}
+
+/**
+ * The form and the action that closes it render as a pair, in one of two places, so what each is
+ * given lives in one place rather than once per position.
+ */
+const formBindings = computed(() => ({
+    customer: props.customer,
+    paymentMethodOptions: props.paymentMethodOptions,
+    onSuccess: handleAdded,
+    onFailure: handleNotConfirmed,
+}));
+
+const closeActionBindings = computed(() => ({
+    intent: isShowingConfirmation.value ? ('primary' as const) : ('secondary' as const),
+    onClick: closePaymentMethodForm,
+}));
 
 /** Cancelling is for a form with something still in it; a stored method is only left behind. */
 const closeButtonLabel = computed(() =>
@@ -108,13 +120,13 @@ const closeButtonLabel = computed(() =>
             />
         </template>
         <template #content>
-            <PaymentMethodForm
-                v-if="showPaymentMethodForm && isFormAboveList"
-                :customer="customer"
-                :payment-method-options="paymentMethodOptions"
-                @success="handleAdded"
-                @failure="handleNotConfirmed"
-            />
+            <!-- Back from a gateway the form leads the screen, confirmation and all: the page is
+                 restored at the top, and an action under a list of methods is as easily missed as
+                 the confirmation itself was. An add the customer asked for stays below. -->
+            <template v-if="showPaymentMethodForm && isFormAboveList">
+                <PaymentMethodForm v-bind="formBindings" />
+                <Button v-bind="closeActionBindings">{{ closeButtonLabel }}</Button>
+            </template>
 
             <Section
                 no-border
@@ -136,24 +148,16 @@ const closeButtonLabel = computed(() =>
                 />
             </Section>
 
-            <PaymentMethodForm
-                v-if="showPaymentMethodForm && !isFormAboveList"
-                :customer="customer"
-                :payment-method-options="paymentMethodOptions"
-                @success="handleAdded"
-                @failure="handleNotConfirmed"
-            />
+            <template v-if="showPaymentMethodForm && !isFormAboveList">
+                <PaymentMethodForm v-bind="formBindings" />
+                <Button v-bind="closeActionBindings">{{ closeButtonLabel }}</Button>
+            </template>
 
-            <!-- Under a confirmation this is the screen's only action, the form having retired
-                 its own submit button, so it leads rather than sits beside something. -->
             <Button
-                v-if="showPaymentMethodForm"
-                :intent="isShowingConfirmation ? 'primary' : 'secondary'"
-                @click="closePaymentMethodForm"
+                v-if="!showPaymentMethodForm"
+                intent="secondary"
+                @click="showPaymentMethodForm = true"
             >
-                {{ closeButtonLabel }}
-            </Button>
-            <Button v-else intent="secondary" @click="openPaymentMethodForm">
                 {{
                     $t({
                         defaultMessage: 'Add payment method',

@@ -1160,7 +1160,10 @@ const retryInvoicePreview = () => loadInvoicePreview().catch(() => {});
                                 v-else-if="amount && paymentCountryCode"
                                 class="sv-checkout__payment-form"
                             >
-                                <div :class="{ 'pointer-events-none opacity-60': isFormHeld }">
+                                <div
+                                    :class="{ 'pointer-events-none opacity-60': isFormHeld }"
+                                    :inert="isFormHeld || undefined"
+                                >
                                     <PaymentIntegrationForm
                                         ref="paymentIntegrationFormRef"
                                         :country-code="paymentCountryCode"

@@ -475,7 +475,20 @@ describe('Checkout', () => {
         await wrapper.vm.$nextTick();
 
         expect(isHeld()).toBe(false);
+        expect(wrapper.find('.sv-checkout__payment-form [inert]').exists()).toBe(false);
         expect(wrapper.find('.sv-checkout__submit').attributes('disabled')).toBe('true');
+    });
+
+    // Dimming leaves the fields tabbable: the customer could switch method or retype a card and
+    // press Enter while the payment they already started is on its way.
+    it('holds the form out of the keyboard’s reach while a payment is on its way', async () => {
+        paymentMethodOptions.value = [{ integration: { payment_gateway: { variant: 'ADYEN' } } }];
+        const wrapper = await mountCheckout({ Skeleton: false });
+
+        wrapper.findComponent({ name: 'PaymentIntegrationForm' }).vm.$emit('submitting');
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.find('.sv-checkout__payment-form [inert]').exists()).toBe(true);
     });
 
     // The amount authorized is the preview's; paying while it reloads would charge the old one.

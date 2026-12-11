@@ -30,8 +30,13 @@ const isShowingConfirmation = ref(false);
  * is the first the customer sees of it, a second after the page came back, so it stays up.
  */
 const handleAdded = () => {
-    if (isConfirming.value) isShowingConfirmation.value = true;
-    else showPaymentMethodForm.value = false;
+    if (isConfirming.value) {
+        isShowingConfirmation.value = true;
+        // The return is answered, so a method added after this one is an ordinary add again.
+        settle();
+    } else {
+        showPaymentMethodForm.value = false;
+    }
 
     emit('added');
 };
@@ -110,23 +115,25 @@ const closeButtonLabel = computed(() =>
                 @success="handleAdded"
             />
 
-            <template v-if="showPaymentMethodForm">
-                <Button intent="secondary" @click="closePaymentMethodForm">
-                    {{ closeButtonLabel }}
-                </Button>
-            </template>
-            <template v-else>
-                <Button intent="secondary" @click="showPaymentMethodForm = true">
-                    {{
-                        $t({
-                            defaultMessage: 'Add payment method',
-                            id: 'screens.payment_method_management.add_button',
-                            description:
-                                'Button opening the add payment method form on the payment method management screen',
-                        })
-                    }}
-                </Button>
-            </template>
+            <!-- Under a confirmation this is the screen's only action, the form having retired
+                 its own submit button, so it leads rather than sits beside something. -->
+            <Button
+                v-if="showPaymentMethodForm"
+                :intent="isShowingConfirmation ? 'primary' : 'secondary'"
+                @click="closePaymentMethodForm"
+            >
+                {{ closeButtonLabel }}
+            </Button>
+            <Button v-else intent="secondary" @click="showPaymentMethodForm = true">
+                {{
+                    $t({
+                        defaultMessage: 'Add payment method',
+                        id: 'screens.payment_method_management.add_button',
+                        description:
+                            'Button opening the add payment method form on the payment method management screen',
+                    })
+                }}
+            </Button>
         </template>
     </ContentWithAsideLayout>
 </template>

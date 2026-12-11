@@ -272,11 +272,19 @@ test.describe('Redirect returns', () => {
             const ui = paymentMethodsManagement(page);
 
             await api.waitForCall('verifyPaymentDetails');
-            await expect(ui.form).toHaveCount(0);
-            await expect(ui.addButton).toBeVisible();
+
+            // The confirmation is the first the customer sees of a method they authorised at their
+            // bank, so it waits for them rather than closing itself.
+            await expect(ui.form).toBeVisible();
+            await expect(ui.doneButton).toBeVisible();
             await page.waitForTimeout(500);
             expect(verifications(api)).toHaveLength(1);
             expect(new URL(page.url()).search).toBe('');
+
+            await ui.doneButton.click();
+
+            await expect(ui.form).toHaveCount(0);
+            await expect(ui.addButton).toBeVisible();
         });
     });
 });

@@ -63,6 +63,7 @@ const paymentMethodOptionsResponseEntryIncludingApplePay = computed<
                 @ready="isReady = true"
                 @unavailable="isApplePayUnavailable = true"
                 @update-billing-information="$emit('update-billing-information', $event)"
+                @submitting="$emit('submitting')"
                 @payment-success="$emit('payment-success')"
                 @payment-failed="$emit('payment-failed', $event)"
             />

@@ -9,7 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An express wallet payment, such as Apple Pay, now holds off every payment form on the checkout while it goes through. The wallet sheet is mounted beside the forms rather than inside them, so nothing was holding them off: while the sheet was up, an Enter in a card field below it could send a second payment for the same order, and the pay button stayed live. The screen now hears that the wallet payment is on its way and holds the forms and its button until it is over.
+
 - Confirming a payment the customer was redirected for, such as iDEAL, holds off every other payment form while the gateway is asked how it went. The confirmation never said it was in flight, so for the second the customer was back on a freshly loaded page, every other form was live and could take a second payment for the same order.
+
+- Only the form that has a payment on its way reports what happened to it. A form that never submitted could still report a failure — from a redirect result it could not read, or a payment-details call that would not go through — and the screen took it for the outcome of the payment in flight, re-enabling its pay button or telling the customer their payment could not be confirmed while it was still going. A stray success marked the wrong form as the one that paid.
 
 - A payment on its way through one gateway form now holds off every other form on screen, including one of the same integration. A billing entity can put two payment acceptors on one integration, and a payment keeps both, so two such forms can be up at once — and they shared the record of the payment in flight, which meant neither held the other off. A gateway form takes an Enter in its card fields or its own wallet button without the screen asking, so the customer could be charged twice.
 

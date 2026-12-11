@@ -217,6 +217,18 @@ const handlePaymentSubmitting = () => {
     saveFormStateForRedirect?.();
 };
 
+/**
+ * A wallet payment goes through a sheet mounted beside the payment form, not through it, so only
+ * this screen sees both. The forms take a payment without being asked — an Enter in a card field,
+ * a wallet button of their own — so they are told to hold off until the sheet's payment is over.
+ */
+const isExpressPaymentPending = ref(false);
+
+const handleExpressPaymentSubmitting = () => {
+    isExpressPaymentPending.value = true;
+    handlePaymentSubmitting();
+};
+
 const paymentErrorMessage = ref<string | null>(null);
 
 const priceChangedMessage = () =>
@@ -232,6 +244,7 @@ const priceChangedMessage = () =>
 /** The gateway would not submit. It shows the customer what is missing, so nothing is said here. */
 const handlePaymentNotSubmitted = () => {
     isPaymentPending.value = false;
+    isExpressPaymentPending.value = false;
     paymentOrder.value = undefined;
     clearSavedFormState?.();
 };
@@ -247,6 +260,7 @@ const handlePaymentFailed = (error?: {
 }) => {
     const recovery = payment?.recoverPaymentFailure?.(error);
     isPaymentPending.value = false;
+    isExpressPaymentPending.value = false;
     paymentOrder.value = undefined;
     clearSavedFormState?.();
 
@@ -783,6 +797,7 @@ const handlePaymentSuccess = () => {
     }
 
     isPaid.value = true;
+    isExpressPaymentPending.value = false;
     paymentOrder.value = undefined;
     clearSavedFormState?.();
     promotionCodeErrorMessage.value = null;
@@ -935,6 +950,7 @@ const retryInvoicePreview = () => loadInvoicePreview().catch(() => {});
                     :context="authorizationContext"
                     :validate-on-submit="handleValidateOnSubmit"
                     @update-billing-information="handleUpdateBillingInformation"
+                    @submitting="handleExpressPaymentSubmitting"
                     @payment-success="handlePaymentSuccess"
                     @payment-failed="handleExpressPaymentFailed"
                 />
@@ -1131,6 +1147,7 @@ const retryInvoicePreview = () => loadInvoicePreview().catch(() => {});
                                         :redirects-on-success="redirectsOnSuccess"
                                         force-store-payment-method
                                         :billing-entity-name="sellerName"
+                                        :payment-in-flight-elsewhere="isExpressPaymentPending"
                                         @payment-success="handlePaymentSuccess"
                                         @payment-failed="handlePaymentFailed"
                                         @invalid="handlePaymentNotSubmitted"

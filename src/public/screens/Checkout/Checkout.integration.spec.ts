@@ -874,6 +874,44 @@ describe('Checkout', () => {
             });
         });
 
+        // The sheet is mounted beside the payment forms, not inside them, so only this screen can
+        // tell them to hold off; they take an Enter in their card fields without being asked.
+        describe('while a wallet payment is on its way', () => {
+            const heldOff = (wrapper: ReturnType<typeof mount>) =>
+                wrapper
+                    .findComponent({ name: 'PaymentIntegrationForm' })
+                    .attributes('payment-in-flight-elsewhere');
+
+            const paying = async () => {
+                mockExperimentalFeatures.value = { 'express-checkout': true };
+                paymentMethodOptions.value = [
+                    { integration: { payment_gateway: { variant: 'ADYEN' } } },
+                ];
+                const wrapper = await mountCheckout({ Skeleton: false });
+                wrapper.findComponent({ name: 'ExpressPaymentMethods' }).vm.$emit('submitting');
+                await wrapper.vm.$nextTick();
+                return wrapper;
+            };
+
+            it('tells the payment forms to hold off, and works the pay button', async () => {
+                const wrapper = await paying();
+
+                expect(heldOff(wrapper)).toBe('true');
+                expect(wrapper.find('.sv-checkout__submit').attributes('disabled')).toBe('true');
+            });
+
+            it('lets them pay again once the wallet payment is over', async () => {
+                const wrapper = await paying();
+
+                wrapper
+                    .findComponent({ name: 'ExpressPaymentMethods' })
+                    .vm.$emit('payment-failed', new Error('Apple Pay payment was not authorized'));
+                await wrapper.vm.$nextTick();
+
+                expect(heldOff(wrapper)).toBe('false');
+            });
+        });
+
         it('says so when an express payment does not go through', async () => {
             mockExperimentalFeatures.value = { 'express-checkout': true };
 

@@ -123,7 +123,13 @@ const setIntegrationRef = (paymentMethodOption: PaymentMethodOptionResponseEntry
 let formInFlight: string | undefined;
 const validators = new Map<string, () => Promise<boolean>>();
 
-const isHeldOff = (formId: string) => formInFlight !== undefined && formInFlight !== formId;
+/**
+ * A payment can also have started outside these forms, from an express wallet button the screen
+ * mounts beside this component, and the screen says so. A record taken here comes first either
+ * way: the form that holds it is the one the screen is waiting on, so it always speaks for itself.
+ */
+const isHeldOff = (formId: string) =>
+    formInFlight !== undefined ? formInFlight !== formId : props.paymentInFlightElsewhere === true;
 
 /**
  * Every form is held off again once its validation is through, in case another started paying
@@ -169,13 +175,24 @@ const handleSubmitting = (formId: string) => {
     emit('submitting');
 };
 
+/**
+ * A form that is not the one paying still lets go of whatever record it holds, but says nothing
+ * upward: the screen is waiting on the payment in flight, and would take this for its outcome —
+ * releasing its pay button, or flipping to "we could not confirm your payment" over a payment that
+ * is still going.
+ */
 const handlePaymentFailed = (formId: string, error: PaymentError) => {
     settle(formId);
+    if (isHeldOff(formId)) return;
+
     emit('payment-failed', error);
 };
 
 const handlePaymentSuccess = (option: PaymentMethodOptionResponseEntry) => {
-    settle(formKeyOf(option));
+    const formId = formKeyOf(option);
+    settle(formId);
+    if (isHeldOff(formId)) return;
+
     // The first through is the one whose confirmation is on screen; a later one must not take it
     // away from under the customer reading it.
     succeededForm.value ??= formKeyOf(option);
@@ -183,8 +200,8 @@ const handlePaymentSuccess = (option: PaymentMethodOptionResponseEntry) => {
 };
 
 const handleInvalid = (formId: string, reason?: 'NO_PAYMENT_METHOD') => {
-    // Held off while another form's payment is on its way: the screen is still waiting on that one.
-    if (formInFlight !== undefined && formInFlight !== formId) return;
+    // Held off while another payment is on its way: the screen is still waiting on that one.
+    if (isHeldOff(formId)) return;
 
     settle(formId);
 

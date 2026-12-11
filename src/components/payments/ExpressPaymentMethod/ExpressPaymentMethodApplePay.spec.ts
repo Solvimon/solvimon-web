@@ -467,6 +467,27 @@ describe('ExpressPaymentMethodApplePay', () => {
             expect(mockAuthorizePayment).not.toHaveBeenCalled();
             expect(wrapper.emitted('payment-failed')).toBeTruthy();
         });
+
+        // The gateway forms below the sheet take an Enter in their card fields without the screen
+        // asking, so the screen has to know this payment is on its way.
+        it('tells the screen the payment is on its way', async () => {
+            const wrapper = await mountAndSettle();
+
+            await authorize({ resolve: vi.fn(), reject: vi.fn() });
+
+            expect(wrapper.emitted('submitting')).toHaveLength(1);
+        });
+
+        it('says nothing of a payment the sheet never started', async () => {
+            const wrapper = await mountAndSettle({
+                ...mockProps,
+                validateOnSubmit: vi.fn().mockResolvedValue(false),
+            });
+
+            await authorize({ resolve: vi.fn(), reject: vi.fn() });
+
+            expect(wrapper.emitted('submitting')).toBeFalsy();
+        });
     });
 
     describe('what the sheet collected', () => {

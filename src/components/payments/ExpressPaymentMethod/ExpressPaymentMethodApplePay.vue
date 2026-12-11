@@ -292,6 +292,9 @@ const initApplePay = async () => {
                     return;
                 }
 
+                // Resolving hands the payment to Adyen, and `onSubmit` reports every outcome of
+                // it, so the hold this takes out is always let go again.
+                emit('submitting');
                 actions.resolve();
             } catch (error) {
                 // Adyen waits on one of the two: without this the sheet hangs on the customer.

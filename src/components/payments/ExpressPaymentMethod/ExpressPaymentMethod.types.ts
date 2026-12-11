@@ -80,6 +80,12 @@ export interface ExpressBillingInformation extends Partial<Address> {
 export interface ExpressPaymentMethodEmits {
     (e: 'ready'): void;
     (e: 'unavailable'): void;
+    /**
+     * Emitted once the wallet payment is going through — the sheet is authorised and the checkout
+     * is valid — so the screen holds everything else that could pay off until it is over. Every
+     * outcome from here reports back, so it is only emitted where one is certain to follow.
+     */
+    (e: 'submitting'): void;
     (e: 'update-billing-information', billingInformation: ExpressBillingInformation): void;
     (e: 'payment-success'): void;
     (e: 'payment-failed', error: Error): void;

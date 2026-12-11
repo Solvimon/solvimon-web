@@ -911,6 +911,27 @@ describe('Checkout', () => {
                 expect(heldOff(wrapper)).toBe('false');
             });
 
+            // Checked after the price settles as well as before it: the awaits in between are
+            // long enough for a redirect return to claim the payment.
+            it('turns the sheet down when a payment starts while the price settles', async () => {
+                mockExperimentalFeatures.value = { 'express-checkout': true };
+                paymentMethodOptions.value = [
+                    { integration: { payment_gateway: { variant: 'ADYEN' } } },
+                ];
+                const wrapper = await mountCheckout({ Skeleton: false });
+                const express = wrapper.findComponent({ name: 'ExpressPaymentMethods' });
+                vi.mocked(settleInvoicePreview).mockImplementationOnce(async () => {
+                    wrapper
+                        .findComponent({ name: 'PaymentIntegrationForm' })
+                        .vm.$emit('submitting');
+                    return 'SETTLED';
+                });
+
+                const validate = express.props('validateOnSubmit') as () => Promise<boolean>;
+
+                await expect(validate()).resolves.toBe(false);
+            });
+
             // The sheet pays where it stands and reports a 3DS step it cannot take as a failure,
             // so there is no return to restore the customer's details for.
             it('saves none of the customer’s details for a redirect', async () => {
@@ -1477,6 +1498,23 @@ describe('Checkout', () => {
                 wrapper.findComponent({ name: 'SubscriptionPaymentCompletedCard' }).exists(),
             ).toBe(false);
             expect(submit().attributes('loading')).toBe('true');
+        });
+
+        // A session waits on its own completion after a payment, so the branch that does the
+        // waiting is the one that has to let the wallet's hold go with it.
+        it('lets the wallet’s hold go once its payment is through', async () => {
+            mockExperimentalFeatures.value['express-checkout'] = true;
+            const { wrapper, form } = await mountFlow({
+                updateInvoicePreviewOnBillingInformationChange: vi.fn(),
+            });
+
+            wrapper.findComponent({ name: 'ExpressPaymentMethods' }).vm.$emit('submitting');
+            await wrapper.vm.$nextTick();
+            wrapper.findComponent({ name: 'ExpressPaymentMethods' }).vm.$emit('payment-success');
+            await wrapper.vm.$nextTick();
+
+            expect(awaitCompletion).toHaveBeenCalledTimes(1);
+            expect(form().attributes('payment-in-flight-elsewhere')).toBe('false');
         });
 
         it('hands the failure to the flow before it shows it', async () => {

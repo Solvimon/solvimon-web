@@ -1068,6 +1068,15 @@ async function handleRedirectResult() {
 async function confirmRedirectResult() {
     if (!pendingRedirectResult) return;
 
+    // Another payment is already on its way, and the screen is waiting on that one. Confirming
+    // here would complete this payment with nothing left to report it to, so it waits: the result
+    // is kept, and the card's "Try again" asks about it once the other payment is over. Nothing
+    // is offered meanwhile either — a live drop-in under two payments is what this all guards.
+    if (props.canTakePayment?.() === false) {
+        withholdDropIn();
+        return;
+    }
+
     isConfirmingRedirect = true;
     try {
         // The payment the customer came back from is still in flight until the gateway answers for
@@ -1118,6 +1127,10 @@ async function mountDropInKeepingRedirectCard() {
 
 /** "Try again" on the error card: starts the form over without reloading the page. */
 async function retry() {
+    // Nothing is started again while another payment is on its way: the drop-in below would be
+    // offered back to the customer with that payment still going.
+    if (props.canTakePayment?.() === false) return;
+
     integrationError.value = undefined;
 
     if (!pendingRedirectResult) {

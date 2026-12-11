@@ -737,6 +737,51 @@ describe('PaymentIntegrationFormAdyen', () => {
             expect(wrapper.emitted('submitting')).toHaveLength(1);
         });
 
+        // The screen can only hold one payment at a time, so a confirmation it will not hold must
+        // not complete the payment either: the money would move with nothing left to tell.
+        it('confirms nothing while the screen is waiting on another payment', async () => {
+            const wrapper = await mountComponent({ canTakePayment: () => false });
+
+            expect(mockGetPaymentDetails).not.toHaveBeenCalled();
+            expect(wrapper.emitted('submitting')).toBeUndefined();
+            expect(wrapper.emitted('payment-failed')).toBeUndefined();
+        });
+
+        // The reachable way in: the first confirmation failed, leaving the card, and the customer
+        // paid with another form before pressing Try again.
+        it('asks nothing again on Try again while another payment is on its way', async () => {
+            let isFree = true;
+            mockGetPaymentDetails.mockRejectedValue(new TypeError('Failed to fetch'));
+            const wrapper = await mountComponent({ canTakePayment: () => isFree });
+            expect(mockGetPaymentDetails).toHaveBeenCalledTimes(1);
+
+            isFree = false;
+            await wrapper.findComponent({ name: 'PaymentErrorCard' }).vm.$emit('retry');
+            await flushPromises();
+
+            expect(mockGetPaymentDetails).toHaveBeenCalledTimes(1);
+            expect(mockAdyenCheckout).not.toHaveBeenCalled();
+            expect(wrapper.findComponent({ name: 'PaymentErrorCard' }).exists()).toBe(true);
+        });
+
+        it('asks again once that payment is over', async () => {
+            let isFree = true;
+            mockGetPaymentDetails.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+            const wrapper = await mountComponent({ canTakePayment: () => isFree });
+
+            isFree = false;
+            await wrapper.findComponent({ name: 'PaymentErrorCard' }).vm.$emit('retry');
+            await flushPromises();
+
+            isFree = true;
+            mockGetPaymentDetails.mockResolvedValue({ payment_status: 'SUCCESS' });
+            await wrapper.findComponent({ name: 'PaymentErrorCard' }).vm.$emit('retry');
+            await flushPromises();
+
+            expect(mockGetPaymentDetails).toHaveBeenCalledTimes(2);
+            expect(wrapper.emitted('payment-success')).toHaveLength(1);
+        });
+
         // Claimed and never answered for, the screen would wait on this payment for the life of
         // the page: its pay button off and every form on it held.
         it('reports the payment it claimed when the call cannot even be made', async () => {

@@ -63,6 +63,11 @@ defineExpose({
      * through the pane being on screen: a form left behind on another pane is not what is pending.
      */
     isSaving: computed(() => !!props.isActive && !!formRef.value?.isPaymentPending),
+    /**
+     * Whether the form below is through, so a host that owns the footer can retire its Save: under
+     * the gateway's confirmation there is nothing left to save.
+     */
+    isCompleted: computed(() => !!props.isActive && !!formRef.value?.isCompleted),
 });
 </script>
 

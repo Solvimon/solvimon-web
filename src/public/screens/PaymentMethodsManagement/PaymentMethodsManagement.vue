@@ -7,18 +7,36 @@ import { ContentWithAsideLayout } from '@/layouts';
 import PaymentMethodsList from '@/components/payments/PaymentMethodsList/PaymentMethodsList.vue';
 import PaymentMethodForm from '@/public/components/PaymentMethodForm/PaymentMethodForm.vue';
 import { useAddPaymentMethodRedirectReturn } from '@/composables/useAddPaymentMethodRedirectReturn';
+import { useStoredPaymentMethodDoneLabel } from '@/composables/useStoredPaymentMethodDoneLabel';
 
 defineProps<PaymentMethodsManagementProps>();
 const emit = defineEmits<{ 'set-default': []; delete: []; added: [] }>();
 
 const { $t } = useIntl();
+const doneLabel = useStoredPaymentMethodDoneLabel();
 
 const showPaymentMethodForm = ref(false);
 
+/**
+ * Where the form opens. A customer who pressed Add scrolled to that button, so the form belongs
+ * where they are, under the list. A redirect return starts the page at the top instead, and a
+ * confirmation below a list of several methods is one they would have to go looking for.
+ */
+const isFormAboveList = ref(false);
+
 // Back from a 3DS or bank redirect: only the form can confirm the method, so it opens on its own.
 const { isConfirming, settle } = useAddPaymentMethodRedirectReturn({
-    open: () => (showPaymentMethodForm.value = true),
+    open: () => {
+        showPaymentMethodForm.value = true;
+        isFormAboveList.value = true;
+    },
 });
+
+/** Opening it is the one moment the customer's own place on the page decides where it goes. */
+const openPaymentMethodForm = () => {
+    showPaymentMethodForm.value = true;
+    isFormAboveList.value = false;
+};
 
 /** Whether the gateway's confirmation is on screen, waiting for the customer to read it. */
 const isShowingConfirmation = ref(false);
@@ -57,12 +75,7 @@ const closePaymentMethodForm = () => {
 /** Cancelling is for a form with something still in it; a stored method is only left behind. */
 const closeButtonLabel = computed(() =>
     isShowingConfirmation.value
-        ? $t({
-              defaultMessage: 'Done',
-              id: 'screens.payment_method_management.done_button',
-              description:
-                  'Button closing the confirmation of a payment method stored at a gateway on the payment method management screen',
-          })
+        ? doneLabel.value
         : $t({
               defaultMessage: 'Cancel',
               id: 'screens.payment_method_management.cancel_button',
@@ -95,6 +108,14 @@ const closeButtonLabel = computed(() =>
             />
         </template>
         <template #content>
+            <PaymentMethodForm
+                v-if="showPaymentMethodForm && isFormAboveList"
+                :customer="customer"
+                :payment-method-options="paymentMethodOptions"
+                @success="handleAdded"
+                @failure="handleNotConfirmed"
+            />
+
             <Section
                 no-border
                 no-spacing
@@ -116,7 +137,7 @@ const closeButtonLabel = computed(() =>
             </Section>
 
             <PaymentMethodForm
-                v-if="showPaymentMethodForm"
+                v-if="showPaymentMethodForm && !isFormAboveList"
                 :customer="customer"
                 :payment-method-options="paymentMethodOptions"
                 @success="handleAdded"
@@ -132,7 +153,7 @@ const closeButtonLabel = computed(() =>
             >
                 {{ closeButtonLabel }}
             </Button>
-            <Button v-else intent="secondary" @click="showPaymentMethodForm = true">
+            <Button v-else intent="secondary" @click="openPaymentMethodForm">
                 {{
                     $t({
                         defaultMessage: 'Add payment method',

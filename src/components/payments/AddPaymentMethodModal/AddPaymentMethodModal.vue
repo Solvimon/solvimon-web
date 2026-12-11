@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { ErrorNotification, Modal, useIntl } from '@solvimon/solvimon-ui';
+import { Button, ErrorNotification, Modal, useIntl } from '@solvimon/solvimon-ui';
 import type {
     AddPaymentMethodModalEmits,
     AddPaymentMethodModalProps,
 } from './AddPaymentMethodModal.types';
 import AddPaymentMethodPane from '@/components/payments/AddPaymentMethodPane/AddPaymentMethodPane.vue';
 import { useCustomerPaymentMethodOptions } from '@/composables/useCustomerPaymentMethodOptions';
+import { useStoredPaymentMethodDoneLabel } from '@/composables/useStoredPaymentMethodDoneLabel';
 
 const props = defineProps<AddPaymentMethodModalProps>();
 const emit = defineEmits<AddPaymentMethodModalEmits>();
@@ -15,6 +16,10 @@ const { $t } = useIntl();
 
 const paneRef = ref<InstanceType<typeof AddPaymentMethodPane>>();
 const isSaving = computed(() => !!paneRef.value?.isSaving);
+/** The form below is through: the method is stored, so there is nothing left to save or cancel. */
+const isCompleted = computed(() => !!paneRef.value?.isCompleted);
+
+const doneLabel = useStoredPaymentMethodDoneLabel();
 
 const hasOptionsLoadFailed = ref(false);
 
@@ -112,6 +117,17 @@ const handleClose = () => {
                     @success="emit('stored')"
                 />
             </div>
+        </template>
+
+        <!-- The method is stored, so the footer offers leaving it rather than saving it again. -->
+        <template v-if="isCompleted" #footer>
+            <Button
+                size="lg"
+                intent="primary"
+                class="sv-action sv-action--primary sv-add-payment-method-modal__done w-full"
+                @click="handleClose"
+                >{{ doneLabel }}</Button
+            >
         </template>
     </Modal>
 </template>

@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A payment form held while a payment is on its way is now out of the keyboard's reach as well as the pointer's. It was only dimmed and made unclickable, so a gateway's own fields still took an Enter and started a second payment the screen had not asked for. The pay-invoice screen already did this; every screen that offers adding a payment method now does too. A form the gateway has put through keeps whatever its drop-in leaves behind out of reach in the same way, while its confirmation stays readable to a screen reader.
+
+- After a gateway's confirmation, the add payment method modal on Manage subscription offers one Done button rather than a Save for a method that is already stored and a Cancel that read as undoing it. The payment methods screen already said Done; both now take the word from one place.
+
+- A payment method confirmed after a gateway redirect opens above the list on the payment methods screen, where the browser restores the page. A customer with several stored methods came back to a screen that looked unchanged, the confirmation having rendered below the fold. A form the customer opens themselves still opens under the list, where they pressed the button.
+
 - An express wallet payment, such as Apple Pay, now holds off every payment form on the checkout while it goes through, and a card payment on its way holds off the wallet. The wallet sheet is mounted beside the forms rather than inside them, so neither was holding the other off: while the sheet was up, an Enter in a card field below it could send a second payment for the same order and the pay button stayed live, and a sheet opened over a card payment could charge alongside it. The screen now hears that a wallet payment is on its way and holds the forms and its button until it is over, and it turns a sheet down while a card payment is going rather than letting it start a second one. A payment the customer was redirected for is likewise confirmed only once the screen is free to hear the answer, rather than completing with nothing left to report it to.
 
 - Confirming a payment the customer was redirected for, such as iDEAL, holds off every other payment form while the gateway is asked how it went. The confirmation never said it was in flight, so for the second the customer was back on a freshly loaded page, every other form was live and could take a second payment for the same order.

@@ -12,9 +12,9 @@ import PaymentMethodsList from '@/components/payments/PaymentMethodsList/Payment
 import { useAddPaymentMethodStep } from '@/composables/useAddPaymentMethodStep';
 import { useCustomerPaymentMethodOptions } from '@/composables/useCustomerPaymentMethodOptions';
 
-// Boolean props declared by type alone default to `false` when a caller leaves them off, which
-// would stop the modal closing for every caller that does not bind this one.
-const props = withDefaults(defineProps<PaymentMethodsModalProps>(), { closeOnSuccess: true });
+const props = withDefaults(defineProps<PaymentMethodsModalProps>(), {
+    closesOnSuccess: () => true,
+});
 const emit = defineEmits<PaymentMethodsModalEmits>();
 
 const { $t } = useIntl();
@@ -80,7 +80,11 @@ const handleCancel = () => {
 const handlePaymentSuccess = () => {
     emit('changed');
 
-    if (openedAt.value === 'ADD_PAYMENT_METHOD' && props.closeOnSuccess) {
+    // Asked whatever step the method was stored from: what it means to the host is settled there,
+    // and only whether this modal closes on it is the step's business.
+    const closes = props.closesOnSuccess();
+
+    if (openedAt.value === 'ADD_PAYMENT_METHOD' && closes) {
         emit('close');
         return;
     }

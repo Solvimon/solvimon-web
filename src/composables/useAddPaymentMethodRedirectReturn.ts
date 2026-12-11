@@ -1,4 +1,4 @@
-import { type Ref, ref, watchEffect } from 'vue';
+import { type Ref, readonly, ref, watch } from 'vue';
 import { hasPaymentRedirectReturn } from '@/utils/paymentRedirect';
 
 export interface AddPaymentMethodRedirectReturn {
@@ -7,7 +7,7 @@ export interface AddPaymentMethodRedirectReturn {
      * scratch. The confirmation is what the customer came back for, so a screen that would close
      * on a stored method keeps it up instead; closing the moment it lands is a flash they miss.
      */
-    isConfirming: Ref<boolean>;
+    isConfirming: Readonly<Ref<boolean>>;
     /** The screen closed what it opened, so it is adding a method again rather than confirming. */
     settle: () => void;
 }
@@ -20,18 +20,25 @@ export interface AddPaymentMethodRedirectReturn {
  * screen that offers adding a method therefore has to look for a return on the way in and open its
  * form, and each had grown its own version of that rule, which is how one of them came to close the
  * confirmation before the customer could read it.
- *
- * `when` is for a screen whose form needs data it has not loaded yet: the subscription decides which
- * gateways are on offer, and a form opened before that lands can mount on an acceptor the return was
- * not for. It answers `undefined` while the screen does not know yet, and `false` for a screen that
- * turns out to have nothing to add a method for.
  */
 export function useAddPaymentMethodRedirectReturn({
     open,
     when,
 }: {
-    /** Shows whatever confirms the return. Called once. */
-    open: () => void;
+    /**
+     * Shows whatever confirms the return. Called once. A screen that may find it has nothing to
+     * show after all answers `false`, so the return is not left looking like it is being confirmed.
+     */
+    open: () => boolean | void | Promise<boolean | void>;
+    /**
+     * For a screen whose form needs data it has not loaded yet: the subscription decides which
+     * gateways are on offer, and a form opened before that lands can mount on an acceptor the
+     * return was not for.
+     *
+     * `undefined` while the screen does not know yet — a plain boolean would latch on whatever it
+     * says before the data arrives — and `false` for a screen that turns out to have nothing to add
+     * a method for.
+     */
     when?: () => boolean | undefined;
 }): AddPaymentMethodRedirectReturn {
     const isConfirming = ref(false);
@@ -40,28 +47,32 @@ export function useAddPaymentMethodRedirectReturn({
     };
 
     // A return sent for a payment belongs to another element on the page, not to this one.
-    if (!hasPaymentRedirectReturn('TOKENIZE')) return { isConfirming, settle };
+    if (!hasPaymentRedirectReturn('TOKENIZE'))
+        return { isConfirming: readonly(isConfirming), settle };
 
-    const confirm = () => {
+    const confirm = async () => {
         isConfirming.value = true;
-        open();
+        if ((await open()) === false) settle();
     };
 
-    if (!when) {
-        confirm();
-        return { isConfirming, settle };
+    if (when) {
+        let hasAnswered = false;
+
+        // `watch` rather than `watchEffect`: the callback is untracked, so what `open` reads on the
+        // way past does not become something that fires this again.
+        watch(
+            when,
+            (ready) => {
+                if (hasAnswered || ready === undefined) return;
+
+                hasAnswered = true;
+                if (ready) void confirm();
+            },
+            { immediate: true },
+        );
+    } else {
+        void confirm();
     }
 
-    let hasAnswered = false;
-    watchEffect(() => {
-        if (hasAnswered) return;
-
-        const ready = when();
-        if (ready === undefined) return;
-
-        hasAnswered = true;
-        if (ready) confirm();
-    });
-
-    return { isConfirming, settle };
+    return { isConfirming: readonly(isConfirming), settle };
 }

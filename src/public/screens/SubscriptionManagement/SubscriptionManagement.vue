@@ -265,16 +265,6 @@ const abandonRestore = () => {
 /** A subscription that accepts no gateway has no way to store a method for it either. */
 const canAddPaymentMethod = computed(() => subscription.value?.payment_acceptor_ids?.length !== 0);
 
-/** Reloaded, so the form picks up the stored method and selects it. */
-const handlePaymentMethodStored = () => {
-    if (!isConfirmingPaymentRedirect.value) {
-        isAddingPaymentMethod.value = false;
-        // Stored without leaving the page, so the modal closes without a `close` of its own.
-        keptSelection.clear();
-    }
-    void fetchPaymentMethods();
-};
-
 /**
  * The form starts on what the schedule already has enabled, so the ids of the groups that are not
  * being changed survive being submitted back. Within the group being managed the host's
@@ -726,6 +716,16 @@ const { isConfirming: isConfirmingPaymentRedirect, settle: settlePaymentRedirect
         open: openAddPaymentMethod,
         when: () => (subscription.value ? canAddPaymentMethod.value : undefined),
     });
+
+/** Reloaded, so the form picks up the stored method and selects it. */
+const handlePaymentMethodStored = () => {
+    if (!isConfirmingPaymentRedirect.value) {
+        isAddingPaymentMethod.value = false;
+        // Stored without leaving the page, so the modal closes without a `close` of its own.
+        keptSelection.clear();
+    }
+    void fetchPaymentMethods();
+};
 
 /** Loaded on demand too: most visits to this screen are for a change, not to cancel. */
 const hasRequestedCancellation = ref(false);

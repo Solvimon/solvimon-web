@@ -1,16 +1,18 @@
-import { effectScope, nextTick, ref } from 'vue';
+import { type EffectScope, effectScope, nextTick, ref } from 'vue';
 import { useAddPaymentMethodRedirectReturn } from './useAddPaymentMethodRedirectReturn';
 
-const { redirectIntent } = vi.hoisted(() => ({ redirectIntent: { value: '' } }));
+const RETURN = '?payment_acceptor_id=paya_1&redirectResult=abc';
 
-vi.mock('@/utils/paymentRedirect', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('@/utils/paymentRedirect')>()),
-    hasPaymentRedirectReturn: (intent: string) => redirectIntent.value === intent,
-}));
+function visit(search: string) {
+    window.history.replaceState(null, '', `/customer${search}`);
+}
 
-/** The composable registers an effect, which needs a scope outside a component. */
+const scopes: EffectScope[] = [];
+
+/** The composable registers a watcher, which needs a scope outside a component. */
 const inScope = <T>(run: () => T): T => {
     const scope = effectScope();
+    scopes.push(scope);
     const result = scope.run(run);
 
     if (result === undefined) throw new Error('the scope did not run');
@@ -18,34 +20,40 @@ const inScope = <T>(run: () => T): T => {
 };
 
 describe('useAddPaymentMethodRedirectReturn', () => {
-    beforeEach(() => {
-        redirectIntent.value = 'TOKENIZE';
+    beforeEach(() => visit(`${RETURN}&solvimon_intent=TOKENIZE`));
+
+    afterEach(() => {
+        scopes.splice(0).forEach((scope) => scope.stop());
+        visit('');
     });
 
-    it('opens the form the customer comes back to, and says it is confirming', () => {
+    it('opens the form the customer comes back to, and says it is confirming', async () => {
         const open = vi.fn();
 
         const { isConfirming } = inScope(() => useAddPaymentMethodRedirectReturn({ open }));
+        await nextTick();
 
         expect(open).toHaveBeenCalledOnce();
         expect(isConfirming.value).toBe(true);
     });
 
-    it('opens nothing on a visit that is not a return', () => {
-        redirectIntent.value = '';
+    it('opens nothing on a visit that is not a return', async () => {
+        visit('');
         const open = vi.fn();
 
         const { isConfirming } = inScope(() => useAddPaymentMethodRedirectReturn({ open }));
+        await nextTick();
 
         expect(open).not.toHaveBeenCalled();
         expect(isConfirming.value).toBe(false);
     });
 
-    it('leaves a return sent for a payment to the element waiting for it', () => {
-        redirectIntent.value = 'AUTHORIZE';
+    it('leaves a return sent for a payment to the element waiting for it', async () => {
+        visit(`${RETURN}&solvimon_intent=AUTHORIZE`);
         const open = vi.fn();
 
         inScope(() => useAddPaymentMethodRedirectReturn({ open }));
+        await nextTick();
 
         expect(open).not.toHaveBeenCalled();
     });
@@ -91,10 +99,21 @@ describe('useAddPaymentMethodRedirectReturn', () => {
         expect(isConfirming.value).toBe(false);
     });
 
-    it('is adding again once the screen closes what it opened', () => {
+    it('is not confirming after an open that found nothing to show', async () => {
+        const { isConfirming } = inScope(() =>
+            useAddPaymentMethodRedirectReturn({ open: () => false }),
+        );
+        await nextTick();
+
+        expect(isConfirming.value).toBe(false);
+    });
+
+    it('is adding again once the screen closes what it opened', async () => {
         const { isConfirming, settle } = inScope(() =>
             useAddPaymentMethodRedirectReturn({ open: vi.fn() }),
         );
+        await nextTick();
+        expect(isConfirming.value).toBe(true);
 
         settle();
 

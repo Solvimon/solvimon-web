@@ -52,7 +52,7 @@ vi.mock('@/components/payments/PaymentMethodsModal/PaymentMethodsModal.vue', () 
         props: [
             'showModal',
             'start',
-            'closeOnSuccess',
+            'closesOnSuccess',
             'paymentMethodOptions',
             'paymentMethods',
             'customer',
@@ -390,6 +390,9 @@ describe('CustomerOverview — payment methods', () => {
             wrapper.findComponent({ name: 'CustomerPaymentMethodsStub' });
         const modal = (wrapper: Awaited<ReturnType<typeof mountOverview>>) =>
             wrapper.findComponent({ name: 'PaymentMethodsModalStub' });
+        /** What the modal asks the screen when a method is stored: does this close it? */
+        const storedMethodCloses = (wrapper: Awaited<ReturnType<typeof mountOverview>>) =>
+            (modal(wrapper).props('closesOnSuccess') as () => boolean)();
 
         // Two first-time imports of a mocked module at once can resolve to the real one.
         beforeAll(
@@ -470,8 +473,19 @@ describe('CustomerOverview — payment methods', () => {
             expect(modal(wrapper).props()).toMatchObject({
                 showModal: true,
                 start: 'ADD_PAYMENT_METHOD',
-                closeOnSuccess: false,
             });
+            expect(storedMethodCloses(wrapper)).toBe(false);
+        });
+
+        it('closes on a method stored after the confirmation, like any other', async () => {
+            redirectReturn.value = true;
+            optionsState.options = [{ type: 'CARD' }];
+            const wrapper = await mountOverview();
+            preload.resolve();
+            await flushPromises();
+
+            expect(storedMethodCloses(wrapper)).toBe(false);
+            expect(storedMethodCloses(wrapper)).toBe(true);
         });
 
         it('closes on the stored method when adding was started here', async () => {
@@ -483,7 +497,7 @@ describe('CustomerOverview — payment methods', () => {
             preload.resolve();
             await flushPromises();
 
-            expect(modal(wrapper).props('closeOnSuccess')).toBe(true);
+            expect(storedMethodCloses(wrapper)).toBe(true);
         });
     });
 

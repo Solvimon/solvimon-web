@@ -71,13 +71,13 @@ vi.mock('@/components/payments/OnDemandPaymentModalShell/OnDemandPaymentModalShe
 const mountModal = (
     start?: PaymentMethodsModalStep,
     paymentMethods = [{ id: 'pame_1' }] as PaymentMethod[],
-    closeOnSuccess?: boolean,
+    closesOnSuccess?: () => boolean,
 ) =>
     mount(PaymentMethodsModal, {
         props: {
             showModal: true,
             start,
-            closeOnSuccess,
+            closesOnSuccess,
             customer: { id: 'cus_1' } as Customer,
             paymentMethods,
         },
@@ -157,7 +157,7 @@ describe('PaymentMethodsModal', () => {
         const wrapper = mountModal(
             'ADD_PAYMENT_METHOD',
             [{ id: 'pame_1' }] as PaymentMethod[],
-            false,
+            () => false,
         );
 
         shell(wrapper).vm.$emit('payment-success');
@@ -174,6 +174,22 @@ describe('PaymentMethodsModal', () => {
         await wrapper.find('[data-testid="cancel"]').trigger('click');
         expect(shell(wrapper).props('step')).toBe('LIST');
         expect(wrapper.emitted('close')).toBeUndefined();
+    });
+
+    it('asks the caller about every stored method, whichever step it was stored from', async () => {
+        const closesOnSuccess = vi.fn(() => false);
+        const wrapper = mountModal(
+            'ADD_PAYMENT_METHOD',
+            [{ id: 'pame_1' }] as PaymentMethod[],
+            closesOnSuccess,
+        );
+
+        shell(wrapper).vm.$emit('payment-success');
+        await wrapper.vm.$nextTick();
+        await wrapper.find('.sv-payment-methods-modal__add').trigger('click');
+        shell(wrapper).vm.$emit('payment-success');
+
+        expect(closesOnSuccess).toHaveBeenCalledTimes(2);
     });
 
     it('closes on the stored method for a caller that leaves closing on success unset', () => {

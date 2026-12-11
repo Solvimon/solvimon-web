@@ -51,6 +51,7 @@ import {
 } from '@/utils/pricingPlanSchedule';
 import { hasCustomizedPricings, withScheduleOverrides } from '@/utils/pricingPlanScheduleOverrides';
 import { isOutcomeUnknownAfterError } from '@/utils/paymentOutcome';
+import { useAddPaymentMethodRedirectReturn } from '@/composables/useAddPaymentMethodRedirectReturn';
 import { hasPaymentRedirectReturn } from '@/utils/paymentRedirect';
 
 const props = defineProps<SubscriptionManagementProps>();
@@ -260,13 +261,6 @@ const abandonRestore = () => {
     restoredSelection = undefined;
     keptSelection.clear();
 };
-
-/**
- * Whether the modal is up to confirm a gateway redirect rather than to add a method from scratch.
- * The confirmation is what the customer came back for, so the modal stays open on it instead of
- * closing the moment it lands, which they would never see.
- */
-const isConfirmingPaymentRedirect = ref(false);
 
 /** A subscription that accepts no gateway has no way to store a method for it either. */
 const canAddPaymentMethod = computed(() => subscription.value?.payment_acceptor_ids?.length !== 0);
@@ -718,34 +712,20 @@ const openAddPaymentMethod = () => {
 
 const closeAddPaymentMethod = () => {
     isAddingPaymentMethod.value = false;
-    isConfirmingPaymentRedirect.value = false;
+    settlePaymentRedirect();
     // Closed rather than left for a gateway: there is no return to restore anything for.
     keptSelection.clear();
 };
 
 /*
- * A gateway sends the customer back to the screen they added from, and only the form in the modal
- * confirms what they authorized there. The subscription decides which gateways are on offer, so
- * the modal waits for it: opened before it lands, the form would mount on whichever acceptor came
- * first and drop a return meant for another one.
+ * The subscription decides which gateways are on offer, so the modal waits for it: opened before it
+ * lands, the form would mount on whichever acceptor came first and drop a return meant for another.
  */
-if (hasPaymentRedirectReturn('TOKENIZE')) {
-    let hasOpenedForRedirect = false;
-
-    watch(
-        subscription,
-        (loaded) => {
-            if (hasOpenedForRedirect || !loaded) return;
-
-            hasOpenedForRedirect = true;
-            if (!canAddPaymentMethod.value) return;
-
-            isConfirmingPaymentRedirect.value = true;
-            openAddPaymentMethod();
-        },
-        { immediate: true },
-    );
-}
+const { isConfirming: isConfirmingPaymentRedirect, settle: settlePaymentRedirect } =
+    useAddPaymentMethodRedirectReturn({
+        open: openAddPaymentMethod,
+        when: () => (subscription.value ? canAddPaymentMethod.value : undefined),
+    });
 
 /** Loaded on demand too: most visits to this screen are for a change, not to cancel. */
 const hasRequestedCancellation = ref(false);

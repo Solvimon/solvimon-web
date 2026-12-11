@@ -21,7 +21,7 @@ import { useHasShippedSubscription } from '@/composables/useHasShippedSubscripti
 import { useCustomerPaymentMethodOptions } from '@/composables/useCustomerPaymentMethodOptions';
 import LoadFailedNotice from '@/components/shared/LoadFailedNotice.vue';
 import type { PaymentMethodsModalStep } from '@/components/payments/PaymentMethodsModal/PaymentMethodsModal.types';
-import { hasPaymentRedirectReturn } from '@/utils/paymentRedirect';
+import { useAddPaymentMethodRedirectReturn } from '@/composables/useAddPaymentMethodRedirectReturn';
 
 /** Only customers with an order that ships see it, so the rest never download it. */
 const CustomerShippingAddresses = defineAsyncComponent(
@@ -177,23 +177,14 @@ const openPaymentMethodsModal = async (start: PaymentMethodsModalStep): Promise<
     isPaymentMethodsModalShown.value = true;
 };
 
-/**
- * Whether the modal is up to confirm a gateway redirect rather than to add a method from scratch.
- * It keeps the modal open on the stored method instead of closing on the confirmation, which the
- * customer would never see: the gateway brings them back and the modal confirms within a second.
- */
-const isConfirmingPaymentRedirect = ref(false);
-
-// A gateway sends the customer back to the page they added from, and only the form in the modal
-// confirms what they authorised there.
-if (hasPaymentRedirectReturn('TOKENIZE')) {
-    isConfirmingPaymentRedirect.value = true;
-    void openPaymentMethodsModal('ADD_PAYMENT_METHOD');
-}
+const { isConfirming: isConfirmingPaymentRedirect, settle: settlePaymentRedirect } =
+    useAddPaymentMethodRedirectReturn({
+        open: () => void openPaymentMethodsModal('ADD_PAYMENT_METHOD'),
+    });
 
 const closePaymentMethodsModal = () => {
     isPaymentMethodsModalShown.value = false;
-    isConfirmingPaymentRedirect.value = false;
+    settlePaymentRedirect();
 };
 
 const hasOpenedBillingInformationModal = ref(false);

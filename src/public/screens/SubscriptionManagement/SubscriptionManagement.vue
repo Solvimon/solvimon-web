@@ -719,11 +719,15 @@ const { isConfirming: isConfirmingPaymentRedirect, settle: settlePaymentRedirect
 
 /** Reloaded, so the form picks up the stored method and selects it. */
 const handlePaymentMethodStored = () => {
-    if (!isConfirmingPaymentRedirect.value) {
+    if (isConfirmingPaymentRedirect.value) {
+        // The return is answered, so a method stored after this one is an ordinary add again.
+        settlePaymentRedirect();
+    } else {
         isAddingPaymentMethod.value = false;
         // Stored without leaving the page, so the modal closes without a `close` of its own.
         keptSelection.clear();
     }
+
     void fetchPaymentMethods();
 };
 

@@ -200,6 +200,30 @@ describe('PaymentIntegrationForm', () => {
 
             expect(acceptorIds(wrapper)).toEqual(['pa_1', 'pa_2', 'pa_3']);
         });
+
+        // Two forms the hold-off cannot tell apart share one validator, so neither holds the
+        // other off — the double charge, by a different route.
+        it('renders one form for an acceptor the options name twice', () => {
+            const wrapper = mountForm({
+                paymentMethodOptions: [
+                    createPaymentMethodOptionEntry({
+                        paymentAcceptorId: 'pa_1',
+                        integrationId: 'int_1',
+                    }),
+                    createPaymentMethodOptionEntry({
+                        paymentAcceptorId: 'pa_1',
+                        integrationId: 'int_1',
+                        options: [],
+                    }),
+                    createPaymentMethodOptionEntry({
+                        paymentAcceptorId: 'pa_2',
+                        integrationId: 'int_1',
+                    }),
+                ],
+            });
+
+            expect(acceptorIds(wrapper)).toEqual(['pa_1', 'pa_2']);
+        });
     });
 
     it('opens the gateway form on its first method unless told not to', () => {
@@ -577,5 +601,21 @@ describe('PaymentIntegrationForm with one payment in flight across its gateway f
 
             await expect(validate(a!)()).resolves.toBe(true);
         });
+    });
+
+    // Whether a form claims the record at validation time is a property of the gateway it renders
+    // now: Adyen says `submitting` itself, Stripe only once it has a token.
+    it('takes the claim rule a form asks for this render, not the one it asked for first', async () => {
+        const wrapper = mountWithOptions([adyen('a'), adyen('b')]);
+        await flushPromises();
+
+        // The same ids describing a Stripe gateway, which asks to claim at validation time.
+        await wrapper.setProps({ paymentMethodOptions: [stripe('a'), adyen('b')] });
+        await flushPromises();
+        const [a, b] = forms(wrapper);
+
+        await validate(a!)();
+
+        await expect(validate(b!)()).resolves.toBe(false);
     });
 });

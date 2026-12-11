@@ -34,21 +34,25 @@ defineExpose({ submit });
 const { $t } = useIntl();
 
 /**
+ * One form per thing that can be paid with, and never two that cannot be told apart: the identity
+ * below is what the hold-off, the validators and the list's key all go by, and two forms sharing
+ * one would hold neither off.
+ *
  * Storing a method takes one form per integration. A billing entity can put several payment
  * acceptors on one integration, and asked without a subscription the options list each of them; a
  * method is stored on the integration, so which acceptor stores it makes no difference to it, and
  * the first one is kept. A payment goes through the acceptor it is for, so it keeps every one.
  */
-const integrationOptions = computed(() =>
-    props.variant === 'TOKENIZE'
-        ? props.paymentMethodOptions.filter(
-              (option, index, options) =>
-                  options.findIndex(
-                      ({ integration }) => integration.id === option.integration.id,
-                  ) === index,
-          )
-        : props.paymentMethodOptions,
-);
+const integrationOptions = computed(() => {
+    const keyOf =
+        props.variant === 'TOKENIZE'
+            ? ({ integration }: PaymentMethodOptionResponseEntry) => integration.id
+            : formKeyOf;
+
+    return props.paymentMethodOptions.filter(
+        (option, index, options) => options.findIndex((o) => keyOf(o) === keyOf(option)) === index,
+    );
+});
 
 /**
  * The form that put a payment or a method through, by the key below. A form that is through swaps
@@ -122,6 +126,8 @@ const setIntegrationRef = (paymentMethodOption: PaymentMethodOptionResponseEntry
  */
 let formInFlight: string | undefined;
 const validators = new Map<string, () => Promise<boolean>>();
+/** Whether a form claims the record at validation time, by the gateway it is rendering *now*. */
+const claimRules = new Map<string, boolean>();
 
 /**
  * A payment can also have started outside these forms, from an express wallet button the screen
@@ -137,6 +143,8 @@ const isHeldOff = (formId: string) =>
  * has made it a token, and nothing else would hold the other forms off until that point.
  */
 function validateFor(formId: string, { claims }: { claims: boolean }): () => Promise<boolean> {
+    claimRules.set(formId, claims);
+
     let validate = validators.get(formId);
     if (!validate) {
         validate = async () => {
@@ -145,7 +153,7 @@ function validateFor(formId: string, { claims }: { claims: boolean }): () => Pro
             const isValid = await (props.validateOnSubmit?.() ?? Promise.resolve(true));
             if (!isValid || isHeldOff(formId)) return false;
 
-            if (claims) formInFlight = formId;
+            if (claimRules.get(formId)) formInFlight = formId;
             return true;
         };
         validators.set(formId, validate);
@@ -162,7 +170,10 @@ watch(
         }
         [...validators.keys()]
             .filter((formId) => !formIds.includes(formId))
-            .forEach((formId) => validators.delete(formId));
+            .forEach((formId) => {
+                validators.delete(formId);
+                claimRules.delete(formId);
+            });
     },
 );
 
@@ -195,7 +206,7 @@ const handlePaymentSuccess = (option: PaymentMethodOptionResponseEntry) => {
 
     // The first through is the one whose confirmation is on screen; a later one must not take it
     // away from under the customer reading it.
-    succeededForm.value ??= formKeyOf(option);
+    succeededForm.value ??= formId;
     emit('payment-success');
 };
 

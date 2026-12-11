@@ -95,15 +95,16 @@ describe('PaymentIntegrationForm', () => {
     describe('once one gateway is through', () => {
         const twoGateways = [adyen('int_1'), stripe('int_2')];
 
+        // Emitted from the second, so keeping the list's first entry would not pass this.
         it('is the only form left on screen', async () => {
             const wrapper = mountForm({ paymentMethodOptions: twoGateways });
             expect(forms(wrapper)).toHaveLength(2);
 
-            forms(wrapper)[0]!.vm.$emit('payment-success');
+            forms(wrapper)[1]!.vm.$emit('payment-success');
             await flushPromises();
 
             expect(forms(wrapper)).toHaveLength(1);
-            expect(wrapper.findComponent({ name: 'PaymentIntegrationFormStripe' }).exists()).toBe(
+            expect(wrapper.findComponent({ name: 'PaymentIntegrationFormAdyen' }).exists()).toBe(
                 false,
             );
         });
@@ -115,6 +116,56 @@ describe('PaymentIntegrationForm', () => {
             await flushPromises();
 
             expect(forms(wrapper)).toHaveLength(2);
+        });
+
+        // A payment keeps every acceptor, so the twins of the one that paid are on screen too.
+        it('takes the acceptor twins of the form that paid with it', async () => {
+            const wrapper = mountForm({
+                paymentMethodOptions: [
+                    createPaymentMethodOptionEntry({
+                        paymentAcceptorId: 'pa_1',
+                        integrationId: 'int_1',
+                    }),
+                    createPaymentMethodOptionEntry({
+                        paymentAcceptorId: 'pa_2',
+                        integrationId: 'int_1',
+                    }),
+                ],
+            });
+            expect(forms(wrapper)).toHaveLength(2);
+
+            forms(wrapper)[0]!.vm.$emit('payment-success');
+            await flushPromises();
+
+            expect(forms(wrapper)).toHaveLength(1);
+        });
+
+        it('keeps the confirmation on screen when another form answers after it', async () => {
+            const wrapper = mountForm({ paymentMethodOptions: twoGateways });
+
+            forms(wrapper)[1]!.vm.$emit('payment-success');
+            await flushPromises();
+            forms(wrapper)[0]!.vm.$emit('payment-success');
+            await flushPromises();
+
+            expect(wrapper.findComponent({ name: 'PaymentIntegrationFormStripe' }).exists()).toBe(
+                true,
+            );
+            expect(wrapper.findComponent({ name: 'PaymentIntegrationFormAdyen' }).exists()).toBe(
+                false,
+            );
+        });
+
+        // The options a screen holds can move on; what is on offer then is what it shows.
+        it('shows what can be paid with now when the one that was through is gone', async () => {
+            const wrapper = mountForm({ paymentMethodOptions: twoGateways });
+            forms(wrapper)[0]!.vm.$emit('payment-success');
+            await flushPromises();
+
+            await wrapper.setProps({ paymentMethodOptions: [adyen('int_9')] } as never);
+            await flushPromises();
+
+            expect(forms(wrapper)).toHaveLength(1);
         });
     });
 

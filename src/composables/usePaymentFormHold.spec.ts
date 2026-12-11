@@ -20,6 +20,25 @@ describe('usePaymentFormHold', () => {
         expect(isFormHeld.value).toBe(false);
     });
 
+    // What `inert` is put on, which the dimming is not: a screen that waits on after the payment
+    // itself is through — a checkout session polls for a minute — would otherwise spend that minute
+    // with the gateway's confirmation out of the accessibility tree.
+    it('leaves a form that is through within reach, while keeping it held', () => {
+        const isPaymentThrough = ref(false);
+        const { isFormHeld, isFormOutOfReach } = usePaymentFormHold(ref(true), isPaymentThrough);
+
+        expect(isFormOutOfReach.value).toBe(true);
+
+        isPaymentThrough.value = true;
+
+        expect(isFormOutOfReach.value).toBe(false);
+        expect(isFormHeld.value).toBe(true);
+    });
+
+    it('puts a form with fields still in it out of reach, for a screen that says nothing', () => {
+        expect(usePaymentFormHold(ref(true)).isFormOutOfReach.value).toBe(true);
+    });
+
     it('holds the next payment again once the last one is over', async () => {
         const isPaymentPending = ref(true);
         const { isFormHeld, handleActionRequired } = usePaymentFormHold(isPaymentPending);

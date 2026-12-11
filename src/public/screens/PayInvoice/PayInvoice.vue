@@ -60,9 +60,12 @@ const selectedPaymentMethod = ref<SelectedPaymentMethod>();
 const storePaymentMethod = ref(true);
 const paymentIntegrationFormRef = ref<InstanceType<typeof PaymentIntegrationForm>>();
 const isPaymentPending = ref(false);
-const { isFormHeld, handleActionRequired } = usePaymentFormHold(isPaymentPending);
 /** Known from the payment itself, before a refetched invoice can say so. */
 const isPaid = ref(false);
+const { isFormHeld, isFormOutOfReach, handleActionRequired } = usePaymentFormHold(
+    isPaymentPending,
+    isPaid,
+);
 
 const notPayableMessage = computed(() => {
     if (!props.invoice || isPayable.value) return undefined;
@@ -427,7 +430,7 @@ const handlePaymentFailed = (error?: { code?: string }) => {
                     >
                         <div
                             :class="{ 'pointer-events-none opacity-60': isFormHeld }"
-                            :inert="isFormHeld || undefined"
+                            :inert="isFormOutOfReach || undefined"
                         >
                             <PaymentIntegrationForm
                                 ref="paymentIntegrationFormRef"

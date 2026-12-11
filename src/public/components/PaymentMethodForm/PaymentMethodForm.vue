@@ -45,12 +45,15 @@ const { availability } = usePaymentMethodAvailability({
 
 const paymentIntegrationFormRef = ref<InstanceType<typeof PaymentIntegrationForm>>();
 const isPaymentPending = ref(false);
-const { isFormHeld, handleActionRequired } = usePaymentFormHold(isPaymentPending);
 /**
  * Whether the form is through. The gateway swaps its own fields for a confirmation at that point,
  * so what is left below it is a submit button with nothing to submit.
  */
 const isCompleted = ref(false);
+const { isFormHeld, isFormOutOfReach, handleActionRequired } = usePaymentFormHold(
+    isPaymentPending,
+    isCompleted,
+);
 
 function handleSubmit() {
     // A host can call this while the form is still loading; nothing would end the pending state.
@@ -196,7 +199,7 @@ const paymentIntegrationProps = computed<PaymentIntegrationFormProps>(() => {
     >
         <div
             :class="{ 'pointer-events-none opacity-60': isFormHeld }"
-            :inert="isFormHeld || undefined"
+            :inert="isFormOutOfReach || undefined"
         >
             <PaymentIntegrationForm
                 ref="paymentIntegrationFormRef"

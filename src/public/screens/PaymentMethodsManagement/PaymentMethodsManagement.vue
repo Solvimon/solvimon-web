@@ -41,6 +41,13 @@ const handleAdded = () => {
     emit('added');
 };
 
+/**
+ * The gateway turned the return down, or the form could not put it through. There is no longer a
+ * confirmation on the way, so the button means Cancel again and what the customer adds next closes
+ * the form as any other add does.
+ */
+const handleNotConfirmed = () => settle();
+
 const closePaymentMethodForm = () => {
     showPaymentMethodForm.value = false;
     isShowingConfirmation.value = false;
@@ -113,6 +120,7 @@ const closeButtonLabel = computed(() =>
                 :customer="customer"
                 :payment-method-options="paymentMethodOptions"
                 @success="handleAdded"
+                @failure="handleNotConfirmed"
             />
 
             <!-- Under a confirmation this is the screen's only action, the form having retired

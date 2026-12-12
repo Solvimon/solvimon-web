@@ -262,12 +262,24 @@ test.describe('Subscription details', () => {
     // ─── Failure modes ────────────────────────────────────────────────────────
 
     test.describe('failure modes', () => {
-        test('says so when the subscription cannot be loaded', async ({ page }) => {
+        test('says so and reports when the subscription cannot be loaded', async ({ page }) => {
             api = await mountSubscriptionDetails(page, {
                 mocks: { subscription: { status: 404, body: { message: 'Not found' } } },
             });
 
+            // The screen says so first: the same code reaches a host when the entry chunk itself
+            // fails to load, and then there would be no screen to say anything.
             await expect(subscriptionDetails(page).error).toBeVisible();
+            // Both halves of the report: the code is what a host branches on, the level what it
+            // alerts on.
+            await expect
+                .poll(async () =>
+                    (await hostEvents(page)).logs.some(
+                        ({ level, code }) =>
+                            level === 'error' && code === 'INITIAL_DATA_LOAD_FAILED',
+                    ),
+                )
+                .toBe(true);
         });
 
         test('says so when the wallets cannot be loaded', async ({ page }) => {
@@ -278,16 +290,6 @@ test.describe('Subscription details', () => {
             await expect(page.getByText(/could not load wallet balances/i)).toBeVisible();
             // The rest of the screen is unaffected: one failed block is not the whole screen.
             await expect(subscriptionDetails(page).schedules).toBeVisible();
-        });
-
-        test('reports a failed load to the host', async ({ page }) => {
-            api = await mountSubscriptionDetails(page, {
-                mocks: { subscription: { status: 404, body: { message: 'Not found' } } },
-            });
-
-            await expect
-                .poll(async () => (await hostEvents(page)).logs.map(({ level }) => level))
-                .toContain('error');
         });
 
         test('refuses a portal object meant for another screen', async ({ page }) => {

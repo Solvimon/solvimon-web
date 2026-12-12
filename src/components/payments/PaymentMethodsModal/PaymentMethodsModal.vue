@@ -13,7 +13,7 @@ import { useAddPaymentMethodStep } from '@/composables/useAddPaymentMethodStep';
 import { useCustomerPaymentMethodOptions } from '@/composables/useCustomerPaymentMethodOptions';
 
 const props = withDefaults(defineProps<PaymentMethodsModalProps>(), {
-    closesOnSuccess: () => true,
+    onMethodStored: () => true,
 });
 const emit = defineEmits<PaymentMethodsModalEmits>();
 
@@ -80,9 +80,10 @@ const handleCancel = () => {
 const handlePaymentSuccess = () => {
     emit('changed');
 
-    // Asked whatever step the method was stored from: what it means to the host is settled there,
-    // and only whether this modal closes on it is the step's business.
-    const closes = props.closesOnSuccess();
+    // Told whatever step the method was stored from — settling what it means is the host's, and
+    // only whether this modal closes on it is the step's business. Telling them may spend their
+    // answer, so it is asked once here and not again.
+    const closes = props.onMethodStored();
 
     if (openedAt.value === 'ADD_PAYMENT_METHOD' && closes) {
         emit('close');

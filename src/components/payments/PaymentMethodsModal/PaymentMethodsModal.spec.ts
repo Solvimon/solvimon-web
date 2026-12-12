@@ -153,7 +153,7 @@ describe('PaymentMethodsModal', () => {
         expect(wrapper.emitted('close')).toHaveLength(1);
     });
 
-    it('shows the stored method in the list instead of closing when it may not close on success', async () => {
+    it('shows the stored method in the list instead of closing when the caller says so', async () => {
         const wrapper = mountModal(
             'ADD_PAYMENT_METHOD',
             [{ id: 'pame_1' }] as PaymentMethod[],
@@ -200,7 +200,7 @@ describe('PaymentMethodsModal', () => {
         expect(wrapper.emitted('close')).toBeUndefined();
     });
 
-    it('closes on the stored method for a caller that leaves closing on success unset', () => {
+    it('closes on the stored method for a caller that says nothing about it', () => {
         const wrapper = mount(PaymentMethodsModal, {
             props: {
                 showModal: true,

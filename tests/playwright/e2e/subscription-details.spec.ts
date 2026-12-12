@@ -22,9 +22,14 @@ import {
  * for what the harness does.
  */
 
+/**
+ * The header is on screen before anything lands — the title falls back to a generic one while the
+ * subscription loads — so the schedules are what says the screen is loaded. They sit behind the
+ * `Promise.all` over all four bootstrap calls, so by the time they render every one has landed.
+ */
 async function mountLoaded(page: Page, options: MountOptions = {}): Promise<ApiMock> {
     const api = await mountSubscriptionDetails(page, options);
-    await expect(subscriptionDetails(page).title).toBeVisible();
+    await expect(subscriptionDetails(page).schedules).toBeVisible();
     return api;
 }
 
@@ -103,12 +108,18 @@ test.describe('Subscription details', () => {
         test('sends the access token on every call', async ({ page }) => {
             api = await mountLoaded(page);
 
-            [
-                api.lastCall('subscription'),
-                api.lastCall('customer'),
-                api.lastCall('paymentMethods'),
-                api.lastCall('walletBalances'),
-            ].forEach((call) => expect(call?.headers['authorization']).toMatch(/^Bearer .+/));
+            // Every call rather than the last of each: a token sent once and dropped on the
+            // refetch would pass otherwise.
+            (['subscription', 'customer', 'paymentMethods', 'walletBalances'] as const).forEach(
+                (endpoint) => {
+                    const calls = api.calls(endpoint);
+
+                    expect(calls.length, endpoint).toBeGreaterThan(0);
+                    calls.forEach((call) =>
+                        expect(call.headers['authorization']).toMatch(/^Bearer .+/),
+                    );
+                },
+            );
         });
     });
 

@@ -12,7 +12,7 @@ export interface PaymentMethodsModalProps {
     showModal: boolean;
     /**
      * Where the modal opens. Opened on adding a method, it closes once one is stored rather than
-     * going on to the list.
+     * going on to the list — unless `onMethodStored` answers that it does not.
      * @default 'LIST'
      */
     start?: PaymentMethodsModalStep;

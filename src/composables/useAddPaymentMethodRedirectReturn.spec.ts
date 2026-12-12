@@ -151,26 +151,26 @@ describe('useAddPaymentMethodRedirectReturn', () => {
     });
 
     it('keeps the surface up for the method that answers the return, and closes on the next', async () => {
-        const { isConfirming, storedMethodCloses } = inScope(() =>
+        const { isConfirming, settleStoredMethod } = inScope(() =>
             useAddPaymentMethodRedirectReturn({ open: vi.fn() }),
         );
         await nextTick();
 
-        expect(storedMethodCloses()).toBe(false);
+        expect(settleStoredMethod()).toBe(false);
         // The return is answered, so what the customer stores after it is an ordinary add again.
         expect(isConfirming.value).toBe(false);
-        expect(storedMethodCloses()).toBe(true);
+        expect(settleStoredMethod()).toBe(true);
     });
 
     it('closes on a method stored on a visit that is confirming nothing', async () => {
         visit('');
 
-        const { storedMethodCloses } = inScope(() =>
+        const { settleStoredMethod } = inScope(() =>
             useAddPaymentMethodRedirectReturn({ open: vi.fn() }),
         );
         await nextTick();
 
-        expect(storedMethodCloses()).toBe(true);
+        expect(settleStoredMethod()).toBe(true);
     });
 
     it('is adding again once the screen closes what it opened', async () => {

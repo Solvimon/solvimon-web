@@ -25,7 +25,7 @@ const showPaymentMethodForm = ref(false);
 const isFormAboveList = ref(false);
 
 // Back from a 3DS or bank redirect: only the form can confirm the method, so it opens on its own.
-const { settle, storedMethodCloses } = useAddPaymentMethodRedirectReturn({
+const { settle, settleStoredMethod } = useAddPaymentMethodRedirectReturn({
     open: () => {
         showPaymentMethodForm.value = true;
         isFormAboveList.value = true;
@@ -42,7 +42,7 @@ const isShowingConfirmation = ref(false);
  * is the first the customer sees of it, a second after the page came back, so it stays up.
  */
 const handleAdded = () => {
-    if (storedMethodCloses()) closePaymentMethodForm();
+    if (settleStoredMethod()) closePaymentMethodForm();
     else isShowingConfirmation.value = true;
 
     emit('added');

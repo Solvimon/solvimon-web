@@ -711,14 +711,14 @@ const closeAddPaymentMethod = () => {
  * The subscription decides which gateways are on offer, so the modal waits for it: opened before it
  * lands, the form would mount on whichever acceptor came first and drop a return meant for another.
  */
-const { settle: settlePaymentRedirect, storedMethodCloses } = useAddPaymentMethodRedirectReturn({
+const { settle: settlePaymentRedirect, settleStoredMethod } = useAddPaymentMethodRedirectReturn({
     open: openAddPaymentMethod,
     when: () => (subscription.value ? canAddPaymentMethod.value : undefined),
 });
 
 /** Reloaded, so the form picks up the stored method and selects it. */
 const handlePaymentMethodStored = () => {
-    if (storedMethodCloses()) {
+    if (settleStoredMethod()) {
         isAddingPaymentMethod.value = false;
         // Stored without leaving the page, so the modal closes without a `close` of its own.
         keptSelection.clear();

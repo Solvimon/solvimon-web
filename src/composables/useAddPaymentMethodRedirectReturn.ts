@@ -11,11 +11,16 @@ export interface AddPaymentMethodRedirectReturn {
     /** The screen closed what it opened, so it is adding a method again rather than confirming. */
     settle: () => void;
     /**
-     * A method was stored: whether the screen closes what it opened, which it does for every add
-     * but the one that answers the return. That one leaves the gateway's confirmation up to be
-     * read, and ends the return on the way, so the next method stored closes as any other does.
+     * Takes a stored method as the answer to the return, and says whether the screen closes what
+     * it opened. The method that answers a return being confirmed does not: it leaves the
+     * gateway's confirmation up to be read, and ends the return, so every method after it closes
+     * what the screen opened as an ordinary add does.
+     *
+     * One call stands for one stored method and spends the return on it, so asking a second time
+     * is asking about the next method, not the same one again. Nothing else here is spent by being
+     * read: `isConfirming` says where the return stands without moving it.
      */
-    storedMethodCloses: () => boolean;
+    settleStoredMethod: () => boolean;
 }
 
 /**
@@ -55,14 +60,14 @@ export function useAddPaymentMethodRedirectReturn({
         isConfirming.value = false;
     };
 
-    const storedMethodCloses = () => {
+    const settleStoredMethod = () => {
         if (!isConfirming.value) return true;
 
         settle();
         return false;
     };
 
-    const result = { isConfirming: readonly(isConfirming), settle, storedMethodCloses };
+    const result = { isConfirming: readonly(isConfirming), settle, settleStoredMethod };
 
     // A return sent for a payment belongs to another element on the page, not to this one.
     if (!hasPaymentRedirectReturn('TOKENIZE')) return result;

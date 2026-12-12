@@ -71,13 +71,13 @@ vi.mock('@/components/payments/OnDemandPaymentModalShell/OnDemandPaymentModalShe
 const mountModal = (
     start?: PaymentMethodsModalStep,
     paymentMethods = [{ id: 'pame_1' }] as PaymentMethod[],
-    closesOnSuccess?: () => boolean,
+    onMethodStored?: () => boolean,
 ) =>
     mount(PaymentMethodsModal, {
         props: {
             showModal: true,
             start,
-            closesOnSuccess,
+            onMethodStored,
             customer: { id: 'cus_1' } as Customer,
             paymentMethods,
         },
@@ -176,20 +176,28 @@ describe('PaymentMethodsModal', () => {
         expect(wrapper.emitted('close')).toBeUndefined();
     });
 
-    it('asks the caller about every stored method, whichever step it was stored from', async () => {
-        const closesOnSuccess = vi.fn(() => false);
+    it('tells the caller of each stored method, so an answer given once is not reused', async () => {
+        // A caller confirming a gateway return: the method that answers it keeps the modal up, and
+        // it has an ordinary add to report after that. Told of only one of the two, it is left
+        // waiting for a confirmation that has already been and gone.
+        const unreported = ['the confirmation', 'the ordinary add'];
+        const onMethodStored = vi.fn(() => unreported.shift() !== 'the confirmation');
         const wrapper = mountModal(
             'ADD_PAYMENT_METHOD',
             [{ id: 'pame_1' }] as PaymentMethod[],
-            closesOnSuccess,
+            onMethodStored,
         );
 
         shell(wrapper).vm.$emit('payment-success');
         await wrapper.vm.$nextTick();
         await wrapper.find('.sv-payment-methods-modal__add').trigger('click');
         shell(wrapper).vm.$emit('payment-success');
+        await wrapper.vm.$nextTick();
 
-        expect(closesOnSuccess).toHaveBeenCalledTimes(2);
+        expect(unreported).toEqual([]);
+        // The second was stored from the list, where the modal steps back whatever the answer.
+        expect(shell(wrapper).props('step')).toBe('LIST');
+        expect(wrapper.emitted('close')).toBeUndefined();
     });
 
     it('closes on the stored method for a caller that leaves closing on success unset', () => {

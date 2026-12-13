@@ -10,6 +10,25 @@ vi.mock('@solvimon/solvimon-ui', async () => {
     return createSolvimonUiMock();
 });
 
+const editableFields = vi.hoisted(() => ({ value: ['*'] as string[] }));
+
+vi.mock('@/composables/usePortalScopes', async () => {
+    const { isPortalScopeOperationAllowed } = await import('@/scopes');
+    return {
+        usePortalScopes: () => ({
+            allowsRequest: (
+                operation: Parameters<typeof isPortalScopeOperationAllowed>[1],
+                request: Parameters<typeof isPortalScopeOperationAllowed>[2],
+            ) =>
+                isPortalScopeOperationAllowed(
+                    { payment_method: { edit: { fields: editableFields.value } } },
+                    operation,
+                    request,
+                ),
+        }),
+    };
+});
+
 const createPaymentMethod = (overrides: Partial<PaymentMethod> = {}) =>
     ({
         id: 'pm_1',
@@ -24,6 +43,29 @@ describe('usePaymentMethodContextMenuOptions', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        editableFields.value = ['*'];
+    });
+
+    describe("the portal_url's scope", () => {
+        it('offers only setting the default when it may not archive', () => {
+            editableFields.value = ['is_default'];
+            const { getContextMenuItems } = usePaymentMethodContextMenuOptions({
+                onSetDefault,
+                onDeleteRequest,
+            });
+
+            expect(menuItems(getContextMenuItems(createPaymentMethod()))).toHaveLength(1);
+        });
+
+        it('offers no menu when it leaves nothing to do', () => {
+            editableFields.value = ['is_default'];
+            const { getContextMenuItems } = usePaymentMethodContextMenuOptions({
+                onSetDefault,
+                onDeleteRequest,
+            });
+
+            expect(getContextMenuItems(createPaymentMethod({ is_default: true }))).toBeUndefined();
+        });
     });
 
     describe('getContextMenuItems — item count', () => {

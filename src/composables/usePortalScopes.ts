@@ -1,8 +1,11 @@
 import {
     getAllowedSubscriptionStatuses,
     getPortalScopeEditableFields,
+    isPortalScopeOperationAllowed,
     isPortalScopeRequirementMet,
     type PortalScopeEditableResource,
+    type PortalScopeOperation,
+    type PortalScopeRequest,
     type PortalScopeRequirement,
 } from '@/scopes';
 import { usePortalScopePolicy } from '@/components/providers/PortalScopeProvider/PortalScopeProvider.lib';
@@ -43,5 +46,11 @@ export function usePortalScopes() {
         return current ? getPortalScopeEditableFields(current, resource) : 'any';
     }
 
-    return { allows, subscriptionListStatuses, editableFields };
+    /** Whether the policy allows one request, its query and body included, as the API checks it. */
+    function allowsRequest(operation: PortalScopeOperation, request: PortalScopeRequest): boolean {
+        const current = policy?.value;
+        return !current || isPortalScopeOperationAllowed(current, operation, request);
+    }
+
+    return { allows, allowsRequest, subscriptionListStatuses, editableFields };
 }

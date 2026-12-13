@@ -20,7 +20,7 @@ import {
 import { useAddressFormats } from '@/components/customer/CheckoutForm/useAddressFormats';
 import type { AddressFormat } from '@/components/customer/CheckoutForm/addressFormat';
 import { isCountryCode } from '@/utils/countryCode';
-import { pickEditableFields } from '@/scopes';
+import { pickEditableFields } from '@/scopes/portalScopeFields';
 
 export function useBillingInformationForm<TResult>({
     initialState = {},

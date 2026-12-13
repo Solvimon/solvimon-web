@@ -2,7 +2,7 @@
 import type { SolvimonPayInvoiceEntryProps } from './PayInvoice.entry.types';
 import PayInvoice from './PayInvoice.vue';
 import PayInvoiceEntryView from './PayInvoice.entry.view.vue';
-import { ACTION_REQUEST_REQUIREMENTS } from '@/scopes';
+import { ACTION_REQUEST_REQUIREMENTS } from '@/scopes/portalScopeRequirements';
 import { EntryProvider } from '@/components/providers';
 import { getComponentName } from '@/utils/component';
 

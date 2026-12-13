@@ -14,7 +14,7 @@ import type { Logger } from '@/components/providers/LoggerProvider/LoggerProvide
 import { getMediaType, Headers, isRefreshCookieEndpoint, MediaType } from '@/services/requests.lib';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { usePortalScopePolicy } from '@/components/providers/PortalScopeProvider/PortalScopeProvider.lib';
-import { isPortalScopeOperationAllowed } from '@/scopes';
+import { checkPortalScopeOperation, getEditedResource } from '@/scopes/portalScopeGrants';
 
 const ERROR_BODY_KEYS = ['message', 'field', 'resource_type', 'resource_id', 'code'] as const;
 
@@ -185,10 +185,15 @@ export function createRequestService({
         appendQueryParams(fullUrl, query ?? {});
 
         const policy = scopePolicy?.value;
+        // The field catalogues an edit is checked against load only when something edits.
+        const checkEdit =
+            operation && policy && getEditedResource(operation)
+                ? (await import('@/scopes/portalScopeFields')).isEditAllowed
+                : undefined;
         if (
             operation &&
             policy &&
-            !isPortalScopeOperationAllowed(policy, operation, { query, body: data })
+            !checkPortalScopeOperation(policy, operation, { query, body: data }, checkEdit)
         ) {
             // Answered as the API would, so every caller handles it the way it handles the API's
             // own refusal; nothing went out, so it is no failure to report as one.

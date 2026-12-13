@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import SubscriptionManagement from './SubscriptionManagement.vue';
 import type { SolvimonSubscriptionManagementEntryProps } from './SubscriptionManagement.entry.types';
-import { ACTION_REQUEST_REQUIREMENTS } from '@/scopes';
+import { ACTION_REQUEST_REQUIREMENTS } from '@/scopes/portalScopeRequirements';
 import { EntryProvider } from '@/components/providers';
 import { getComponentName } from '@/utils/component';
 

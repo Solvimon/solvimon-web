@@ -8,7 +8,7 @@ import type { AuthStatus } from '@/components/providers/AuthProvider/AuthProvide
 import type { ConfigProviderProps } from '@/components/providers/ConfigProvider/ConfigProvider.types';
 import type { TranslationProviderProps } from '@/components/providers/TranslationProvider/TranslationProvider.types';
 import type { CssOverridesProviderProps } from '@/components/providers/CssOverridesProvider/CssOverridesProvider.types';
-import type { PortalScopeRequirement } from '@/scopes';
+import type { PortalScopeRequirement } from '@/scopes/portalScopeGrants';
 
 export interface RequiredProviderProps
     extends

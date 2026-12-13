@@ -1,6 +1,6 @@
 import { inject, type InjectionKey, type Ref } from 'vue';
 import { isApiError } from '@/services/apiError';
-import { getPortalUrlScope, type PortalScopePolicy } from '@/scopes';
+import { getPortalUrlScope, type PortalScopePolicy } from '@/scopes/portalScopeGrants';
 import type { PortalObject } from '@/types/checkoutSession';
 
 /**

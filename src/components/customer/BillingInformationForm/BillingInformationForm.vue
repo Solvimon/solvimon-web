@@ -20,15 +20,15 @@ import { useTaxIDValidationCheck } from '@/composables/useTaxIDValidationCheck';
 import { useHostEvent } from '@/components/providers/HostElementProvider/composables/useHostEvent';
 import { createCustomerService } from '@/services/customer';
 import { asOptionalText, formControlModel } from '@/utils/formControl';
-import { usePortalScopes } from '@/composables/usePortalScopes';
-import { isEditableField } from '@/scopes';
+import { usePortalScopeEdits } from '@/composables/usePortalScopeEdits';
+import { isEditableField } from '@/scopes/portalScopeFields';
 
 const props = defineProps<BillingInformationFormProps>();
 const emit = defineEmits<BillingInformationFormEmits>();
 
 const { $t } = useIntl();
 const labels = useCustomerFormLabels();
-const editableFields = usePortalScopes().editableFields('customer');
+const editableFields = usePortalScopeEdits().editableFields('customer');
 const { validation, form, updateInitialState, submit, hasChanges, isRequired } =
     useBillingInformationForm({
         editableFields,

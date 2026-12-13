@@ -2,7 +2,7 @@ import { ACTION_DISPATCHER_PROVIDER_INJECTION_KEY } from '@/components/providers
 import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
 import { usePortalScopes } from '@/composables/usePortalScopes';
 import type { ActionRequestDetail } from '@/public/core/action-request.types';
-import { ACTION_REQUEST_REQUIREMENTS } from '@/scopes';
+import { ACTION_REQUEST_REQUIREMENTS } from '@/scopes/portalScopeRequirements';
 import { injectOrThrow } from '@/utils/component';
 
 export function useActionDispatchProvider() {

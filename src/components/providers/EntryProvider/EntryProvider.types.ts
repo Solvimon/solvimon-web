@@ -1,7 +1,7 @@
 import type { ProviderProps } from '@/components/providers/Provider/Provider.types';
 import type { EntryBaseProps } from '@/types/EntryBaseProps';
 import type { PortalObject } from '@/types/checkoutSession';
-import type { PortalScopeRequirement } from '@/scopes';
+import type { PortalScopeRequirement } from '@/scopes/portalScopeGrants';
 
 export interface EntryProviderProps {
     /** The entry component's own props, which already carry everything the providers need. */

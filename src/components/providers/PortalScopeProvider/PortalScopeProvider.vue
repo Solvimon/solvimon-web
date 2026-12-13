@@ -23,10 +23,10 @@ import { PORTAL_INJECTION_KEY } from '@/components/providers/PortalProvider/Port
 import { useConfig } from '@/components/providers/ConfigProvider/composables/useConfig';
 import { createPortalUrlsService, type PortalUrlRead } from '@/services/portalUrls';
 import {
+    checkPortalScopeRequirement,
     getPortalUrlScope,
-    isPortalScopeRequirementMet,
     type PortalScopeRequirement,
-} from '@/scopes';
+} from '@/scopes/portalScopeGrants';
 import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
 import { injectOrThrow } from '@/utils/component';
 
@@ -103,7 +103,7 @@ const isRequirementMet = computed(() => {
     return (
         !current ||
         !props.requiredScope ||
-        isPortalScopeRequirementMet(current, props.requiredScope)
+        checkPortalScopeRequirement(current, props.requiredScope)
     );
 });
 

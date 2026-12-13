@@ -19,10 +19,10 @@ const editableFields = vi.hoisted(() => {
     return { value };
 });
 
-vi.mock('@/composables/usePortalScopes', async () => {
+vi.mock('@/composables/usePortalScopeEdits', async () => {
     const { isPortalScopeOperationAllowed } = await import('@/scopes');
     return {
-        usePortalScopes: () => ({
+        usePortalScopeEdits: () => ({
             allowsRequest: (
                 operation: Parameters<typeof isPortalScopeOperationAllowed>[1],
                 request: Parameters<typeof isPortalScopeOperationAllowed>[2],

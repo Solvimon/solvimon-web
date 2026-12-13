@@ -1,13 +1,8 @@
 import {
+    checkPortalScopeRequirement,
     getAllowedSubscriptionStatuses,
-    getPortalScopeEditableFields,
-    isPortalScopeOperationAllowed,
-    isPortalScopeRequirementMet,
-    type PortalScopeEditableResource,
-    type PortalScopeOperation,
-    type PortalScopeRequest,
     type PortalScopeRequirement,
-} from '@/scopes';
+} from '@/scopes/portalScopeGrants';
 import { usePortalScopePolicy } from '@/components/providers/PortalScopeProvider/PortalScopeProvider.lib';
 
 /**
@@ -19,10 +14,13 @@ import { usePortalScopePolicy } from '@/components/providers/PortalScopeProvider
 export function usePortalScopes() {
     const policy = usePortalScopePolicy();
 
-    /** Whether the policy meets a requirement: an operation, a list of them, or an `anyOf`. */
+    /**
+     * Whether the policy meets a requirement: an operation, a list of them, or an `anyOf`. An edit
+     * with a body is checked with `usePortalScopeEdits`, which has the field catalogues.
+     */
     function allows(requirement: PortalScopeRequirement): boolean {
         const current = policy?.value;
-        return !current || isPortalScopeRequirementMet(current, requirement);
+        return !current || checkPortalScopeRequirement(current, requirement);
     }
 
     /**
@@ -40,17 +38,5 @@ export function usePortalScopes() {
         return narrowed?.length ? narrowed : allowed;
     }
 
-    /** The fields an edit may change, or `'any'` when only the API limits them. */
-    function editableFields(resource: PortalScopeEditableResource): Set<string> | 'any' {
-        const current = policy?.value;
-        return current ? getPortalScopeEditableFields(current, resource) : 'any';
-    }
-
-    /** Whether the policy allows one request, its query and body included, as the API checks it. */
-    function allowsRequest(operation: PortalScopeOperation, request: PortalScopeRequest): boolean {
-        const current = policy?.value;
-        return !current || isPortalScopeOperationAllowed(current, operation, request);
-    }
-
-    return { allows, allowsRequest, subscriptionListStatuses, editableFields };
+    return { allows, subscriptionListStatuses };
 }

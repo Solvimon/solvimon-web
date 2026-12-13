@@ -27,7 +27,10 @@ import { usePaymentMethodOptions } from '@/composables/usePaymentMethodOptions';
 import { isExpiredCard, isPayablePaymentMethod } from '@/utils/paymentMethods';
 import { useLoadInitialData } from '@/composables/useLoadInitialData';
 import { usePortalScopes } from '@/composables/usePortalScopes';
-import { CHANGE_PLAN_REQUIREMENT, CHOOSE_PRICINGS_REQUIREMENT } from '@/scopes';
+import {
+    CHANGE_PLAN_REQUIREMENT,
+    CHOOSE_PRICINGS_REQUIREMENT,
+} from '@/scopes/portalScopeRequirements';
 import { useSubscriptionUpgradePreview } from '@/composables/useSubscriptionUpgradePreview';
 import { useSubscriptionPlanChangePreview } from '@/composables/useSubscriptionPlanChangePreview';
 import {

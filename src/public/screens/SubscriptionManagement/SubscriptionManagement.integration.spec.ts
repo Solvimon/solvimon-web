@@ -55,6 +55,34 @@ vi.mock('@/services/subscriptions', () => ({
     }),
 }));
 
+const deniedOperations = vi.hoisted(() => new Set<string>());
+
+vi.mock('@/composables/usePortalScopes', async () => {
+    const { isPortalScopeRequirementMet } = await import('@/scopes');
+    const operations = [
+        'pricing_plan_subscription.view_pricing_plan_group',
+        'pricing_plan_subscription.change_plan',
+        'pricing_plan_subscription.cancel',
+        'invoice.preview_change_plan',
+        'invoice.preview',
+        'pricing_plan_schedule.create',
+    ];
+    const policy = () => {
+        const granted: Record<string, Record<string, object>> = {};
+        for (const operation of operations.filter((entry) => !deniedOperations.has(entry))) {
+            const [resource, action] = operation.split('.');
+            granted[resource] = { ...granted[resource], [action]: {} };
+        }
+        return granted;
+    };
+    return {
+        usePortalScopes: () => ({
+            allows: (requirement: Parameters<typeof isPortalScopeRequirementMet>[1]) =>
+                isPortalScopeRequirementMet(policy(), requirement),
+        }),
+    };
+});
+
 vi.mock('@/composables/useSubscriptionPlanGroup', () => ({
     useSubscriptionPlanGroup: mockUsePlanGroup,
 }));
@@ -398,6 +426,38 @@ const mountComponent = ({
 enableAutoUnmount(afterEach);
 
 describe('SubscriptionManagement', () => {
+    beforeEach(() => {
+        deniedOperations.clear();
+    });
+
+    describe("the portal_url's scope", () => {
+        it('does not ask for the plan group when it may not change the plan', () => {
+            deniedOperations.add('pricing_plan_subscription.change_plan');
+
+            mountComponent();
+
+            expect(mockLoadPlanGroup).not.toHaveBeenCalled();
+        });
+
+        it('offers no pricings to choose when it may not start a schedule', () => {
+            deniedOperations.add('pricing_plan_schedule.create');
+
+            const wrapper = mountComponent();
+
+            expect(wrapper.findComponent({ name: 'SubscriptionManagementForm' }).exists()).toBe(
+                false,
+            );
+        });
+
+        it('offers the pricings with both', () => {
+            const wrapper = mountComponent();
+
+            expect(wrapper.findComponent({ name: 'SubscriptionManagementForm' }).exists()).toBe(
+                true,
+            );
+        });
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         redirectReturn.value = false;

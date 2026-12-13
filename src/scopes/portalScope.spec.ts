@@ -143,9 +143,15 @@ describe('requirements', () => {
         const withSchedules: CustomerPortalScope = {
             pricing_plan_subscription: { view: {} },
             pricing_plan_schedule: { create: {} },
+            invoice: { preview: {} },
+        };
+        const withoutPreview: CustomerPortalScope = {
+            pricing_plan_subscription: { view: {} },
+            pricing_plan_schedule: { create: {} },
         };
         const manage = ACTION_REQUEST_REQUIREMENTS['manage-subscription'];
         expect(isPortalScopeRequirementMet(viewOnly, manage)).toBe(false);
+        expect(isPortalScopeRequirementMet(withoutPreview, manage)).toBe(false);
         expect(isPortalScopeRequirementMet(withSchedules, manage)).toBe(true);
     });
 });

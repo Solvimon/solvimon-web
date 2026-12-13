@@ -1,6 +1,7 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
 import type { Pricing, PricingPlanSubscriptionExpanded } from '@solvimon/solvimon-types';
 import { useActionDispatchProvider } from '@/components/providers';
+import { usePortalScopes } from '@/composables/usePortalScopes';
 import type { SubscriptionCancellationVariant } from '@/services/subscriptions';
 import {
     getOpenInactivePeriod,
@@ -33,16 +34,19 @@ export function useSubscriptionActions({
     manage: (currentPricingId?: Pricing['id']) => void;
 } {
     const { dispatchAction } = useActionDispatchProvider();
+    // Ending a subscription and taking the cancellation back are both the `cancel` route.
+    const canCancel = usePortalScopes().allows('pricing_plan_subscription.cancel');
 
     /** The API cancels only an active billing subscription, and only once until that is undone. */
     const isCancellable = computed<boolean>(
         () =>
+            canCancel &&
             isCancellationManageable(subscription.value) &&
             !getOpenInactivePeriod(subscription.value, 'CANCEL'),
     );
 
-    const isRenewable = computed<boolean>(() =>
-        Boolean(getUndoableCancellation(subscription.value)),
+    const isRenewable = computed<boolean>(
+        () => canCancel && Boolean(getUndoableCancellation(subscription.value)),
     );
 
     const pendingVariant = ref<SubscriptionCancellationVariant | undefined>();
@@ -58,13 +62,13 @@ export function useSubscriptionActions({
     };
 
     const cancel = () => {
-        if (!subscription.value) return;
+        if (!isCancellable.value) return;
 
         pendingVariant.value = 'CANCEL';
     };
 
     const renew = () => {
-        if (!subscription.value) return;
+        if (!isRenewable.value) return;
 
         pendingVariant.value = 'RENEW';
     };

@@ -3,8 +3,13 @@ import type { PricingPlanSubscriptionExpanded } from '@solvimon/solvimon-types';
 import { useSubscriptionActions } from './useSubscriptionActions';
 import { SUBSCRIPTION_CANCELLATION_TYPES } from '@/services/subscriptions';
 
-const { mockDispatchAction } = vi.hoisted(() => ({
+const { mockDispatchAction, scope } = vi.hoisted(() => ({
     mockDispatchAction: vi.fn(),
+    scope: { canCancel: true },
+}));
+
+vi.mock('@/composables/usePortalScopes', () => ({
+    usePortalScopes: () => ({ allows: () => scope.canCancel }),
 }));
 
 vi.mock('@/components/providers', () => ({
@@ -25,12 +30,39 @@ const createSubscription = (inactivePeriods?: unknown[], status = 'ACTIVE', type
 describe('useSubscriptionActions', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        scope.canCancel = true;
         vi.useFakeTimers();
         vi.setSystemTime(new Date('2026-10-12T00:00:00Z'));
     });
 
     afterEach(() => {
         vi.useRealTimers();
+    });
+
+    describe('without the scope to cancel', () => {
+        beforeEach(() => {
+            scope.canCancel = false;
+        });
+
+        it('offers neither cancelling nor renewing', () => {
+            const cancellable = useSubscriptionActions({ subscription: ref(createSubscription()) });
+            const renewable = useSubscriptionActions({
+                subscription: ref(createSubscription([CANCELLATION])),
+            });
+
+            expect(cancellable.isCancellable.value).toBe(false);
+            expect(renewable.isRenewable.value).toBe(false);
+        });
+
+        it('does not ask to confirm a cancellation a handler starts anyway', () => {
+            const { cancel, pendingVariant } = useSubscriptionActions({
+                subscription: ref(createSubscription()),
+            });
+
+            cancel();
+
+            expect(pendingVariant.value).toBeUndefined();
+        });
     });
 
     describe('isCancellable', () => {

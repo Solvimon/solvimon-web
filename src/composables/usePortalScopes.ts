@@ -24,8 +24,8 @@ export function usePortalScopes() {
 
     /**
      * The statuses a subscription list sends. Unrestricted, the screen's own; restricted, the
-     * allowlist, since the API refuses a list that selects anything else or nothing. `undefined`
-     * when listing is denied.
+     * allowlist, since the API refuses a list that selects anything else or nothing. `null` when
+     * listing is denied.
      */
     function subscriptionListStatuses(defaults: string[] | undefined): string[] | undefined | null {
         const current = policy?.value;

@@ -16,4 +16,8 @@ export type {
 } from './portalScope';
 export { isEditAllowed, getEditableFields } from './portalScopeFields';
 export type { PortalScopeEditableResource } from './portalScopeFields';
-export { ACTION_REQUEST_REQUIREMENTS } from './portalScopeRequirements';
+export {
+    ACTION_REQUEST_REQUIREMENTS,
+    CHANGE_PLAN_REQUIREMENT,
+    CHOOSE_PRICINGS_REQUIREMENT,
+} from './portalScopeRequirements';

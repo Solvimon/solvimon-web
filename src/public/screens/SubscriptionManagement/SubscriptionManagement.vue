@@ -26,6 +26,8 @@ import { usePaymentMethods } from '@/composables/usePaymentMethods';
 import { usePaymentMethodOptions } from '@/composables/usePaymentMethodOptions';
 import { isExpiredCard, isPayablePaymentMethod } from '@/utils/paymentMethods';
 import { useLoadInitialData } from '@/composables/useLoadInitialData';
+import { usePortalScopes } from '@/composables/usePortalScopes';
+import { CHANGE_PLAN_REQUIREMENT, CHOOSE_PRICINGS_REQUIREMENT } from '@/scopes';
 import { useSubscriptionUpgradePreview } from '@/composables/useSubscriptionUpgradePreview';
 import { useSubscriptionPlanChangePreview } from '@/composables/useSubscriptionPlanChangePreview';
 import {
@@ -112,6 +114,10 @@ const { items: paymentMethods, fetchAll: fetchPaymentMethods } = usePaymentMetho
 
 const { paymentMethodOptions, get: fetchPaymentMethodOptions } = usePaymentMethodOptions();
 
+const { allows } = usePortalScopes();
+const mayChangePlan = allows(CHANGE_PLAN_REQUIREMENT);
+const mayChoosePricings = allows(CHOOSE_PRICINGS_REQUIREMENT);
+
 const { isLoading } = useLoadInitialData(
     fetchSubscription(),
     fetchPaymentMethods(),
@@ -184,7 +190,7 @@ const isCustomized = computed(() =>
 const pricingGroup = computed(() => {
     const scheduleInfo = billedScheduleInfo.value;
 
-    if (!scheduleInfo) {
+    if (!scheduleInfo || !mayChoosePricings) {
         return undefined;
     }
 
@@ -351,6 +357,7 @@ watch(isPlanGroupPending, (pending, wasPending) => {
 watch(
     activeScheduleInfo,
     (scheduleInfo) => {
+        if (!mayChangePlan) return;
         void loadPlanGroup({
             subscriptionId: props.configuration.subscriptionId,
             scheduleInfo,

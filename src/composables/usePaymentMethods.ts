@@ -1,6 +1,7 @@
 import type { PaymentMethod } from '@solvimon/solvimon-types';
 import { useIncrementalLoading } from './useIncrementalLoading';
 import { createPaymentMethodsService } from '@/services/paymentMethods';
+import { usePortalScopes } from '@/composables/usePortalScopes';
 
 export interface PaymentMethodsOrder {
     orderBy: 'created_at' | 'status' | 'type' | 'default';
@@ -30,5 +31,8 @@ export function usePaymentMethods({
             pagination: { page, pageSize, ...order },
         });
 
-    return useIncrementalLoading<PaymentMethod>({ service });
+    return useIncrementalLoading<PaymentMethod>({
+        service,
+        isAllowed: usePortalScopes().allows('payment_method.view_list'),
+    });
 }

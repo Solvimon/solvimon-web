@@ -2,17 +2,19 @@ import type { Customer, CustomerWalletBalancesResponse } from '@solvimon/solvimo
 import { computed } from 'vue';
 import { createWalletsService } from '@/services/wallets';
 import { useService } from '@/composables/useService';
+import { usePortalScopes } from '@/composables/usePortalScopes';
 
 export function useCustomerWalletBalances({ customerId }: { customerId: Customer['id'] }) {
     const { getCustomerWalletBalances } = createWalletsService();
 
+    const isAllowed = usePortalScopes().allows('customer.view_wallet_balances');
     const { data, execute, apiStatus, error, isPending } = useService({
-        service: () => getCustomerWalletBalances(customerId),
+        service: async () => (isAllowed ? getCustomerWalletBalances(customerId) : undefined),
     });
 
     const walletBalances = computed<CustomerWalletBalancesResponse | null>(
         () => data.value ?? null,
     );
 
-    return { walletBalances, apiStatus, error, fetch: execute, isPending };
+    return { walletBalances, apiStatus, error, fetch: execute, isPending, isAllowed };
 }

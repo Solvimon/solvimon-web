@@ -6,9 +6,15 @@ import { toError } from '@/utils/error';
 export function useIncrementalLoading<T>({
     initialData = [],
     service,
+    isAllowed = true,
 }: {
     initialData?: T[];
     service: (page: number) => Promise<ApiCollectionResponse<T>>;
+    /**
+     * False when the portal_url's scope does not allow the list: nothing is requested and the list
+     * stays empty, which `isAllowed` tells apart from a list that came back empty.
+     */
+    isAllowed?: boolean;
 }) {
     const items = shallowRef<T[]>(initialData);
     const status = ref<ApiStatus>(ApiStatus.Initial);
@@ -21,6 +27,7 @@ export function useIncrementalLoading<T>({
     let latestRequest = 0;
 
     const loadPage = async (pageNumber: number, { replace = false } = {}) => {
+        if (!isAllowed) return;
         // A refresh always runs; another page waits until nothing is in flight
         if (!replace && isPending.value) return;
 
@@ -57,6 +64,7 @@ export function useIncrementalLoading<T>({
     };
 
     const fetchAll = async () => {
+        if (!isAllowed) return;
         const request = ++latestRequest;
 
         error.value = null;
@@ -102,5 +110,6 @@ export function useIncrementalLoading<T>({
         fetchAll,
         isPending,
         hasNextBatch,
+        isAllowed,
     };
 }

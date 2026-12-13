@@ -2,6 +2,7 @@ import type { PricingPlanSubscription } from '@solvimon/solvimon-types';
 import { ref, type Ref } from 'vue';
 import { useLogger } from '@/components/providers';
 import { createSubscriptionsService } from '@/services/subscriptions';
+import { usePortalScopes } from '@/composables/usePortalScopes';
 
 /** Enough for nearly every customer to be answered in one request. */
 const PAGE_SIZE = 50;
@@ -19,6 +20,8 @@ export function useHasShippedSubscription({ customerId }: { customerId: string |
 } {
     const service = createSubscriptionsService();
     const logger = useLogger();
+    // Every status the portal_url's scope lets a list select; none when it may not list at all.
+    const statuses = usePortalScopes().subscriptionListStatuses(undefined);
 
     const hasShippedSubscription = ref(false);
 
@@ -33,7 +36,7 @@ export function useHasShippedSubscription({ customerId }: { customerId: string |
             return;
         }
 
-        if (!customerId) return;
+        if (!customerId || statuses === null) return;
 
         try {
             for (let page = 1; ; page += 1) {
@@ -41,6 +44,7 @@ export function useHasShippedSubscription({ customerId }: { customerId: string |
                     customerId,
                     page,
                     pageSize: PAGE_SIZE,
+                    statuses,
                 });
 
                 if (data.some(ships)) {

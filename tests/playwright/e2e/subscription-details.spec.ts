@@ -290,6 +290,10 @@ test.describe('Subscription details', () => {
             await expect(page.getByText(/could not load wallet balances/i)).toBeVisible();
             // The rest of the screen is unaffected: one failed block is not the whole screen.
             await expect(subscriptionDetails(page).schedules).toBeVisible();
+            // The screen handled it, so the host is not told its initial load failed.
+            expect((await hostEvents(page)).logs.map(({ code }) => code)).not.toContain(
+                'INITIAL_DATA_LOAD_FAILED',
+            );
         });
 
         test('refuses a portal object meant for another screen', async ({ page }) => {

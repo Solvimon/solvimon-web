@@ -85,6 +85,8 @@ vi.mock('@/composables/useHasShippedSubscription', async () => {
     };
 });
 
+const allowed = vi.hoisted(() => ({ subscriptions: true, invoices: true }));
+
 vi.mock('@/composables/useSubscriptionsList', async () => {
     const { ref: createRef } = await import('vue');
 
@@ -100,6 +102,7 @@ vi.mock('@/composables/useSubscriptionsList', async () => {
             hasNextBatch: createRef(false),
             isPending: createRef(false),
             error: subscriptionsState.error,
+            isAllowed: allowed.subscriptions,
         }),
     };
 });
@@ -112,9 +115,12 @@ const emptyList = () => ({
     hasNextBatch: ref(false),
     isPending: ref(false),
     error: ref(null),
+    isAllowed: true,
 });
 
-vi.mock('@/composables/useInvoicesList', () => ({ useInvoicesList: () => emptyList() }));
+vi.mock('@/composables/useInvoicesList', () => ({
+    useInvoicesList: () => ({ ...emptyList(), isAllowed: allowed.invoices }),
+}));
 
 vi.mock('@/composables/usePaymentMethods', async () => {
     const { ref: createRef } = await import('vue');
@@ -142,6 +148,7 @@ vi.mock('@/composables/useCustomerWalletBalances', () => ({
         walletBalances: ref({ wallet_balances: [] }),
         apiStatus: ref('DONE'),
         fetch: mockFetchWalletBalances,
+        isAllowed: true,
     }),
 }));
 
@@ -603,5 +610,22 @@ describe('CustomerOverview — invoices', () => {
         const wrapper = await mountOverview();
 
         expect(invoicesList(wrapper).props('configuration')).toBeUndefined();
+    });
+});
+
+describe("CustomerOverview — the portal_url's scope", () => {
+    afterEach(() => {
+        allowed.subscriptions = true;
+        allowed.invoices = true;
+    });
+
+    it('leaves out the blocks whose data it may not read', async () => {
+        allowed.subscriptions = false;
+        allowed.invoices = false;
+
+        const wrapper = await mountOverview();
+
+        expect(wrapper.findComponent({ name: 'SubscriptionsListStub' }).exists()).toBe(false);
+        expect(wrapper.findComponent({ name: 'InvoicesListStub' }).exists()).toBe(false);
     });
 });

@@ -29,7 +29,7 @@ const configuration = computed(() =>
     resolveConfiguration(DEFAULT_CONFIGURATION, props.configuration),
 );
 
-const { dispatchAction } = useActionDispatchProvider();
+const { dispatchAction, canRequestAction } = useActionDispatchProvider();
 </script>
 
 <template>
@@ -43,9 +43,11 @@ const { dispatchAction } = useActionDispatchProvider();
         v-else
         class="sv-payment-methods sv-root sv-component"
         :payment-methods="paymentMethods"
-        :show-view-all-button="configuration.showViewAllButton"
+        :show-view-all-button="
+            configuration.showViewAllButton && canRequestAction('view-all-payment-methods')
+        "
         :is-managed="!!onViewAll"
-        :show-add-button="configuration.showAddButton"
+        :show-add-button="configuration.showAddButton && canRequestAction('add-payment-method')"
         :has-no-payment-method-options="hasNoPaymentMethodOptions"
         :has-more-payment-methods="hasMorePaymentMethods"
         @view-all-payment-methods="

@@ -7,7 +7,7 @@ import { useActionDispatchProvider } from '@/components/providers';
 defineProps<SubscriptionsListProps>();
 defineEmits<SubscriptionsListEmits>();
 
-const { dispatchAction } = useActionDispatchProvider();
+const { dispatchAction, canRequestAction } = useActionDispatchProvider();
 </script>
 
 <template>
@@ -26,9 +26,16 @@ const { dispatchAction } = useActionDispatchProvider();
         :has-error="hasError"
         :has-more-items="hasMoreItems"
         :is-loading-more="isLoadingMore"
-        :show-view-all-button="configuration?.showViewAllButton"
-        :show-view-details-button="configuration?.showViewDetailsButton"
-        :show-manage-button="configuration?.showManageButton"
+        :show-view-all-button="
+            (configuration?.showViewAllButton ?? true) && canRequestAction('view-all-subscriptions')
+        "
+        :show-view-details-button="
+            (configuration?.showViewDetailsButton ?? false) &&
+            canRequestAction('view-subscription-details')
+        "
+        :show-manage-button="
+            (configuration?.showManageButton ?? true) && canRequestAction('manage-subscription')
+        "
         @view-subscription-details="
             dispatchAction({
                 action: 'view-subscription-details',

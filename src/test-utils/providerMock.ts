@@ -22,6 +22,7 @@ export const createProviderMock = () => ({
     Provider: passThrough(),
     EntryProvider: passThrough(),
     useActionDispatchProvider: () => ({
+        canRequestAction: () => true,
         dispatchAction: vi.fn(),
     }),
     useLogger: () => providerMockLogger,

@@ -25,6 +25,24 @@ describe('getPortalObjectScope', () => {
         expect(getPortalObjectScope(portalObject)).toBe(readOnlyDrafts);
     });
 
+    it('reads invoice.scope of a PAY_INVOICE portal_url', () => {
+        const scope: InvoicePortalScope = { invoice: { view: {} } };
+        expect(
+            getPortalObjectScope({
+                object_type: 'PORTAL_URL',
+                id: 'purl_pay',
+                type: 'PAY_INVOICE',
+                status: 'PUBLISHED',
+                created_at: '2026-12-01T00:00:00Z',
+                embedded: false,
+                token: 'token',
+                url: 'https://portal.example/pay',
+                customer_id: 'cust_1',
+                invoice: { id: 'invo_1', scope },
+            }),
+        ).toBe(scope);
+    });
+
     it('keeps an empty scope, which grants nothing', () => {
         const portalObject = createTestPortalObject();
         portalObject.customer.scope = {};

@@ -30,8 +30,19 @@ vi.mock('@/composables/usePaymentMethodOptions', () => ({
     usePaymentMethodOptions: mockUsePaymentMethodOptions,
 }));
 
+const { mockGetPayments, denied } = vi.hoisted(() => ({
+    mockGetPayments: vi.fn(),
+    denied: new Set<string>(),
+}));
+
 vi.mock('@/composables/usePayments', () => ({
-    usePayments: () => ({ payments: ref([]), get: vi.fn().mockResolvedValue([]) }),
+    usePayments: () => ({ payments: ref([]), get: mockGetPayments.mockResolvedValue([]) }),
+}));
+
+vi.mock('@/composables/usePortalScopes', () => ({
+    usePortalScopes: () => ({
+        isGranted: ({ action }: { action: string }) => !denied.has(action),
+    }),
 }));
 
 vi.mock('@/composables/useLoadInitialData', () => ({
@@ -79,8 +90,7 @@ const mountEntryView = async (loadedInvoice: Invoice = invoice) => {
     mount(PayInvoiceEntryView, {
         props: {
             portalObject: createTestPortalObject(),
-            environment: 'TEST',
-            configuration: { invoiceId: 'invo_1' },
+            invoiceId: 'invo_1',
         },
         slots: {
             default: (props: Record<string, unknown>) => {
@@ -98,6 +108,27 @@ const mountEntryView = async (loadedInvoice: Invoice = invoice) => {
 describe('PayInvoice.entry.view', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        denied.clear();
+    });
+
+    describe("the portal_url's scope", () => {
+        it('reads no payment history it may not read', async () => {
+            denied.add('payment.view_list');
+
+            await mountEntryView();
+
+            expect(mockGetPayments).not.toHaveBeenCalled();
+            expect(mockGetOptions).toHaveBeenCalled();
+        });
+
+        it('asks for no ways to pay it may not read', async () => {
+            denied.add('payment.view_method_options');
+
+            await mountEntryView();
+
+            expect(mockGetOptions).not.toHaveBeenCalled();
+            expect(mockGetPayments).toHaveBeenCalledWith('invo_1');
+        });
     });
 
     // Asked of the invoice, so the API answers with the acceptors it can be paid through rather

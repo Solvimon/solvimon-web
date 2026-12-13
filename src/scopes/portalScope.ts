@@ -25,6 +25,8 @@ export function getPortalObjectScope(
     switch (portalObject?.type) {
         case 'CUSTOMER':
             return portalObject.customer.scope ?? undefined;
+        case 'PAY_INVOICE':
+            return portalObject.invoice.scope ?? undefined;
         case 'INIT_PRICING_PLAN_SUBSCRIPTION':
         case 'CHECKOUT_SESSION':
         case undefined:

@@ -2,6 +2,7 @@
 import { getCustomerCountry } from '@solvimon/solvimon-ui';
 import { computed } from 'vue';
 import type { SolvimonPayInvoiceEntryProps } from './PayInvoice.entry.types';
+import { usePortalScopes } from '@/composables/usePortalScopes';
 import { useLoadInitialData } from '@/composables/useLoadInitialData';
 import { useInvoice } from '@/composables/useInvoice';
 import { usePayments } from '@/composables/usePayments';
@@ -9,14 +10,21 @@ import { usePaymentMethodOptions } from '@/composables/usePaymentMethodOptions';
 import { DEFAULT_PAYMENT_METHOD_FIRST, usePaymentMethods } from '@/composables/usePaymentMethods';
 import { isInvoicePayable } from '@/utils/invoiceState';
 
-const props = defineProps<SolvimonPayInvoiceEntryProps>();
+const props = defineProps<
+    Pick<SolvimonPayInvoiceEntryProps, 'portalObject'> & { invoiceId: string }
+>();
+
+// Payment history and the ways to pay are each optional to the screen; the scope may withhold them.
+const { isGranted } = usePortalScopes();
+const mayReadPayments = isGranted({ action: 'payment.view_list' });
+const mayReadPaymentMethodOptions = isGranted({ action: 'payment.view_method_options' });
 
 const {
     invoice,
     get: getInvoice,
     downloadInvoicePdf,
     error,
-} = useInvoice({ invoiceId: props.configuration.invoiceId });
+} = useInvoice({ invoiceId: props.invoiceId });
 const { payments, get: getPayments } = usePayments();
 const { paymentMethodOptions, get: getPaymentMethodOptions } = usePaymentMethodOptions();
 const { items: paymentMethods, fetchAll: getPaymentMethods } = usePaymentMethods({
@@ -27,7 +35,7 @@ const { items: paymentMethods, fetchAll: getPaymentMethods } = usePaymentMethods
 const getInvoiceAndPaymentMethodOptions = async () => {
     const invoice = await getInvoice();
     // The screen offers no payment on an invoice the API takes none for.
-    if (!isInvoicePayable(invoice)) return;
+    if (!isInvoicePayable(invoice) || !mayReadPaymentMethodOptions) return;
 
     await getPaymentMethodOptions({
         customerId: invoice.customer.id,
@@ -38,12 +46,12 @@ const getInvoiceAndPaymentMethodOptions = async () => {
 
 const { isLoading } = useLoadInitialData(
     getInvoiceAndPaymentMethodOptions(),
-    getPayments(props.configuration.invoiceId),
+    mayReadPayments ? getPayments(props.invoiceId) : Promise.resolve(),
     getPaymentMethods(),
 );
 
 const refresh = () =>
-    Promise.allSettled([getInvoice(), getPayments(props.configuration.invoiceId)]);
+    Promise.allSettled([getInvoice(), mayReadPayments ? getPayments(props.invoiceId) : undefined]);
 
 const countryCode = computed(() =>
     invoice.value?.customer ? getCustomerCountry(invoice.value.customer) : undefined,

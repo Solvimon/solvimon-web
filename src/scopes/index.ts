@@ -14,7 +14,12 @@ export type {
     PortalScopeRequirement,
     PortalScopeResource,
 } from './portalScope';
-export { isEditAllowed, getEditableFields } from './portalScopeFields';
+export {
+    isEditAllowed,
+    getEditableFields,
+    isEditableField,
+    pickEditableFields,
+} from './portalScopeFields';
 export type { PortalScopeEditableResource } from './portalScopeFields';
 export {
     ACTION_REQUEST_REQUIREMENTS,

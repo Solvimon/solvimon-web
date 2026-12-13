@@ -9,6 +9,12 @@ import {
     isPortalScopeRequirementMet,
 } from './portalScope';
 import { ACTION_REQUEST_REQUIREMENTS } from './portalScopeRequirements';
+import {
+    getEditableFields,
+    isEditAllowed,
+    isEditableField,
+    pickEditableFields,
+} from './portalScopeFields';
 
 const readOnlyDrafts: CustomerPortalScope = {
     portal_url: { view: {} },
@@ -163,5 +169,57 @@ describe('getAllowedSubscriptionStatuses', () => {
         ).toBe('any');
         expect(getAllowedSubscriptionStatuses(readOnlyDrafts)).toEqual(['DRAFT']);
         expect(getAllowedSubscriptionStatuses({})).toBeUndefined();
+    });
+});
+
+describe('pickEditableFields', () => {
+    const editable = getEditableFields('customer', ['email', 'organization.registered_address.*']);
+
+    it('keeps only the granted leaves of a body, so the API accepts it', () => {
+        const body = {
+            type: 'ORGANIZATION',
+            email: 'a@b.c',
+            organization: {
+                legal_name: 'Acme',
+                tax_ids: [{ id: 'NL1', type: 'EU_VAT' }],
+                registered_address: { line1: 'Main 1', city: 'Utrecht', country: 'NL' },
+            },
+        };
+
+        const picked = pickEditableFields(body, editable);
+
+        expect(picked).toEqual({
+            email: 'a@b.c',
+            organization: {
+                registered_address: { line1: 'Main 1', city: 'Utrecht', country: 'NL' },
+            },
+        });
+        expect(
+            isEditAllowed('customer', ['email', 'organization.registered_address.*'], picked),
+        ).toBe(true);
+    });
+
+    it('keeps a body whole when every field is editable', () => {
+        const body = { type: 'INDIVIDUAL', email: 'a@b.c' };
+        expect(pickEditableFields(body, 'any')).toBe(body);
+    });
+});
+
+describe('isEditableField', () => {
+    const editable = getEditableFields('customer', [
+        'email',
+        'organization.registered_address.city',
+    ]);
+
+    it('offers a control whose fields are all granted, and not one with only some', () => {
+        expect(isEditableField('customer', editable, 'email')).toBe(true);
+        expect(isEditableField('customer', editable, 'organization.registered_address.city')).toBe(
+            true,
+        );
+        expect(isEditableField('customer', editable, 'organization.registered_address')).toBe(
+            false,
+        );
+        expect(isEditableField('customer', editable, 'type')).toBe(false);
+        expect(isEditableField('customer', 'any', 'type')).toBe(true);
     });
 });

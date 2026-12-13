@@ -4,6 +4,7 @@ import type { Customer } from '@solvimon/solvimon-types';
 import { useBillingInformationForm } from './useBillingInformationForm';
 import type { CheckoutFormState } from '@/components/customer/CheckoutForm/CheckoutForm.types';
 import { getInitialState } from '@/components/customer/CheckoutForm/CheckoutForm.lib';
+import { getEditableFields } from '@/scopes';
 
 const organizationWith = (taxIds: { id: string; type: string; display_name?: string }[]) =>
     ({
@@ -273,6 +274,37 @@ describe('useBillingInformationForm', () => {
     });
 
     describe('submit', () => {
+        it("sends only the fields the portal_url's scope lets it change", async () => {
+            const onSubmit = vi.fn(() => Promise.resolve());
+            const { submit, updateInitialState } = useBillingInformationForm({
+                onSubmit,
+                editableFields: getEditableFields('customer', [
+                    'email',
+                    'individual.residential_address.*',
+                ]),
+            });
+            updateInitialState(individual);
+
+            await submit('cus_individual');
+
+            expect(onSubmit).toHaveBeenCalledExactlyOnceWith({
+                customerId: 'cus_individual',
+                payload: {
+                    email: 'jane@example.com',
+                    individual: {
+                        residential_address: {
+                            line1: 'Main street 1',
+                            line2: 'Floor 2',
+                            postal_code: '1000AA',
+                            city: 'Amsterdam',
+                            country: 'NL',
+                            state: 'NH',
+                        },
+                    },
+                },
+            });
+        });
+
         it('sends an individual as a residential address and name', async () => {
             const { submit, updateInitialState, onSubmit } = setup();
             updateInitialState(individual);

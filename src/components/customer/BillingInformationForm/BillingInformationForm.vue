@@ -20,14 +20,18 @@ import { useTaxIDValidationCheck } from '@/composables/useTaxIDValidationCheck';
 import { useHostEvent } from '@/components/providers/HostElementProvider/composables/useHostEvent';
 import { createCustomerService } from '@/services/customer';
 import { asOptionalText, formControlModel } from '@/utils/formControl';
+import { usePortalScopes } from '@/composables/usePortalScopes';
+import { isEditableField } from '@/scopes';
 
 const props = defineProps<BillingInformationFormProps>();
 const emit = defineEmits<BillingInformationFormEmits>();
 
 const { $t } = useIntl();
 const labels = useCustomerFormLabels();
+const editableFields = usePortalScopes().editableFields('customer');
 const { validation, form, updateInitialState, submit, hasChanges, isRequired } =
     useBillingInformationForm({
+        editableFields,
         onSubmit: ({ customerId, payload }) => props.updateCustomer({ customerId, payload }),
     });
 
@@ -55,7 +59,25 @@ const isCompanyPurchase = computed<boolean>(() => form.value.type === 'ORGANIZAT
  * A customer without a billing address yet says whether it is for a person or a company. Once
  * there is one, the type stays as it is.
  */
-const canChooseType = computed(() => !hasBillingAddress(props.customer));
+const canChooseType = computed(
+    () => !hasBillingAddress(props.customer) && isEditableField('customer', editableFields, 'type'),
+);
+
+/** A control the portal_url's scope does not let the customer change is shown, but disabled. */
+const isLocked = computed(() => {
+    const locked = (path: string) => !isEditableField('customer', editableFields, path);
+    const party = isCompanyPurchase.value ? 'organization' : 'individual';
+    const address = isCompanyPurchase.value
+        ? 'organization.registered_address'
+        : 'individual.residential_address';
+
+    return {
+        email: locked('email'),
+        company: locked(`${party}.legal_name`) || locked(`${party}.tax_ids`),
+        name: locked('individual.name'),
+        address: locked(address),
+    };
+});
 
 const companyPurchaseModel = computed({
     get: () => isCompanyPurchase.value,
@@ -154,6 +176,7 @@ watch(
         <div class="grid grid-cols-1 gap-2">
             <Input
                 v-model="fields.email"
+                :disabled="isLocked.email"
                 required
                 type="email"
                 name="email"
@@ -170,16 +193,17 @@ watch(
                 class="sv-billing-form__company-toggle !flex"
             />
 
-            <CompanyDetailsFields
-                v-if="isCompanyPurchase"
-                v-model="form"
-                :tax-id-check="taxIdCheck"
-                :errors="{
-                    companyLegalName: getError('companyLegalName'),
-                    companyVatNumber: getError('companyVatNumber'),
-                }"
-                :is-vat-number-invalid="validation.companyVatNumber.$invalid"
-            />
+            <fieldset v-if="isCompanyPurchase" :disabled="isLocked.company">
+                <CompanyDetailsFields
+                    v-model="form"
+                    :tax-id-check="taxIdCheck"
+                    :errors="{
+                        companyLegalName: getError('companyLegalName'),
+                        companyVatNumber: getError('companyVatNumber'),
+                    }"
+                    :is-vat-number-invalid="validation.companyVatNumber.$invalid"
+                />
+            </fieldset>
         </div>
 
         <Typography variant="heading-3" tag="h2" class="mt-6">{{
@@ -191,7 +215,11 @@ watch(
         }}</Typography>
 
         <div class="flex flex-col gap-2">
-            <div v-if="!isCompanyPurchase" class="grid grid-cols-2 gap-2">
+            <fieldset
+                v-if="!isCompanyPurchase"
+                class="grid grid-cols-2 gap-2"
+                :disabled="isLocked.name"
+            >
                 <Input
                     v-model="fields.firstName"
                     name="first_name"
@@ -232,22 +260,24 @@ watch(
                     "
                     :error="apiErrors.fields.lastName"
                 />
-            </div>
+            </fieldset>
 
-            <CheckoutAddressFields
-                v-model="form"
-                variant="BILLING"
-                with-country
-                :country-label="labels.countryLabel"
-                :get-optional-suffix="getOptionalSuffix"
-                :errors="{
-                    addressLine1: getError('addressLine1'),
-                    postalCode: getError('postalCode'),
-                    city: getError('city'),
-                    state: getError('state'),
-                    country: getError('country'),
-                }"
-            />
+            <fieldset :disabled="isLocked.address">
+                <CheckoutAddressFields
+                    v-model="form"
+                    variant="BILLING"
+                    with-country
+                    :country-label="labels.countryLabel"
+                    :get-optional-suffix="getOptionalSuffix"
+                    :errors="{
+                        addressLine1: getError('addressLine1'),
+                        postalCode: getError('postalCode'),
+                        city: getError('city'),
+                        state: getError('state'),
+                        country: getError('country'),
+                    }"
+                />
+            </fieldset>
         </div>
 
         <ErrorNotification v-if="apiErrors.generic" class="mt-4" :title="apiErrors.generic" />

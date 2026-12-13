@@ -195,3 +195,49 @@ export function getEditableFields(
 ): Set<string> {
     return grantedFields ? expandGrantedFields(CATALOGS[resource], grantedFields) : new Set();
 }
+
+/**
+ * The part of a PATCH body that `editable` allows: every granted leaf the body sets, at its path,
+ * and nothing else. Arrays are leaves, as the API treats them. `'any'` keeps the body whole.
+ */
+export function pickEditableFields<T extends Record<string, unknown>>(
+    body: T,
+    editable: ReadonlySet<string> | 'any',
+): Partial<T> {
+    if (editable === 'any') return body;
+    return pickAllowed(body, '', editable);
+}
+
+function pickAllowed<T extends Record<string, unknown>>(
+    value: T,
+    prefix: string,
+    editable: ReadonlySet<string>,
+): Partial<T> {
+    const picked: Partial<T> = {};
+    for (const [key, child] of Object.entries(value)) {
+        const path = prefix ? `${prefix}.${key}` : key;
+        if (isPlainObject(child)) {
+            const nested = pickAllowed(child, path, editable);
+            if (Object.keys(nested).length > 0) Reflect.set(picked, key, nested);
+        } else if (editable.has(path)) {
+            Reflect.set(picked, key, child);
+        }
+    }
+    return picked;
+}
+
+/**
+ * Whether a form control for `path` can be offered: the catalogue field itself, or every one under
+ * it, is editable.
+ */
+export function isEditableField(
+    resource: PortalScopeEditableResource,
+    editable: ReadonlySet<string> | 'any',
+    path: string,
+): boolean {
+    if (editable === 'any') return true;
+    const covered = CATALOGS[resource].fields.filter(
+        (field) => field === path || field.startsWith(`${path}.`),
+    );
+    return covered.length > 0 && covered.every((field) => editable.has(field));
+}

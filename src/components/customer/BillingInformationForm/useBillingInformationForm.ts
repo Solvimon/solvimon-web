@@ -20,12 +20,19 @@ import {
 import { useAddressFormats } from '@/components/customer/CheckoutForm/useAddressFormats';
 import type { AddressFormat } from '@/components/customer/CheckoutForm/addressFormat';
 import { isCountryCode } from '@/utils/countryCode';
+import { pickEditableFields } from '@/scopes';
 
 export function useBillingInformationForm<TResult>({
     initialState = {},
+    editableFields = 'any',
     onSubmit,
 }: {
     initialState?: Partial<CheckoutFormState>;
+    /**
+     * The customer fields the portal_url's scope lets the form change. Only those are sent: the API
+     * refuses a body that sets any other, even to the value it already has.
+     */
+    editableFields?: ReadonlySet<string> | 'any';
     onSubmit: ({
         customerId,
         payload,
@@ -101,12 +108,15 @@ export function useBillingInformationForm<TResult>({
     const submit = (customerId: string, data: CheckoutFormState = form.value): Promise<TResult> => {
         return onSubmit({
             customerId,
-            payload: mapFormStateToCustomerPayload(
-                data,
-                // A hidden VAT number, as in the US, is neither checked nor sent.
-                isVatNumberShown(data) && isVatNumberChanged(data.companyVatNumber)
-                    ? getTaxIds(storedTaxIds.value, data.companyVatNumber)
-                    : undefined,
+            payload: pickEditableFields(
+                mapFormStateToCustomerPayload(
+                    data,
+                    // A hidden VAT number, as in the US, is neither checked nor sent.
+                    isVatNumberShown(data) && isVatNumberChanged(data.companyVatNumber)
+                        ? getTaxIds(storedTaxIds.value, data.companyVatNumber)
+                        : undefined,
+                ),
+                editableFields,
             ),
         });
     };

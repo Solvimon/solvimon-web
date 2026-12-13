@@ -40,6 +40,8 @@ export interface PortalScopeRequest {
  */
 export type PortalScopeRequirement =
     | PortalScopeOperation
+    /** An operation for one kind of request, such as `payment.authorize` for an invoice. */
+    | { readonly operation: PortalScopeOperation; readonly request: PortalScopeRequest }
     | readonly PortalScopeRequirement[]
     | { readonly anyOf: readonly PortalScopeRequirement[] };
 
@@ -187,6 +189,9 @@ export function isPortalScopeRequirementMet(
     if (typeof requirement === 'string') return isPortalScopeOperationAllowed(policy, requirement);
     if (isRequirementList(requirement)) {
         return requirement.every((entry) => isPortalScopeRequirementMet(policy, entry));
+    }
+    if ('operation' in requirement) {
+        return isPortalScopeOperationAllowed(policy, requirement.operation, requirement.request);
     }
     return requirement.anyOf.some((entry) => isPortalScopeRequirementMet(policy, entry));
 }

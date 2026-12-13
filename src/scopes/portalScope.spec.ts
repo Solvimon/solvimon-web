@@ -223,3 +223,20 @@ describe('isEditableField', () => {
         expect(isEditableField('customer', 'any', 'type')).toBe(true);
     });
 });
+
+describe('a requirement for one kind of request', () => {
+    it('needs the operation granted for that request', () => {
+        const pay = ACTION_REQUEST_REQUIREMENTS['pay-invoice'];
+        const forInvoices: CustomerPortalScope = {
+            invoice: { view: {} },
+            payment: { authorize: { context_types: ['PAY_INVOICE'] } },
+        };
+        const forTopUps: CustomerPortalScope = {
+            invoice: { view: {} },
+            payment: { authorize: { context_types: ['WALLET_TOP_UP'] } },
+        };
+
+        expect(isPortalScopeRequirementMet(forInvoices, pay)).toBe(true);
+        expect(isPortalScopeRequirementMet(forTopUps, pay)).toBe(false);
+    });
+});

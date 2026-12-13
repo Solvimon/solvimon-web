@@ -24,7 +24,10 @@ export const ACTION_REQUEST_REQUIREMENTS: Record<
     PortalScopeRequirement
 > = {
     'view-invoice': 'invoice.view',
-    'pay-invoice': ['invoice.view', 'payment.authorize'],
+    'pay-invoice': [
+        'invoice.view',
+        { operation: 'payment.authorize', request: { body: { context: { type: 'INVOICE' } } } },
+    ],
     'view-subscription-details': 'pricing_plan_subscription.view',
     'view-all-subscriptions': 'pricing_plan_subscription.view_list',
     'manage-subscription': [

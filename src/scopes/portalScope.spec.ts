@@ -113,7 +113,7 @@ describe('field-restricted edits', () => {
 
     it('expands wildcards against the catalogue', () => {
         const wildcard: CustomerPortalScope = {
-            customer: { edit: { fields: ['organization.registered_address.*'] as never } },
+            customer: { edit: { fields: ['organization.registered_address.*'] } },
         };
         expect(getPortalScopeEditableFields(wildcard, 'customer')).toEqual(
             new Set([

@@ -87,6 +87,7 @@ describe('paymentMethods service', () => {
             await archivePaymentMethod({ paymentMethodId: 'pmet_1' });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'payment_method.edit',
                 url: 'https://api.test/portal/payment-methods/pmet_1',
                 options: { method: 'PATCH' },
                 data: { status: 'ARCHIVED' },
@@ -110,6 +111,7 @@ describe('paymentMethods service', () => {
             });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'payment.view_method_options',
                 url: 'https://api.test/portal/payment-method-options',
                 options: { method: 'POST' },
                 data: {
@@ -142,6 +144,7 @@ describe('paymentMethods service', () => {
             await getPaymentMethodOptions({ portalUrlId: 'purl_1' });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'payment.view_method_options',
                 url: 'https://api.test/portal/payment-method-options',
                 options: { method: 'POST' },
                 data: { portal_url_id: 'purl_1', shopper_interaction: 'ECOMMERCE' },

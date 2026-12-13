@@ -38,6 +38,7 @@ export function createShippingAddressesService(): ShippingAddressesService {
         customerId: Customer['id'];
     }): Promise<ApiSuccessCollectionResponse<ShippingAddress>> {
         return request<ShippingAddress>({
+            operation: 'shipping_address.view_list',
             url: buildUrl(config.apiUrls.config, ...BASE_PATH),
             query: withPagination(
                 { customer_id: customerId, statuses: ['ACTIVE'] },
@@ -52,6 +53,7 @@ export function createShippingAddressesService(): ShippingAddressesService {
         payload: CreateShippingAddressPayload,
     ): Promise<ShippingAddress> {
         return request<ShippingAddress>({
+            operation: 'shipping_address.create',
             url: buildUrl(config.apiUrls.config, ...BASE_PATH),
             data: payload,
             options: { method: 'POST' },
@@ -67,6 +69,7 @@ export function createShippingAddressesService(): ShippingAddressesService {
         payload: ShippingAddressUpdatePayload;
     }): Promise<ShippingAddress> {
         return request<ShippingAddress>({
+            operation: 'shipping_address.edit',
             url: buildUrl(config.apiUrls.config, ...BASE_PATH, shippingAddressId),
             data: payload,
             options: { method: 'PATCH' },
@@ -85,6 +88,7 @@ export function createShippingAddressesService(): ShippingAddressesService {
         shippingAddressId: ShippingAddress['id'];
     }): Promise<ShippingAddress> {
         return request<ShippingAddress>({
+            operation: 'shipping_address.deprecate',
             url: buildUrl(config.apiUrls.config, ...BASE_PATH, shippingAddressId, 'deprecate'),
             options: { method: 'POST' },
         });

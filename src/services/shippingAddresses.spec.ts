@@ -23,6 +23,7 @@ describe('shipping addresses service', () => {
         await updateShippingAddress({ shippingAddressId: 'shad_1', payload });
 
         expect(mockRequest).toHaveBeenCalledWith({
+            operation: 'shipping_address.edit',
             url: 'https://api.test/portal/shipping-addresses/shad_1',
             data: payload,
             options: { method: 'PATCH' },
@@ -39,6 +40,7 @@ describe('shipping addresses service', () => {
         await createShippingAddress(payload);
 
         expect(mockRequest).toHaveBeenCalledWith({
+            operation: 'shipping_address.create',
             url: 'https://api.test/portal/shipping-addresses',
             data: payload,
             options: { method: 'POST' },

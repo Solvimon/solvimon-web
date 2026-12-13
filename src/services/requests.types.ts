@@ -1,5 +1,6 @@
 import type { Customer } from '@solvimon/solvimon-types';
 import type { ApiError } from './apiError';
+import type { PortalScopeOperation } from '@/scopes';
 
 export type GetDefaultHeaders = (params: {
     headers?: Record<string, string | null>;
@@ -36,6 +37,11 @@ interface BaseRequestParams {
     query?: QueryParams;
     data?: object;
     options?: RequestOptions;
+    /**
+     * The scope action the API route checks. Given, a request the portal_url's scope does not allow
+     * is refused here, before it goes out.
+     */
+    operation?: PortalScopeOperation;
 }
 
 export interface SingleRequestParams extends BaseRequestParams {

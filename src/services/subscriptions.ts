@@ -89,6 +89,7 @@ export function createSubscriptionsService(): SubscriptionsService {
         expanded?: boolean;
     }): Promise<PricingPlanSubscription | PricingPlanSubscriptionExpanded> {
         return request<PricingPlanSubscription>({
+            operation: 'pricing_plan_subscription.view',
             url: buildUrl(config.apiUrls.config, ...ENDPOINT, id),
             query: withExpand({ expandParams: EXPAND_ALL, expand: expanded }),
         });
@@ -111,6 +112,7 @@ export function createSubscriptionsService(): SubscriptionsService {
             expandParams: EXPAND_ALL,
         });
         return request<PricingPlanSubscriptionExpanded>({
+            operation: 'pricing_plan_subscription.view_list',
             url: buildUrl(config.apiUrls.config, ...ENDPOINT),
             query: withPagination(queryWithExpand, paginationParams),
             isCollection: true,
@@ -128,6 +130,7 @@ export function createSubscriptionsService(): SubscriptionsService {
         pageSize: number;
     }): Promise<ApiSuccessCollectionResponse<PricingPlanSubscription>> {
         return request<PricingPlanSubscription>({
+            operation: 'pricing_plan_subscription.view_list',
             url: buildUrl(config.apiUrls.config, ...ENDPOINT),
             query: withPagination({ customer_id: customerId }, { page, pageSize }),
             isCollection: true,
@@ -142,6 +145,7 @@ export function createSubscriptionsService(): SubscriptionsService {
         variant: SubscriptionCancellationVariant;
     }): Promise<PricingPlanSubscription> {
         return request<PricingPlanSubscription>({
+            operation: 'pricing_plan_subscription.cancel',
             url: buildUrl(config.apiUrls.config, ...ENDPOINT, id, 'cancel'),
             data: { type: SUBSCRIPTION_CANCELLATION_TYPES[variant] },
             options: { method: 'POST' },
@@ -158,6 +162,7 @@ export function createSubscriptionsService(): SubscriptionsService {
         id: PricingPlanSubscription['id'];
     }): Promise<PricingPlanGroup> {
         return request<PricingPlanGroup>({
+            operation: 'pricing_plan_subscription.view_pricing_plan_group',
             url: buildUrl(config.apiUrls.config, ...ENDPOINT, id, 'pricing-plan-group'),
             query: withExpand({ expandParams: EXPAND_ALL }),
             // A subscription on a plan that belongs to no group is the common case, not a failure.
@@ -174,6 +179,7 @@ export function createSubscriptionsService(): SubscriptionsService {
         pricingPlanId,
     }: ChangeSubscriptionPlanPayload): Promise<PricingPlanSchedule> {
         return request<PricingPlanSchedule>({
+            operation: 'pricing_plan_subscription.change_plan',
             url: buildUrl(config.apiUrls.config, ...ENDPOINT, id, 'change-plan'),
             data: { pricing_plan_id: pricingPlanId },
             options: { method: 'POST' },
@@ -209,6 +215,7 @@ export function createSubscriptionsService(): SubscriptionsService {
         paymentAcceptorIds: PaymentAcceptor['id'][] | null;
     }): Promise<PricingPlanSubscription> {
         return request<PricingPlanSubscription>({
+            operation: 'pricing_plan_subscription.set_payment_acceptors',
             url: buildUrl(config.apiUrls.config, ...ENDPOINT, id, 'set-payment-acceptors'),
             data: { payment_acceptor_ids: paymentAcceptorIds },
             options: { method: 'POST' },

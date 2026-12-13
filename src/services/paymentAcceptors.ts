@@ -43,6 +43,7 @@ export function createPaymentAcceptorsService(): PaymentAcceptorsService {
         customerId: Customer['id'];
     }): Promise<ApiSuccessCollectionResponse<PaymentAcceptor>> {
         const response = await request<PaymentAcceptor>({
+            operation: 'payment_acceptor.view_list',
             url: buildUrl(config.apiUrls.config, ...BASE_PATH),
             query: { customer_id: customerId },
             isCollection: true,
@@ -59,6 +60,7 @@ export function createPaymentAcceptorsService(): PaymentAcceptorsService {
         payload: PaymentAcceptorCreatePayload,
     ): Promise<PaymentAcceptor> {
         return request<PaymentAcceptor>({
+            operation: 'payment_acceptor.create',
             url: buildUrl(config.apiUrls.config, ...BASE_PATH),
             data: payload,
             options: { method: 'POST' },
@@ -74,6 +76,7 @@ export function createPaymentAcceptorsService(): PaymentAcceptorsService {
         payload: PaymentAcceptorPatchPayload;
     }): Promise<PaymentAcceptor> {
         return request<PaymentAcceptor>({
+            operation: 'payment_acceptor.edit',
             url: buildUrl(config.apiUrls.config, ...BASE_PATH, paymentAcceptorId),
             data: payload,
             options: { method: 'PATCH' },
@@ -91,6 +94,7 @@ export function createPaymentAcceptorsService(): PaymentAcceptorsService {
         paymentAcceptorId: PaymentAcceptor['id'];
     }): Promise<PaymentAcceptor> {
         return request<PaymentAcceptor>({
+            operation: 'payment_acceptor.edit',
             url: buildUrl(config.apiUrls.config, ...BASE_PATH, paymentAcceptorId),
             data: { status: 'ARCHIVED' },
             options: { method: 'PATCH' },

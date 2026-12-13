@@ -33,6 +33,7 @@ export function createPaymentMethodsService() {
         paymentMethodId,
     }: SetDefaultPaymentMethodPayload): Promise<PaymentMethod> {
         return request<PaymentMethod>({
+            operation: 'payment_method.edit',
             url: buildUrl(config.apiUrls.config, ...BASE_PATH, paymentMethodId),
             options: { method: 'PATCH' },
             data: { is_default: true },
@@ -47,6 +48,7 @@ export function createPaymentMethodsService() {
         paymentMethodId,
     }: ArchivePaymentMethodPayload): Promise<PaymentMethod> {
         return request<PaymentMethod>({
+            operation: 'payment_method.edit',
             url: buildUrl(config.apiUrls.config, ...BASE_PATH, paymentMethodId),
             options: { method: 'PATCH' },
             data: { status: 'ARCHIVED' },
@@ -64,6 +66,7 @@ export function createPaymentMethodsService() {
         );
 
         const response = await request<PaymentMethod>({
+            operation: 'payment_method.view_list',
             url: buildUrl(config.apiUrls.config, ...BASE_PATH),
             query: queryParams,
             isCollection: true,
@@ -98,6 +101,7 @@ export function createPaymentMethodsService() {
         portalUrlId,
     }: GetPaymentMethodOptionsPayload): Promise<PaymentMethodOptionsResponse> {
         return request<PaymentMethodOptionsResponse>({
+            operation: 'payment.view_method_options',
             url: buildUrl(config.apiUrls.config, 'portal', 'payment-method-options'),
             options: { method: 'POST' },
             data: portalUrlId
@@ -133,6 +137,7 @@ export function createPaymentMethodsService() {
         data: PaymentMethodTokenizePayload,
     ): Promise<AuthorizePaymentResponse> {
         return request<AuthorizePaymentActionRequiredResponse>({
+            operation: 'payment_method.tokenize',
             url: buildUrl(config.apiUrls.config, 'portal', 'payment-methods', 'tokenize'),
             options: { method: 'POST' },
             data,

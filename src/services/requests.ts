@@ -13,6 +13,8 @@ import { useLogger } from '@/components/providers/LoggerProvider/composables/use
 import type { Logger } from '@/components/providers/LoggerProvider/LoggerProvider.types';
 import { getMediaType, Headers, isRefreshCookieEndpoint, MediaType } from '@/services/requests.lib';
 import { useAuth } from '@/components/providers/AuthProvider';
+import { usePortalScopePolicy } from '@/components/providers/PortalScopeProvider/PortalScopeProvider.lib';
+import { isPortalScopeOperationAllowed } from '@/scopes';
 
 const ERROR_BODY_KEYS = ['message', 'field', 'resource_type', 'resource_id', 'code'] as const;
 
@@ -67,6 +69,8 @@ export function createRequestService({
     // Resolved here because inject() is only valid during setup, but read per request: the token
     // is refreshed in the background, and a value captured now would never be replaced.
     const auth = enableAccessCheck ? useAuth() : undefined;
+    // Outside a PortalScopeProvider (the token service, an unscoped portal type) only the API checks.
+    const scopePolicy = enableAccessCheck ? usePortalScopePolicy() : undefined;
 
     const getDefaultHeaders: GetDefaultHeaders = ({ headers: overrides = {}, accessToken }) => {
         const headers = {
@@ -172,12 +176,33 @@ export function createRequestService({
         data = undefined,
         options: rawOptions,
         query,
+        operation,
     }: RequestParams): Promise<T | ApiSuccessCollectionResponse<T> | Blob | string | undefined> {
         const options = { ...defaultOptions, ...rawOptions };
         let parseError: unknown;
 
         const fullUrl = new URL(url);
         appendQueryParams(fullUrl, query ?? {});
+
+        const policy = scopePolicy?.value;
+        if (
+            operation &&
+            policy &&
+            !isPortalScopeOperationAllowed(policy, operation, { query, body: data })
+        ) {
+            // Answered as the API would, so every caller handles it the way it handles the API's
+            // own refusal; nothing went out, so it is no failure to report as one.
+            logger.warn('REQUEST_FAILED', 'The portal_url scope does not allow this request', {
+                path: fullUrl.pathname,
+                method: options.method,
+                operation,
+            });
+            throw new ApiError({
+                statusCode: 403,
+                errorCode: 'USER_NOT_ALLOWED',
+                message: `The portal_url scope does not allow ${operation}`,
+            });
+        }
         const credentials: RequestCredentials =
             includeRefreshCookie && isRefreshCookieEndpoint(fullUrl) ? 'include' : 'omit';
 

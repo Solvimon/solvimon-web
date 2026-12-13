@@ -313,6 +313,7 @@ export default defineConfig(({ mode }) => {
                     'src/public/screens/**/*.entry.ce.ts',
                     'src/public/components/**/*.entry.ce.ts',
                     'src/public/core/**/*.ts',
+                    'src/scopes/**/*.ts',
                 ],
                 exclude: ['**/*.spec.ts', '**/*.test.ts', '**/node_modules/**'],
                 copyDtsFiles: false,

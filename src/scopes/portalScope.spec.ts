@@ -117,6 +117,8 @@ describe('field-restricted edits', () => {
         };
         expect(getPortalScopeEditableFields(wildcard, 'customer')).toEqual(
             new Set([
+                'organization.registered_address.line1',
+                'organization.registered_address.line2',
                 'organization.registered_address.city',
                 'organization.registered_address.postal_code',
                 'organization.registered_address.state',

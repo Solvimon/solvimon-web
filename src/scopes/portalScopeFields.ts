@@ -31,6 +31,8 @@ const CUSTOMER_FIELDS = [
     'individual.name.first_name',
     'individual.name.last_name',
     'individual.name.infix',
+    'individual.residential_address.line1',
+    'individual.residential_address.line2',
     'individual.residential_address.city',
     'individual.residential_address.postal_code',
     'individual.residential_address.state',
@@ -42,6 +44,8 @@ const CUSTOMER_FIELDS = [
     'organization.tax_exempt',
     'organization.tax_exempt_note',
     'organization.tax_registrations',
+    'organization.registered_address.line1',
+    'organization.registered_address.line2',
     'organization.registered_address.city',
     'organization.registered_address.postal_code',
     'organization.registered_address.state',
@@ -59,6 +63,8 @@ const SHIPPING_ADDRESS_FIELDS = [
     'recipient.individual.name.first_name',
     'recipient.individual.name.last_name',
     'recipient.individual.name.infix',
+    'address.line1',
+    'address.line2',
     'address.city',
     'address.postal_code',
     'address.state',
@@ -90,6 +96,17 @@ const PRICING_PLAN_SCHEDULE_FIELDS = [
     'pricing_currency',
     'billing_period',
 ] as const satisfies readonly PricingPlanScheduleEditableField[];
+
+/** Fails to compile when a catalogue above misses a field the API's catalogue has. */
+type Covers<Listed, All> = [Exclude<All, Listed>] extends [never] ? true : never;
+const catalogsAreComplete: [
+    Covers<(typeof CUSTOMER_FIELDS)[number], CustomerEditableField>,
+    Covers<(typeof SHIPPING_ADDRESS_FIELDS)[number], ShippingAddressEditableField>,
+    Covers<(typeof PAYMENT_METHOD_FIELDS)[number], PaymentMethodEditableField>,
+    Covers<(typeof PAYMENT_ACCEPTOR_FIELDS)[number], PaymentAcceptorEditableField>,
+    Covers<(typeof PRICING_PLAN_SCHEDULE_FIELDS)[number], PricingPlanScheduleEditableField>,
+] = [true, true, true, true, true];
+void catalogsAreComplete;
 
 const CATALOGS: Record<PortalScopeEditableResource, EditableCatalog> = {
     customer: { fields: CUSTOMER_FIELDS, nonClearable: ['organization'] },

@@ -1,7 +1,7 @@
 import type { Token } from '@solvimon/solvimon-types';
 import { defineComponent } from 'vue';
-import { mount } from '@vue/test-utils';
-import { getAuth } from './AuthProvider.lib';
+import { flushPromises, mount } from '@vue/test-utils';
+import { getAuth, readTokenUserName } from './AuthProvider.lib';
 import { CONFIG_INJECTION_KEY } from '@/components/providers/ConfigProvider/ConfigProvider.lib';
 import type { Logger } from '@/components/providers/LoggerProvider/LoggerProvider.types';
 import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
@@ -580,5 +580,70 @@ describe('getAuth', () => {
             expect(auth.accessToken.value).toBe('access-token-123');
             second.unmount();
         });
+    });
+});
+
+describe('a refresh answered for another portal_url', () => {
+    const jwtFor = (email: string) =>
+        ['header', btoa(JSON.stringify({ email })).replace(/=+$/, ''), 'signature'].join('.');
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.mocked(useLogger).mockImplementation(() => createLogger(mockLogError));
+        vi.mocked(createTokensService).mockImplementation(() => ({
+            getAccessToken: mockGetAccessToken as () => Promise<Token>,
+            refreshAccessToken: mockRefreshAccessToken,
+            exchangeHandle: vi.fn(),
+        }));
+        mockParseToken.mockReturnValue({
+            tokenUserName: 'own-user',
+            portalUrlResourceId: 'test-resource',
+        });
+    });
+
+    afterEach(() => {
+        vi.resetAllMocks();
+        vi.useRealTimers();
+    });
+
+    it('reads the token user an identity token was issued to', () => {
+        expect(readTokenUserName(jwtFor('own-user'))).toBe('own-user');
+        expect(readTokenUserName('not-a-jwt')).toBeUndefined();
+    });
+
+    it('signs in again as its own token user instead of using the other one', async () => {
+        mockGetAccessToken
+            .mockResolvedValueOnce({ access_token: jwtFor('own-user'), expires_in: 1 })
+            .mockResolvedValueOnce({ access_token: jwtFor('own-user'), expires_in: 3600 });
+        mockRefreshAccessToken.mockResolvedValue({
+            access_token: jwtFor('other-user'),
+            expires_in: 3600,
+            token_type: 'bearer',
+        });
+
+        const { auth, wrapper } = withSetup(uniqueToken());
+        await flushPromises();
+        const renewed = await auth.getFreshAccessToken();
+
+        expect(mockRefreshAccessToken).toHaveBeenCalledTimes(1);
+        expect(mockGetAccessToken).toHaveBeenLastCalledWith('own-user');
+        expect(readTokenUserName(renewed ?? '')).toBe('own-user');
+        wrapper.unmount();
+    });
+
+    it('keeps a refreshed token issued to its own token user', async () => {
+        mockGetAccessToken.mockResolvedValue({ access_token: jwtFor('own-user'), expires_in: 1 });
+        mockRefreshAccessToken.mockResolvedValue({
+            access_token: jwtFor('own-user'),
+            expires_in: 3600,
+            token_type: 'bearer',
+        });
+
+        const { auth, wrapper } = withSetup(uniqueToken());
+        await flushPromises();
+        await auth.getFreshAccessToken();
+
+        expect(mockGetAccessToken).toHaveBeenCalledTimes(1);
+        wrapper.unmount();
     });
 });

@@ -56,6 +56,12 @@ interface SharedTokenState {
     onVisibilityChange: () => void;
     /** Fetches an identity token again, after the first attempt got no answer. */
     retrySignIn?: () => void;
+    /**
+     * The identity token user this session signs in as. The refresh cookie is the browser's, not
+     * the session's: another portal_url signing in on the same page replaces it, and a refresh then
+     * answers with that portal_url's token user.
+     */
+    tokenUserName?: string;
 }
 
 interface Subscriber {
@@ -138,11 +144,40 @@ function expireSession(state: SharedTokenState, err: unknown) {
     );
 }
 
+/**
+ * The token user an identity access token was issued to, from its `email` claim. Read only to
+ * tell sessions apart; the API verifies the token.
+ */
+export function readTokenUserName(accessToken: string): string | undefined {
+    try {
+        const payload = accessToken.split('.')[1];
+        if (!payload) return undefined;
+        const json: unknown = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+        const email: unknown = typeof json === 'object' && json ? Reflect.get(json, 'email') : null;
+        return typeof email === 'string' ? email : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+/**
+ * A refreshed token for this session's own token user. One issued to another (the cookie belongs
+ * to the portal_url that signed in last) is dropped, and the session signs in again with its own
+ * token user, which also takes the cookie back.
+ */
+async function refreshOwnToken(state: SharedTokenState): Promise<Token> {
+    const token = await state.tokens.refreshAccessToken();
+    const expected = state.tokenUserName;
+    const issuedTo = readTokenUserName(token.access_token);
+    if (!expected || issuedTo === undefined || issuedTo === expected) return token;
+    return state.tokens.getAccessToken(expected);
+}
+
 async function runRefresh(state: SharedTokenState): Promise<string | undefined> {
     if (state.subscribers.size === 0) return undefined;
 
     try {
-        applyToken(state, await state.tokens.refreshAccessToken());
+        applyToken(state, await refreshOwnToken(state));
         state.consecutiveRefresh401s = 0;
         state.lastRefreshFailed = false;
         return state.accessToken.value;
@@ -268,6 +303,7 @@ function startSession(
     }
 
     const { tokenUserName } = credential;
+    state.tokenUserName = tokenUserName;
     const fetchToken = async () => {
         try {
             applyToken(state, await state.tokens.getAccessToken(tokenUserName));

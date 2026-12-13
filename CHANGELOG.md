@@ -7,7 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Every screen and component keeps to its portal_url's scope: the permissions a `CUSTOMER` portal_url was created with (`customer.scope`). It reads the policy from the portal object a host passes, or once per portal_url from `GET /portal/portal-urls/{id}` when the portal object has none, and renders nothing scoped until it has it. Then:
+    - a request the scope does not allow is not sent: it fails as a `403 USER_NOT_ALLOWED`, as the API would answer it, and `onLog` gets the new warning `PORTAL_SCOPE_DENIED`;
+    - an element whose main content the scope does not allow shows its `portal-unavailable` slot (by default the portal-not-available notice), and logs `PORTAL_SCOPE_DENIED`;
+    - data the scope does not let it read is not loaded, and the block that shows it is left out — subscriptions, invoices, payment methods, wallet balances, payment acceptors and shipping addresses on the customer overview, for example;
+    - a subscription list asks only for the statuses the scope allows;
+    - an action the scope does not allow is not offered, and no `solvimon-action-request` is sent for it: pay, view, manage, cancel and renew, change plan, choosing pricings, a payment method's default and delete, and adding, editing and deleting shipping addresses and payment acceptors;
+    - the billing information form disables the fields the scope does not let it change, and sends only those it may.
+
+    A portal object without a policy, and every portal type but `CUSTOMER`, keeps working as before.
+
+- `@solvimon/solvimon-web/core` and the root export the checks the SDK makes, so a host can apply the same ones: `getPortalUrlScope`, `isPortalScopeOperationAllowed`, `isPortalScopeRequirementMet`, `isPaymentContextAllowed`, `getAllowedSubscriptionStatuses`, `getPortalScopeEditableFields`, `isEditAllowed`, `ACTION_REQUEST_REQUIREMENTS` (what the destination of each action request needs, for a host routing it), and their types.
+
 ### Fixed
+
+- Two portal_urls open in one browser keep their own sessions. The identity refresh cookie is shared by the browser, so after the second signed in, a refresh for the first could come back as the second's token user. A refreshed token for another token user is now dropped and the first signs in again with its own token.
 
 - Manage subscription says it does not know yet, rather than yes, when asked whether a payment method can be added to a subscription it has not loaded. The form that offers adding one is drawn only once the subscription has landed, so nothing was on screen to act on the premature yes, but the form offers it unless told otherwise and the confirmation of a gateway return had to work around the answer rather than read it. Both now take it as it comes, and a subscription that accepts no gateway is still never offered one.
 

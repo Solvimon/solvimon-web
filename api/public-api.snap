@@ -102,6 +102,11 @@ export interface Auth {
     /** Exchanges the handle again after the API could not verify the link. */
     retry: () => void;
 }
+/**
+ * The token user an identity access token was issued to, from its `email` claim. Read only to
+ * tell sessions apart; the API verifies the token.
+ */
+export declare function readTokenUserName(accessToken: string): string | undefined;
 export declare const getAuth: (token: string, authentication?: PortalAuthentication, portalToken?: PortalToken) => Auth;
 
 // types/components/providers/AuthProvider/AuthProvider.types.d.ts
@@ -298,7 +303,12 @@ export interface LoggerProviderProps {
 }
 export type WarnCode =
 /** Also an `ErrorCode`: the level separates a failure the SDK absorbed from one it did not. */
-'REQUEST_FAILED' | 'ACTIVE_SCHEDULE_NOT_FOUND' | 'MISSING_REQUIRED_PROPERTIES' | 'UI_COMPONENT_RECOVERED' | 'ADYEN_INVALID_CONFIGURATION' | 'PAYMENT_INTEGRATION_NOT_RENDERABLE' | 'APPLE_PAY_FORM_INCOMPLETE' | 'CHECKOUT_FORM_STATE_NOT_SAVED' | 'CHECKOUT_SESSION_CLOSED' | 'CHECKOUT_SESSION_UPDATE_REFUSED' | 'CHECKOUT_SESSION_EDIT_NOT_APPLIED' | 'CHECKOUT_SESSION_SEVERAL_INVOICES' | 'CHECKOUT_SESSION_COMPLETION_CHECK_FAILED' | 'INVOICE_PREVIEW_SKIPPED' | 'RECURRING_AMOUNT_UNRESOLVED' | 'ON_DEMAND_CHARGE_REFUSED' | 'INVOICE_NO_LONGER_PAYABLE' | 'PAYMENT_OUTCOME_UNCONFIRMED' | 'PROMOTION_CODE_REJECTED' | 'TRANSLATION_LOAD_FAILED' | 'UNSUPPORTED_LOCALE';
+'REQUEST_FAILED'
+/**
+ * The portal_url's scope does not allow what was asked: a request the SDK did not send, an
+ * action it did not offer, or an element it did not render.
+ */
+ | 'PORTAL_SCOPE_DENIED' | 'ACTIVE_SCHEDULE_NOT_FOUND' | 'MISSING_REQUIRED_PROPERTIES' | 'UI_COMPONENT_RECOVERED' | 'ADYEN_INVALID_CONFIGURATION' | 'PAYMENT_INTEGRATION_NOT_RENDERABLE' | 'APPLE_PAY_FORM_INCOMPLETE' | 'CHECKOUT_FORM_STATE_NOT_SAVED' | 'CHECKOUT_SESSION_CLOSED' | 'CHECKOUT_SESSION_UPDATE_REFUSED' | 'CHECKOUT_SESSION_EDIT_NOT_APPLIED' | 'CHECKOUT_SESSION_SEVERAL_INVOICES' | 'CHECKOUT_SESSION_COMPLETION_CHECK_FAILED' | 'INVOICE_PREVIEW_SKIPPED' | 'RECURRING_AMOUNT_UNRESOLVED' | 'ON_DEMAND_CHARGE_REFUSED' | 'INVOICE_NO_LONGER_PAYABLE' | 'PAYMENT_OUTCOME_UNCONFIRMED' | 'PROMOTION_CODE_REJECTED' | 'TRANSLATION_LOAD_FAILED' | 'UNSUPPORTED_LOCALE';
 export type ErrorCode = 'REQUEST_FAILED' | 'UNHANDLED_ERROR' | 'RESOURCE_REVOKED' | 'PORTAL_TYPE_NOT_ALLOWED' | 'INVALID_EMAIL' | 'INVALID_COUNTRY_CODE' | 'PAYMENT_INTEGRATION_INITIALIZATION_FAILED' | 'PAYMENT_AUTHORIZATION_FAILED' | 'TOKENIZATION_FAILED' | 'INVALID_TOKEN' | 'SESSION_EXPIRED' | 'PORTAL_URL_EXPIRED' | 'PORTAL_URL_REVOKED' | 'PORTAL_TOKEN_UNAVAILABLE' | 'INVALID_REDIRECT_RESULT' | 'PAYMENT_DETAILS_CALL_FAILED' | 'PAYMENT_METHOD_OPTIONS_LOAD_FAILED' | 'NO_PAYMENT_METHODS_AVAILABLE' | 'INTEGRATION_ERROR' | 'APPLE_PAY_ERROR' | 'APPLE_PAY_AUTHORIZATION_FAILED' | 'PROMOTION_CODE_APPLY_FAILED' | 'PROMOTION_CODE_REMOVE_FAILED' | 'SUBSCRIPTION_UPDATE_FAILED' | 'SHIPPED_SUBSCRIPTIONS_LOAD_FAILED' | 'SHIPPING_ADDRESSES_LOAD_FAILED' | 'SHIPPING_ADDRESS_SAVE_FAILED' | 'SHIPPING_ADDRESS_DELETE_FAILED' | 'SUBSCRIPTION_PLAN_CHANGE_FAILED' | 'SUBSCRIPTION_PAYMENT_METHOD_UPDATE_FAILED' | 'PRICING_PLAN_GROUP_LOAD_FAILED' | 'PAYMENT_ACCEPTORS_LOAD_FAILED' | 'PAYMENT_ACCEPTOR_SAVE_FAILED' | 'PAYMENT_ACCEPTOR_DELETE_FAILED' | 'SUBSCRIPTION_PAYMENT_ACCEPTORS_SAVE_FAILED' | 'SUBSCRIPTION_CANCELLATION_FAILED' | 'INITIAL_DATA_LOAD_FAILED' | 'SUBSCRIPTION_LOAD_FAILED' | 'CHECKOUT_SESSION_LOAD_FAILED' | 'CHECKOUT_SESSION_UPDATE_FAILED' | 'INVOICE_PREVIEW_FAILED' | 'TOP_UP_FAILED' | 'ON_DEMAND_ITEMS_LOAD_FAILED' | 'ON_DEMAND_CHARGE_FAILED' | 'AUTO_TOP_UP_SAVE_FAILED' | 'AUTO_TOP_UP_CANCELLATION_FAILED' | 'REQUEST_PARSE_FAILED' | 'ADYEN_SUBMIT_FAILED' | 'STRIPE_SUBMIT_FAILED' | 'STRIPE_CONFIRMATION_TOKEN_FAILED' | 'STRIPE_ACTION_FAILED' | 'STRIPE_REDIRECT_RETURN_FAILED' | 'ADYEN_PAYMENT_FAILED' | 'PAYMENT_DETAILS_REJECTED' | 'PAYMENT_ACCEPTOR_MISSING';
 
 // types/components/providers/PortalProvider/PortalProvider.types.d.ts
@@ -325,9 +335,13 @@ import { AuthStatus } from '../AuthProvider/AuthProvider.lib';
 import { ConfigProviderProps } from '../ConfigProvider/ConfigProvider.types';
 import { TranslationProviderProps } from '../TranslationProvider/TranslationProvider.types';
 import { CssOverridesProviderProps } from '../CssOverridesProvider/CssOverridesProvider.types';
+import { PortalScopeRequirement } from '../../../scopes/portalScopeGrants';
 export interface RequiredProviderProps extends Omit<AuthProviderProps, 'token' | 'authentication'>, ConfigProviderProps, TranslationProviderProps, BrandProviderProps, ExperimentalFeatureProviderProps, LoggerProviderProps, Pick<PortalProviderProps, 'allowedPortalTypes' | 'portalObject'>, HostElementProviderProps, CssOverridesProviderProps {
 }
-export type ProviderProps = RequiredProviderProps;
+export interface ProviderProps extends RequiredProviderProps {
+    /** What the element's main content needs from the portal_url's scope. */
+    requiredScope?: PortalScopeRequirement;
+}
 export interface ProviderSlots {
     default?: () => unknown;
     /** `ending` is set when the exchange found the link expired, revoked or closed. */
@@ -392,8 +406,8 @@ export type PublicEnvironment = Extract<Environment, 'TEST' | 'LIVE'>;
 export type InternalEnvironment = Exclude<Environment, PublicEnvironment>;
 
 // types/index.d.ts
-export { createSolvimonCore, getRegisteredScreenIds, getRegisteredComponentIds, SolvimonTagConflictError, } from './public/core';
-export type { SolvimonMountConfig, CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, ActionRequestDetail, ActionRequestEvent, } from './public/core';
+export { createSolvimonCore, getRegisteredScreenIds, getRegisteredComponentIds, SolvimonTagConflictError, ACTION_REQUEST_REQUIREMENTS, getAllowedSubscriptionStatuses, getPortalScopeEditableFields, getPortalScopeGrant, getPortalUrlScope, isPaymentContextAllowed, isPortalScopeOperationAllowed, isPortalScopeRequirementMet, } from './public/core';
+export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, PortalScopeEditableResource, PortalScopeOperation, PortalScopePolicy, PortalScopeRequest, PortalScopeRequirement, PortalScopeResource, SolvimonMountConfig, CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, ActionRequestDetail, ActionRequestEvent, } from './public/core';
 export type { Amount, CheckoutPagePortalUrl, CheckoutPagePortalUrlPayload, CountryCode, CustomerPortalUrl, CustomerPortalUrlPayload, PlatformBranding, PortalUrl, } from './vendor/@solvimon/solvimon-types/index';
 export type { IntlMessages, Environment } from './public/types';
 export type { SolvimonBranding } from './types/branding';
@@ -1070,6 +1084,9 @@ declare global {
 export { createSolvimonCore } from './configuration';
 export { SolvimonTagConflictError } from './tagConflict';
 export { getRegisteredScreenIds, getRegisteredComponentIds } from './registry';
+export { ACTION_REQUEST_REQUIREMENTS, getAllowedSubscriptionStatuses, getPortalScopeEditableFields, getPortalScopeGrant, getPortalUrlScope, isPaymentContextAllowed, isPortalScopeOperationAllowed, isPortalScopeRequirementMet, } from '../../scopes';
+export type { PortalScopeEditableResource, PortalScopeOperation, PortalScopePolicy, PortalScopeRequest, PortalScopeRequirement, PortalScopeResource, } from '../../scopes';
+export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, } from '../../vendor/@solvimon/solvimon-types/index';
 export type { CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountConfig, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, } from './types';
 export type { ActionRequestDetail, ActionRequestDetailAddPaymentMethod, ActionRequestDetailEditBillingInformation, ActionRequestDetailManageSubscription, ActionRequestDetailPayInvoice, ActionRequestDetailViewAllPaymentMethods, ActionRequestDetailViewCustomerOverview, ActionRequestDetailViewAllSubscriptions, ActionRequestDetailViewInvoice, ActionRequestDetailViewSubscriptionDetails, ActionRequestEvent, } from './action-request.types';
 export type { Amount, CheckoutPagePortalUrl, CheckoutPagePortalUrlPayload, CountryCode, CustomerPortalUrl, CustomerPortalUrlPayload, PlatformBranding, PortalUrl, } from '../../vendor/@solvimon/solvimon-types/index';
@@ -1522,6 +1539,131 @@ export type PaymentAcceptorAssignment = {
     paymentAcceptorIds: readonly [string, ...string[]];
 };
 
+// types/scopes/index.d.ts
+export { getAllowedSubscriptionStatuses, getPortalScopeEditableFields, getPortalScopeGrant, getPortalUrlScope, isPaymentContextAllowed, isPortalScopeOperationAllowed, isPortalScopeRequirementMet, } from './portalScope';
+export type { PortalScopeOperation, PortalScopePolicy, PortalScopeRequest, PortalScopeRequirement, PortalScopeResource, } from './portalScope';
+export { isEditAllowed, getEditableFields, isEditableField, pickEditableFields, } from './portalScopeFields';
+export type { PortalScopeEditableResource } from './portalScopeFields';
+export { ACTION_REQUEST_REQUIREMENTS, CHANGE_PLAN_REQUIREMENT, CHOOSE_PRICINGS_REQUIREMENT, } from './portalScopeRequirements';
+
+// types/scopes/portalScope.d.ts
+import { PortalScopeOperation, PortalScopePolicy, PortalScopeRequest, PortalScopeRequirement } from './portalScopeGrants';
+import { PortalScopeEditableResource } from './portalScopeFields';
+export { getAllowedSubscriptionStatuses, getPortalScopeGrant, getPortalUrlScope, isPaymentContextAllowed, } from './portalScopeGrants';
+export type { PortalScopeOperation, PortalScopePolicy, PortalScopeRequest, PortalScopeRequirement, PortalScopeResource, } from './portalScopeGrants';
+/**
+ * Whether the policy allows an operation, and, given the request, whether it meets the action's
+ * constraints, an edit's fields included. A policy allowing it does not mean the API will:
+ * ownership and business rules are checked there too.
+ */
+export declare function isPortalScopeOperationAllowed(policy: PortalScopePolicy, operation: PortalScopeOperation, request?: PortalScopeRequest): boolean;
+/** Whether the policy meets a requirement: every entry of a list, any of an `anyOf`. */
+export declare function isPortalScopeRequirementMet(policy: PortalScopePolicy, requirement: PortalScopeRequirement): boolean;
+/** The concrete fields the policy lets an edit of the resource change; empty when editing is denied. */
+export declare function getPortalScopeEditableFields(policy: PortalScopePolicy, resource: PortalScopeEditableResource): Set<string>;
+
+// types/scopes/portalScopeFields.d.ts
+/** A resource whose edit grant lists the fields it may change. */
+export type PortalScopeEditableResource = 'customer' | 'shipping_address' | 'payment_method' | 'payment_acceptor' | 'pricing_plan_schedule';
+/**
+ * Whether an edit grant's `fields` allow a PATCH body, as the API checks it: every field the body
+ * sets or clears, nested ones by their dotted path, must be granted.
+ */
+export declare function isEditAllowed(resource: PortalScopeEditableResource, grantedFields: readonly unknown[], body: unknown): boolean;
+/** The concrete fields an edit grant allows, for deciding which inputs to offer. */
+export declare function getEditableFields(resource: PortalScopeEditableResource, grantedFields: readonly unknown[] | undefined): Set<string>;
+/**
+ * The part of a PATCH body that `editable` allows: every granted leaf the body sets, at its path,
+ * and nothing else. Arrays are leaves, as the API treats them. `'any'` keeps the body whole.
+ */
+export declare function pickEditableFields<T extends Record<string, unknown>>(body: T, editable: ReadonlySet<string> | 'any'): Partial<T>;
+/**
+ * Whether a form control for `path` can be offered: the catalogue field itself, or every one under
+ * it, is editable.
+ */
+export declare function isEditableField(resource: PortalScopeEditableResource, editable: ReadonlySet<string> | 'any', path: string): boolean;
+
+// types/scopes/portalScopeGrants.d.ts
+import { CustomerPortalScope, InvoicePortalScope, PortalScopePaymentContextType } from '../vendor/@solvimon/solvimon-types/index';
+import { PortalScopeEditableResource } from './portalScopeFields';
+/** The permission policy of a portal_url: `customer.scope` or `invoice.scope`. */
+export type PortalScopePolicy = CustomerPortalScope | InvoicePortalScope;
+type Resources = Required<CustomerPortalScope>;
+/** A resource group of a policy, such as `pricing_plan_subscription`. */
+export type PortalScopeResource = keyof Resources;
+/**
+ * One portal API action, `<resource>.<action>` as the policy names it, such as
+ * `pricing_plan_subscription.view_list`. Each portal API route checks exactly one.
+ */
+export type PortalScopeOperation = {
+    [R in PortalScopeResource]: `${R}.${keyof NonNullable<Resources[R]> & string}`;
+}[PortalScopeResource];
+/**
+ * The parts of a request an action's constraints read, the way the API reads them: the query
+ * parameters and the JSON body.
+ */
+export interface PortalScopeRequest {
+    query?: Record<string, unknown>;
+    body?: unknown;
+}
+/**
+ * What something needs from a policy. An operation; a list, which needs every entry; or `anyOf`,
+ * which needs at least one.
+ */
+export type PortalScopeRequirement = PortalScopeOperation
+/** An operation for one kind of request, such as `payment.authorize` for an invoice. */
+ | {
+    readonly operation: PortalScopeOperation;
+    readonly request: PortalScopeRequest;
+} | readonly PortalScopeRequirement[] | {
+    readonly anyOf: readonly PortalScopeRequirement[];
+};
+/**
+ * The policy of a portal_url, or `undefined` when it carries none: a portal object read before
+ * portal_urls had scopes, or a type without a policy. `undefined` is not a grant; read the
+ * portal_url from the API for its effective policy.
+ */
+export declare function getPortalUrlScope(portalUrl: unknown): PortalScopePolicy | undefined;
+/** The grant for one operation, or `undefined` when the policy denies it. */
+export declare function getPortalScopeGrant(policy: PortalScopePolicy, operation: PortalScopeOperation): object | undefined;
+/**
+ * Checks an edit's body against its grant's `fields`. Kept out of this module, which every element
+ * loads: the field catalogues it needs are only loaded where something edits.
+ */
+export type PortalScopeEditCheck = (resource: PortalScopeEditableResource, grantedFields: readonly unknown[], body: unknown) => boolean;
+/** The resource an edit operation changes, or `undefined` for any other operation. */
+export declare const getEditedResource: (operation: PortalScopeOperation) => PortalScopeEditableResource | undefined;
+/**
+ * Whether the policy allows an operation, and, given the request, whether it meets the action's
+ * constraints. A policy allowing it does not mean the API will: ownership and business rules are
+ * checked there too.
+ */
+export declare function checkPortalScopeOperation(policy: PortalScopePolicy, operation: PortalScopeOperation, request?: PortalScopeRequest, checkEdit?: PortalScopeEditCheck): boolean;
+/** Whether the policy meets a requirement: every entry of a list, any of an `anyOf`. */
+export declare function checkPortalScopeRequirement(policy: PortalScopePolicy, requirement: PortalScopeRequirement, checkEdit?: PortalScopeEditCheck): boolean;
+/**
+ * The subscription statuses a list may select: `'any'` when unrestricted, the allowlist when
+ * restricted, and `undefined` when listing is denied. A restricted list must select at least one.
+ */
+export declare function getAllowedSubscriptionStatuses(policy: PortalScopePolicy): 'any' | string[] | undefined;
+/** Whether the policy allows authorizing a payment in this context, such as `PAY_INVOICE`. */
+export declare function isPaymentContextAllowed(policy: PortalScopePolicy, contextType: PortalScopePaymentContextType): boolean;
+export {};
+
+// types/scopes/portalScopeRequirements.d.ts
+import { PortalScopeRequirement } from './portalScopeGrants';
+import { ActionRequestDetail } from '../public/core/action-request.types';
+/** Moving a subscription to another plan in its group: reading the group, pricing the move, making it. */
+export declare const CHANGE_PLAN_REQUIREMENT: readonly ["pricing_plan_subscription.view_pricing_plan_group", "invoice.preview_change_plan", "pricing_plan_subscription.change_plan"];
+/** Choosing other pricings on a subscription's plan: pricing the choice and starting a schedule on it. */
+export declare const CHOOSE_PRICINGS_REQUIREMENT: readonly ["invoice.preview", "pricing_plan_schedule.create"];
+/**
+ * What the destination of each `solvimon-action-request` needs from the policy for its main
+ * content. An element does not offer an action whose destination the portal_url cannot use; a host
+ * routing the request applies the same check on arrival.
+ */
+export declare const ACTION_REQUEST_REQUIREMENTS: Record<ActionRequestDetail['action'], PortalScopeRequirement>;
+
 // types/translations/supported.d.ts
 export const SUPPORTED_LOCALES: readonly ["en-US", "nl-NL", "de-DE", "it-IT", "fr-FR"];
 
@@ -1876,6 +2018,7 @@ export * from './types/Token';
 export * from './types/ValueType';
 export * from './types/PricingPlanVersion';
 export * from './types/Alerts';
+export * from './types/ApiRequest';
 export * from './types/Quotes';
 export * from './types/QuoteTemplates';
 export * from './types/QuoteVersions';
@@ -1929,6 +2072,7 @@ export * from './types/Resource';
 export * from './types/IdentityProvider';
 export * from './types/OAuth';
 export * from './types/Portal';
+export * from './types/PortalScope';
 export * from './types/ApiStatus';
 export * from './types/ApiError';
 export * from './types/forms';
@@ -2188,6 +2332,61 @@ export interface ApiKey {
      */
     account_memberships?: AccountMembership[];
 }
+
+// types/vendor/@solvimon/solvimon-types/types/ApiRequest.d.ts
+import type { FilterField, SearchField } from './Api';
+export type ApiRequestApi = 'CONFIG' | 'TRANSACTION' | 'EVENT' | 'IDENTITY';
+export interface ApiRequest {
+    id: string;
+    timestamp: string;
+    api: ApiRequestApi;
+    method: string;
+    path: string;
+    status_code: number;
+    duration_ms: number;
+    user_agent?: string;
+    caller?: ApiRequestCaller;
+    ip_address?: string;
+}
+export type ApiRequestMembershipType = 'USER' | 'PARTNER' | 'ADMIN';
+export type ApiRequestCaller = {
+    type: 'API_KEY';
+    membership_type?: ApiRequestMembershipType;
+    api_key: {
+        id: string;
+        description?: string;
+    };
+} | {
+    type: 'USER';
+    membership_type?: ApiRequestMembershipType;
+    user: {
+        id: string;
+        username?: string;
+    };
+};
+export interface ApiRequestSummary {
+    from: string;
+    to: string;
+    client_errors: number;
+    server_errors: number;
+    total_calls: number;
+}
+export interface GetApiRequestsParams {
+    timestamp?: string;
+    status_codes?: string[];
+    apis?: ApiRequestApi[];
+    page?: number;
+    limit?: number;
+    membership_types?: ApiRequestMembershipType[];
+}
+export type ApiRequestSearchField = SearchField<'path'> | Omit<SearchField<'path'>, 'name'>;
+export type ApiRequestFilterField = FilterField<'id' | 'status_code' | 'api' | 'user_agent' | 'timestamp' | 'caller.membership_type'>;
+export interface SearchApiRequestsPayload {
+    search_fields?: ApiRequestSearchField[];
+    filter_fields?: ApiRequestFilterField[];
+}
+export type SearchApiRequestsParams = Pick<GetApiRequestsParams, 'page' | 'limit'>;
+export type GetApiRequestSummaryParams = Pick<GetApiRequestsParams, 'membership_types'>;
 
 // types/vendor/@solvimon/solvimon-types/types/ApiStatus.d.ts
 export declare const ApiStatus: {
@@ -5240,7 +5439,7 @@ export interface UpdatePaymentSchedulePayload {
 }
 
 // types/vendor/@solvimon/solvimon-types/types/Permission.d.ts
-export type Permission = 'PLATFORM.CREATE' | 'ALERT_RULE.CREATE' | 'ALERT_RULE.DELETE' | 'ALERT_RULE.UPDATE' | 'ALERT_RULE.VIEW' | 'ALERT.VIEW' | 'APPROVAL_POLICY.CREATE' | 'APPROVAL_POLICY.DELETE' | 'APPROVAL_POLICY.UPDATE' | 'APPROVAL_POLICY.VIEW' | 'AUDIT_RECORD.VIEW' | 'BILLING_ENTITY.CREATE' | 'BILLING_ENTITY.UPDATE' | 'BILLING_ENTITY.VIEW' | 'BRANDING.UPDATE' | 'CONTACT.CREATE' | 'CONTACT.DELETE' | 'CONTACT.UPDATE' | 'CONTACT.VIEW' | 'CUSTOM_FIELD.CREATE' | 'CUSTOM_FIELD.DELETE' | 'CUSTOM_FIELD.UPDATE' | 'CUSTOM_FIELD.VIEW' | 'CUSTOMER.CREATE' | 'CUSTOMER.DELETE' | 'CUSTOMER.UPDATE' | 'CUSTOMER.VIEW' | 'CUSTOMER.STATUS.DRAFT.UPDATE' | 'CUSTOMER.STATUS.DRAFT.DELETE' | 'CUSTOMER.STATUS.UPDATE' | 'CREDIT_TYPE.CREATE' | 'CREDIT_TYPE.UPDATE' | 'CREDIT_TYPE.VIEW' | 'FEATURE.CREATE' | 'FEATURE.DELETE' | 'FEATURE.UPDATE' | 'FEATURE.VIEW' | 'FILE.METER_DATA.CREATE' | 'FILE.METER_DATA.UPDATE' | 'FILE.VIEW' | 'INTEGRATION.CREATE' | 'INTEGRATION.DELETE' | 'INTEGRATION.UPDATE' | 'INTEGRATION.VIEW' | 'INVOICE.CREDIT.CREATE' | 'INVOICE.DEFAULT_SETTINGS.EDIT' | 'INVOICE.E_INVOICE.DOWNLOAD' | 'INVOICE.E_INVOICE.REFRESH' | 'INVOICE.E_INVOICE.RESUBMIT' | 'INVOICE.E_INVOICE.STATUS.UPDATE' | 'INVOICE.EXPORT_ERP' | 'INVOICE.INSIGHT_REPORT' | 'INVOICE.LINE.EDIT' | 'INVOICE.ONE_OFF.CREATE' | 'INVOICE.PAY' | 'INVOICE.PDF.DOWNLOAD' | 'INVOICE.REFRESH' | 'INVOICE.REFUND' | 'INVOICE.SEND_EMAIL' | 'INVOICE.UBL.DOWNLOAD' | 'INVOICE.UPDATE' | 'INVOICE.USAGE_REPORT' | 'INVOICE.VIEW' | 'METER_DATA.DELETE' | 'METER_DATA.EVENT_TRACE.VIEW' | 'METER_DATA.INGEST' | 'METER_DATA.VIEW' | 'METER_PROPERTY.CREATE' | 'METER_PROPERTY.DELETE' | 'METER_PROPERTY.STATUS.UPDATE' | 'METER_PROPERTY.UPDATE' | 'METER_PROPERTY.VIEW' | 'METER_PROPERTY_VARIABLE.CREATE' | 'METER_PROPERTY_VARIABLE.DELETE' | 'METER_PROPERTY_VARIABLE.UPDATE' | 'METER_PROPERTY_VARIABLE.VIEW' | 'METER_VALUE.CREATE' | 'METER_VALUE.DELETE' | 'METER_VALUE.STATUS.UPDATE' | 'METER_VALUE.UPDATE' | 'METER_VALUE.VIEW' | 'METER_VALUE_CALCULATION.VIEW' | 'METER.CREATE' | 'METER.DELETE' | 'METER.STATUS.UPDATE' | 'METER.UPDATE' | 'METER.USAGE_METRIC.CREATE' | 'METER.VIEW' | 'PAYMENT.AUTHORIZE' | 'PAYMENT.REFUND' | 'PAYMENT.VIEW' | 'PAYMENT_ACCEPTOR.CREATE' | 'PAYMENT_ACCEPTOR.UPDATE' | 'PAYMENT_ACCEPTOR.VIEW' | 'PAYMENT_ACCEPTOR.DELETE' | 'PAYMENT_METHOD.CREATE' | 'PAYMENT_METHOD.UPDATE' | 'PAYMENT_METHOD.VIEW' | 'PAYMENT_SCHEDULE.VIEW' | 'PAYMENT_SCHEDULE.CREATE' | 'PLATFORM.DEFAULT_SETTINGS.EDIT' | 'PLATFORM.GO_LIVE' | 'PORTAL_URL.CREATE' | 'PORTAL_URL.REVOKE' | 'PORTAL_URL.UPDATE' | 'PORTAL_URL.VIEW' | 'PRICING_PLAN_SCHEDULE.COMMITMENT.EDIT' | 'PRICING_PLAN_SCHEDULE.CREATE' | 'PRICING_PLAN_SCHEDULE.DELETE' | 'PRICING_PLAN_SCHEDULE.DISCOUNT.EDIT' | 'PRICING_PLAN_SCHEDULE.MARKUP.EDIT' | 'PRICING_PLAN_SCHEDULE.PRICING_OVERRIDE.EDIT' | 'PRICING_PLAN_SCHEDULE.STATUS.UPDATE' | 'PRICING_PLAN_SCHEDULE.UPDATE' | 'PRICING_PLAN_SCHEDULE.VIEW' | 'PRICING_PLAN_SCHEDULE.WRITE_ACTIVE' | 'PRICING_PLAN_SUBSCRIPTION_GROUP.CREATE' | 'PRICING_PLAN_SUBSCRIPTION_GROUP.DELETE' | 'PRICING_PLAN_SUBSCRIPTION_GROUP.UPDATE' | 'PRICING_PLAN_SUBSCRIPTION_GROUP.VIEW' | 'PRICING_PLAN_SUBSCRIPTION.CANCEL' | 'PRICING_PLAN_SUBSCRIPTION.CREATE' | 'PRICING_PLAN_SUBSCRIPTION.DEFAULT_SETTINGS.EDIT' | 'PRICING_PLAN_SUBSCRIPTION.DELETE' | 'PRICING_PLAN_SUBSCRIPTION.PAUSE' | 'PRICING_PLAN_SUBSCRIPTION.STATUS.UPDATE' | 'PRICING_PLAN_SUBSCRIPTION.UPDATE' | 'PRICING_PLAN_SUBSCRIPTION.VIEW' | 'PRICING_PLAN_GROUP.CREATE' | 'PRICING_PLAN_GROUP.DELETE' | 'PRICING_PLAN_GROUP.STATUS.UPDATE' | 'PRICING_PLAN_GROUP.UPDATE' | 'PRICING_PLAN_GROUP.VIEW' | 'PRICING_PLAN.CREATE' | 'PRICING_PLAN.DELETE' | 'PRICING_PLAN.STATUS.UPDATE' | 'PRICING_PLAN.UPDATE' | 'PRICING_PLAN.VIEW' | 'PRODUCT_CATEGORY.CREATE' | 'PRODUCT_CATEGORY.DELETE' | 'PRODUCT_CATEGORY.UPDATE' | 'PRODUCT_CATEGORY.VIEW' | 'PRODUCT_ITEM.CREATE' | 'PRODUCT.CREATE' | 'PRODUCT.DELETE' | 'PRODUCT.STATUS.UPDATE' | 'PRODUCT.UPDATE' | 'PRODUCT.VIEW' | 'REPORT.CREATE' | 'REPORT_GENERATE_REQUEST.VIEW' | 'REPORT.VIEW' | 'REPORT_CONFIGURATION.VIEW' | 'REPORT_CONFIGURATION.CREATE' | 'REPORT_SUBSCRIPTION.CREATE' | 'QUOTE.CREATE' | 'QUOTE.DELETE' | 'QUOTE.UPDATE' | 'QUOTE.VIEW' | 'QUOTE.PRICING_PLAN_SUBSCRIPTION.VIEW' | 'QUOTE.PRICING_PLAN_SUBSCRIPTION.UPDATE' | 'QUOTE.PRICING_PLAN_SUBSCRIPTION.CREATE' | 'QUOTE.TEMPLATE.CREATE' | 'QUOTE.TEMPLATE.UPDATE' | 'QUOTE.TEMPLATE.VIEW' | 'REPROCESSING.REPROCESS.CREATE' | 'REPROCESSING.REPROCESS.VIEW' | 'SEAT_ASSIGNMENT.CREATE' | 'SEAT_ASSIGNMENT.DELETE' | 'SEAT_ASSIGNMENT.UPDATE' | 'SEAT_ASSIGNMENT.VIEW' | 'SHIPPING_ADDRESS.CREATE' | 'SHIPPING_ADDRESS.UPDATE' | 'SHIPPING_ADDRESS.VIEW' | 'SIGNATURE_REQUEST.UPDATE' | 'USAGE_LIMIT.CREATE' | 'USAGE_LIMIT.DELETE' | 'USAGE_LIMIT.UPDATE' | 'USAGE_LIMIT.VIEW' | 'USER.API.CREATE' | 'USER.API.UPDATE' | 'USER.API.VIEW' | 'USER.MORTAL.CREATE' | 'USER.MORTAL.UPDATE' | 'USER.MORTAL.VIEW' | 'WEBHOOK.CREATE' | 'WEBHOOK.DELETE' | 'WEBHOOK.UPDATE' | 'WEBHOOK.VIEW' | 'WEBHOOK_EVENT.VIEW' | 'WEBHOOK_EVENT.RESEND' | 'ROLE.VIEW' | 'BULK_ACTION.VIEW' | 'BULK_ACTION.CREATE' | 'COUPON.VIEW' | 'COUPON.CREATE' | 'COUPON.UPDATE' | 'PROMOTION_CODE.VIEW' | 'PROMOTION_CODE.CREATE' | 'PROMOTION_CODE.STATUS.UPDATE' | 'ATTACHMENT.VIEW' | 'ATTACHMENT.CREATE' | 'ATTACHMENT.UPDATE' | 'ATTACHMENT.DELETE' | 'ROLE.CREATE' | 'ROLE.UPDATE' | 'WALLET_TYPE.CREATE' | 'WALLET_TYPE.UPDATE' | 'WALLET_TYPE.VIEW' | 'WALLET_GRANT.VIEW' | 'WALLET_GRANT.CREATE' | 'WORKFLOW.VIEW' | 'WORKFLOW.CREATE' | 'WORKFLOW.UPDATE' | 'WORKFLOW.DELETE' | 'WORKFLOW_ACTION.CREATE' | 'WORKFLOW_ACTION.VIEW' | 'WORKFLOW_ACTION.DELETE' | 'WORKFLOW_ACTION.UPDATE' | 'WORKFLOW_ACTION_EXECUTION.CREATE' | 'WORKFLOW_ACTION_EXECUTION.VIEW' | 'WORKFLOW_ACTION_EXECUTION.UPDATE' | 'WORKFLOW_TRIGGER.CREATE' | 'WORKFLOW_TRIGGER.VIEW';
+export type Permission = 'PLATFORM.CREATE' | 'ALERT_RULE.CREATE' | 'ALERT_RULE.DELETE' | 'ALERT_RULE.UPDATE' | 'ALERT_RULE.VIEW' | 'ALERT.VIEW' | 'API_REQUEST.ADMIN.VIEW' | 'API_REQUEST.VIEW' | 'APPROVAL_POLICY.CREATE' | 'APPROVAL_POLICY.DELETE' | 'APPROVAL_POLICY.UPDATE' | 'APPROVAL_POLICY.VIEW' | 'AUDIT_RECORD.VIEW' | 'BILLING_ENTITY.CREATE' | 'BILLING_ENTITY.UPDATE' | 'BILLING_ENTITY.VIEW' | 'BRANDING.UPDATE' | 'CONTACT.CREATE' | 'CONTACT.DELETE' | 'CONTACT.UPDATE' | 'CONTACT.VIEW' | 'CUSTOM_FIELD.CREATE' | 'CUSTOM_FIELD.DELETE' | 'CUSTOM_FIELD.UPDATE' | 'CUSTOM_FIELD.VIEW' | 'CUSTOMER.CREATE' | 'CUSTOMER.DELETE' | 'CUSTOMER.UPDATE' | 'CUSTOMER.VIEW' | 'CUSTOMER.STATUS.DRAFT.UPDATE' | 'CUSTOMER.STATUS.DRAFT.DELETE' | 'CUSTOMER.STATUS.UPDATE' | 'CREDIT_TYPE.CREATE' | 'CREDIT_TYPE.UPDATE' | 'CREDIT_TYPE.VIEW' | 'FEATURE.CREATE' | 'FEATURE.DELETE' | 'FEATURE.UPDATE' | 'FEATURE.VIEW' | 'FILE.METER_DATA.CREATE' | 'FILE.METER_DATA.UPDATE' | 'FILE.VIEW' | 'INTEGRATION.CREATE' | 'INTEGRATION.DELETE' | 'INTEGRATION.UPDATE' | 'INTEGRATION.VIEW' | 'INVOICE.CREDIT.CREATE' | 'INVOICE.DEFAULT_SETTINGS.EDIT' | 'INVOICE.E_INVOICE.DOWNLOAD' | 'INVOICE.E_INVOICE.REFRESH' | 'INVOICE.E_INVOICE.RESUBMIT' | 'INVOICE.E_INVOICE.STATUS.UPDATE' | 'INVOICE.EXPORT_ERP' | 'INVOICE.INSIGHT_REPORT' | 'INVOICE.LINE.EDIT' | 'INVOICE.ONE_OFF.CREATE' | 'INVOICE.PAY' | 'INVOICE.PDF.DOWNLOAD' | 'INVOICE.REFRESH' | 'INVOICE.REFUND' | 'INVOICE.SEND_EMAIL' | 'INVOICE.UBL.DOWNLOAD' | 'INVOICE.UPDATE' | 'INVOICE.USAGE_REPORT' | 'INVOICE.VIEW' | 'METER_DATA.DELETE' | 'METER_DATA.EVENT_TRACE.VIEW' | 'METER_DATA.INGEST' | 'METER_DATA.VIEW' | 'METER_PROPERTY.CREATE' | 'METER_PROPERTY.DELETE' | 'METER_PROPERTY.STATUS.UPDATE' | 'METER_PROPERTY.UPDATE' | 'METER_PROPERTY.VIEW' | 'METER_PROPERTY_VARIABLE.CREATE' | 'METER_PROPERTY_VARIABLE.DELETE' | 'METER_PROPERTY_VARIABLE.UPDATE' | 'METER_PROPERTY_VARIABLE.VIEW' | 'METER_VALUE.CREATE' | 'METER_VALUE.DELETE' | 'METER_VALUE.STATUS.UPDATE' | 'METER_VALUE.UPDATE' | 'METER_VALUE.VIEW' | 'METER_VALUE_CALCULATION.VIEW' | 'METER.CREATE' | 'METER.DELETE' | 'METER.STATUS.UPDATE' | 'METER.UPDATE' | 'METER.USAGE_METRIC.CREATE' | 'METER.VIEW' | 'PAYMENT.AUTHORIZE' | 'PAYMENT.REFUND' | 'PAYMENT.VIEW' | 'PAYMENT_ACCEPTOR.CREATE' | 'PAYMENT_ACCEPTOR.UPDATE' | 'PAYMENT_ACCEPTOR.VIEW' | 'PAYMENT_ACCEPTOR.DELETE' | 'PAYMENT_METHOD.CREATE' | 'PAYMENT_METHOD.UPDATE' | 'PAYMENT_METHOD.VIEW' | 'PAYMENT_SCHEDULE.VIEW' | 'PAYMENT_SCHEDULE.CREATE' | 'PLATFORM.DEFAULT_SETTINGS.EDIT' | 'PLATFORM.GO_LIVE' | 'PORTAL_URL.CREATE' | 'PORTAL_URL.REVOKE' | 'PORTAL_URL.UPDATE' | 'PORTAL_URL.VIEW' | 'PRICING_PLAN_SCHEDULE.COMMITMENT.EDIT' | 'PRICING_PLAN_SCHEDULE.CREATE' | 'PRICING_PLAN_SCHEDULE.DELETE' | 'PRICING_PLAN_SCHEDULE.DISCOUNT.EDIT' | 'PRICING_PLAN_SCHEDULE.MARKUP.EDIT' | 'PRICING_PLAN_SCHEDULE.PRICING_OVERRIDE.EDIT' | 'PRICING_PLAN_SCHEDULE.STATUS.UPDATE' | 'PRICING_PLAN_SCHEDULE.UPDATE' | 'PRICING_PLAN_SCHEDULE.VIEW' | 'PRICING_PLAN_SCHEDULE.WRITE_ACTIVE' | 'PRICING_PLAN_SUBSCRIPTION_GROUP.CREATE' | 'PRICING_PLAN_SUBSCRIPTION_GROUP.DELETE' | 'PRICING_PLAN_SUBSCRIPTION_GROUP.UPDATE' | 'PRICING_PLAN_SUBSCRIPTION_GROUP.VIEW' | 'PRICING_PLAN_SUBSCRIPTION.CANCEL' | 'PRICING_PLAN_SUBSCRIPTION.CREATE' | 'PRICING_PLAN_SUBSCRIPTION.DEFAULT_SETTINGS.EDIT' | 'PRICING_PLAN_SUBSCRIPTION.DELETE' | 'PRICING_PLAN_SUBSCRIPTION.PAUSE' | 'PRICING_PLAN_SUBSCRIPTION.STATUS.UPDATE' | 'PRICING_PLAN_SUBSCRIPTION.UPDATE' | 'PRICING_PLAN_SUBSCRIPTION.VIEW' | 'PRICING_PLAN_GROUP.CREATE' | 'PRICING_PLAN_GROUP.DELETE' | 'PRICING_PLAN_GROUP.STATUS.UPDATE' | 'PRICING_PLAN_GROUP.UPDATE' | 'PRICING_PLAN_GROUP.VIEW' | 'PRICING_PLAN.CREATE' | 'PRICING_PLAN.DELETE' | 'PRICING_PLAN.STATUS.UPDATE' | 'PRICING_PLAN.UPDATE' | 'PRICING_PLAN.VIEW' | 'PRODUCT_CATEGORY.CREATE' | 'PRODUCT_CATEGORY.DELETE' | 'PRODUCT_CATEGORY.UPDATE' | 'PRODUCT_CATEGORY.VIEW' | 'PRODUCT_ITEM.CREATE' | 'PRODUCT.CREATE' | 'PRODUCT.DELETE' | 'PRODUCT.STATUS.UPDATE' | 'PRODUCT.UPDATE' | 'PRODUCT.VIEW' | 'REPORT.CREATE' | 'REPORT_GENERATE_REQUEST.VIEW' | 'REPORT.VIEW' | 'REPORT_CONFIGURATION.VIEW' | 'REPORT_CONFIGURATION.CREATE' | 'REPORT_SUBSCRIPTION.CREATE' | 'QUOTE.CREATE' | 'QUOTE.DELETE' | 'QUOTE.UPDATE' | 'QUOTE.VIEW' | 'QUOTE.PRICING_PLAN_SUBSCRIPTION.VIEW' | 'QUOTE.PRICING_PLAN_SUBSCRIPTION.UPDATE' | 'QUOTE.PRICING_PLAN_SUBSCRIPTION.CREATE' | 'QUOTE.TEMPLATE.CREATE' | 'QUOTE.TEMPLATE.UPDATE' | 'QUOTE.TEMPLATE.VIEW' | 'REPROCESSING.REPROCESS.CREATE' | 'REPROCESSING.REPROCESS.VIEW' | 'SEAT_ASSIGNMENT.CREATE' | 'SEAT_ASSIGNMENT.DELETE' | 'SEAT_ASSIGNMENT.UPDATE' | 'SEAT_ASSIGNMENT.VIEW' | 'SHIPPING_ADDRESS.CREATE' | 'SHIPPING_ADDRESS.UPDATE' | 'SHIPPING_ADDRESS.VIEW' | 'SIGNATURE_REQUEST.UPDATE' | 'USAGE_LIMIT.CREATE' | 'USAGE_LIMIT.DELETE' | 'USAGE_LIMIT.UPDATE' | 'USAGE_LIMIT.VIEW' | 'USER.API.CREATE' | 'USER.API.UPDATE' | 'USER.API.VIEW' | 'USER.MORTAL.CREATE' | 'USER.MORTAL.UPDATE' | 'USER.MORTAL.VIEW' | 'WEBHOOK.CREATE' | 'WEBHOOK.DELETE' | 'WEBHOOK.UPDATE' | 'WEBHOOK.VIEW' | 'WEBHOOK_EVENT.VIEW' | 'WEBHOOK_EVENT.RESEND' | 'ROLE.VIEW' | 'BULK_ACTION.VIEW' | 'BULK_ACTION.CREATE' | 'COUPON.VIEW' | 'COUPON.CREATE' | 'COUPON.UPDATE' | 'PROMOTION_CODE.VIEW' | 'PROMOTION_CODE.CREATE' | 'PROMOTION_CODE.STATUS.UPDATE' | 'ATTACHMENT.VIEW' | 'ATTACHMENT.CREATE' | 'ATTACHMENT.UPDATE' | 'ATTACHMENT.DELETE' | 'ROLE.CREATE' | 'ROLE.UPDATE' | 'WALLET_TYPE.CREATE' | 'WALLET_TYPE.UPDATE' | 'WALLET_TYPE.VIEW' | 'WALLET_GRANT.VIEW' | 'WALLET_GRANT.CREATE' | 'WORKFLOW.VIEW' | 'WORKFLOW.CREATE' | 'WORKFLOW.UPDATE' | 'WORKFLOW.DELETE' | 'WORKFLOW_ACTION.CREATE' | 'WORKFLOW_ACTION.VIEW' | 'WORKFLOW_ACTION.DELETE' | 'WORKFLOW_ACTION.UPDATE' | 'WORKFLOW_ACTION_EXECUTION.CREATE' | 'WORKFLOW_ACTION_EXECUTION.VIEW' | 'WORKFLOW_ACTION_EXECUTION.UPDATE' | 'WORKFLOW_TRIGGER.CREATE' | 'WORKFLOW_TRIGGER.VIEW';
 
 // types/vendor/@solvimon/solvimon-types/types/Platform.d.ts
 import type { Nullable } from '../utils';
@@ -5477,6 +5676,7 @@ export interface PlatformGoLiveResponse {
 }
 
 // types/vendor/@solvimon/solvimon-types/types/Portal.d.ts
+import type { CustomerPortalScope, InvoicePortalScope } from './PortalScope';
 import type { PricingPlanSubscription } from './PricingPlanSubscription';
 import type { TimePeriod } from './TimePeriod';
 export interface PortalUrlLink {
@@ -5507,6 +5707,11 @@ export interface CustomerPortalUrlPayload extends BasePortalUrlPayload {
             pricing_plan_subscriptions: boolean;
             payment_acceptors: boolean;
         };
+        /**
+         * The portal_url's permission policy. Omitted on create, the API stores the defaults for the
+         * type; a read returns the effective policy. Cannot be changed after creation.
+         */
+        scope?: CustomerPortalScope;
     };
 }
 export interface CustomerPortalUrl extends BasePortalUrl, CustomerPortalUrlPayload {
@@ -5539,6 +5744,16 @@ export interface CheckoutPagePortalUrlPayload extends BasePortalUrlPayload {
 export interface CheckoutPagePortalUrl extends BasePortalUrl, CheckoutPagePortalUrlPayload {
 }
 export type PortalUrl = CustomerPortalUrl | CheckoutPagePortalUrl;
+/** A portal_url for paying one invoice; reads and payments use `invoice.id`. */
+export interface PayInvoicePortalUrl extends Omit<BasePortalUrl, 'status'> {
+    type: 'PAY_INVOICE';
+    status: 'PUBLISHED' | 'REVOKED' | 'EXPIRED';
+    invoice: {
+        id: string;
+        /** The effective permission policy, shared with INVOICE portal_urls. */
+        scope?: InvoicePortalScope;
+    };
+}
 /** The answer to `POST /v1/portal/token`, which exchanges the handle of a session link. */
 export interface PortalToken {
     issued_at: string;
@@ -5622,6 +5837,152 @@ export interface CreatedCheckoutSessionPortalUrl {
     url: string;
 }
 export {};
+
+// types/vendor/@solvimon/solvimon-types/types/PortalScope.d.ts
+/**
+ * The permission policy of a portal_url: which portal API actions its token may call, and with which
+ * request constraints. Read from `customer.scope` (CUSTOMER) or `invoice.scope` (INVOICE,
+ * PAY_INVOICE) on `GET /v1/portal/portal-urls/{id}`.
+ *
+ * A resource or action that is absent or `null` is denied. An action set to `{}` is granted without
+ * constraints. An empty policy `{}` denies every scope-guarded action.
+ */
+/** An action granted without request constraints. */
+export type PortalScopeGrant = Record<string, never>;
+/** A field-restricted edit: only the listed API field paths may be changed or cleared. */
+export interface PortalScopeEditGrant<Field extends string = string> {
+    /**
+     * API JSON paths, e.g. `email` or `organization.registered_address.city`. On create, `*` grants
+     * every catalogued field and `a.*` a subtree; the API stores and returns them expanded.
+     */
+    fields: (Field | '*' | `${string}.*`)[];
+}
+export type CustomerEditableField = 'type' | 'email' | 'locale' | 'timezone' | 'notification_preferences' | 'custom_fields' | 'individual.name.first_name' | 'individual.name.last_name' | 'individual.name.infix' | 'individual.residential_address.line1' | 'individual.residential_address.line2' | 'individual.residential_address.city' | 'individual.residential_address.postal_code' | 'individual.residential_address.state' | 'individual.residential_address.country' | 'organization.legal_name' | 'organization.registration_number' | 'organization.tax_id' | 'organization.tax_ids' | 'organization.tax_exempt' | 'organization.tax_exempt_note' | 'organization.tax_registrations' | 'organization.registered_address.line1' | 'organization.registered_address.line2' | 'organization.registered_address.city' | 'organization.registered_address.postal_code' | 'organization.registered_address.state' | 'organization.registered_address.country';
+export type ShippingAddressEditableField = 'reference' | 'description' | 'recipient.type' | 'recipient.phone_number' | 'recipient.email' | 'recipient.organization.company_name' | 'recipient.organization.attention_name' | 'recipient.individual.name.first_name' | 'recipient.individual.name.last_name' | 'recipient.individual.name.infix' | 'address.line1' | 'address.line2' | 'address.city' | 'address.postal_code' | 'address.state' | 'address.country';
+export type PaymentMethodEditableField = 'is_default' | 'status' | 'billing_address';
+export type PaymentAcceptorEditableField = 'type' | 'reference' | 'name' | 'description' | 'beneficiary_name' | 'status' | 'bank_account' | 'payment_gateway' | 'custom_redirect';
+export type PricingPlanScheduleEditableField = 'seats_values' | 'enabled_pricings' | 'promotion_codes' | 'pricing_currency' | 'billing_period';
+/** `INVOICE` is a deprecated alias of `PAY_INVOICE`, in grants and in requests. */
+export type PortalScopePaymentContextType = 'PAY_INVOICE' | 'INVOICE' | 'CREATE_PAYMENT_METHOD' | 'CHARGE_ON_DEMAND' | 'CREATE_PRICING_PLAN_SCHEDULE' | (string & {});
+export interface PlatformScope {
+    view_branding?: PortalScopeGrant | null;
+}
+export interface PortalUrlScope {
+    view?: PortalScopeGrant | null;
+    edit?: PortalScopeGrant | null;
+    preview?: PortalScopeGrant | null;
+}
+export interface CustomerScope {
+    view?: PortalScopeGrant | null;
+    edit?: PortalScopeEditGrant<CustomerEditableField> | null;
+    view_wallet_balances?: PortalScopeGrant | null;
+    validate_tax_id?: PortalScopeGrant | null;
+}
+export interface ShippingAddressScope {
+    view_list?: PortalScopeGrant | null;
+    view?: PortalScopeGrant | null;
+    create?: PortalScopeGrant | null;
+    edit?: PortalScopeEditGrant<ShippingAddressEditableField> | null;
+    deprecate?: PortalScopeGrant | null;
+}
+export interface PricingPlanSubscriptionScope {
+    /** Reading one subscription by id; not limited by `view_list.statuses`. */
+    view?: PortalScopeGrant | null;
+    view_list?: {
+        /**
+         * Absent or `null`: any status. Otherwise every list request must select at least one
+         * status through `status` or `statuses[]`, and only these.
+         */
+        statuses?: string[] | null;
+    } | null;
+    /** Cancelling, and undoing a cancellation with the `UNDO` type. */
+    cancel?: PortalScopeGrant | null;
+    change_plan?: PortalScopeGrant | null;
+    view_pricing_plan_group?: PortalScopeGrant | null;
+    set_payment_acceptors?: PortalScopeGrant | null;
+}
+export interface PricingPlanScheduleScope {
+    create?: PortalScopeGrant | null;
+    edit?: PortalScopeEditGrant<PricingPlanScheduleEditableField> | null;
+    view_on_demand_pricing_items?: PortalScopeGrant | null;
+}
+export interface InvoiceScope {
+    view_list?: PortalScopeGrant | null;
+    view?: PortalScopeGrant | null;
+    download?: PortalScopeGrant | null;
+    preview?: PortalScopeGrant | null;
+    preview_change_plan?: PortalScopeGrant | null;
+    charge_on_demand?: PortalScopeGrant | null;
+}
+export interface PaymentScope {
+    /** Listing the payment attempts of an invoice. */
+    view_list?: PortalScopeGrant | null;
+    authorize?: {
+        context_types: PortalScopePaymentContextType[];
+    } | null;
+    verify_details?: PortalScopeGrant | null;
+    view_method_options?: PortalScopeGrant | null;
+}
+export interface PaymentMethodScope {
+    view_list?: PortalScopeGrant | null;
+    edit?: PortalScopeEditGrant<PaymentMethodEditableField> | null;
+    tokenize?: PortalScopeGrant | null;
+}
+export interface PaymentAcceptorScope {
+    view_list?: PortalScopeGrant | null;
+    view?: PortalScopeGrant | null;
+    create?: PortalScopeGrant | null;
+    edit?: PortalScopeEditGrant<PaymentAcceptorEditableField> | null;
+    delete?: PortalScopeGrant | null;
+}
+export interface AutoTopUpConfigScope {
+    view_list?: PortalScopeGrant | null;
+    view?: PortalScopeGrant | null;
+    create?: PortalScopeGrant | null;
+    activate?: PortalScopeGrant | null;
+    deactivate?: PortalScopeGrant | null;
+}
+export interface QuoteVersionScope {
+    view?: PortalScopeGrant | null;
+    view_overview?: PortalScopeGrant | null;
+    download?: PortalScopeGrant | null;
+    accept?: PortalScopeGrant | null;
+    reject?: PortalScopeGrant | null;
+}
+export interface SignatureRequestScope {
+    recipient_action?: {
+        actions: string[];
+    } | null;
+}
+export interface AttachmentScope {
+    download?: PortalScopeGrant | null;
+}
+/** `customer.scope` of a CUSTOMER portal_url. */
+export interface CustomerPortalScope {
+    platform?: PlatformScope | null;
+    portal_url?: PortalUrlScope | null;
+    customer?: CustomerScope | null;
+    shipping_address?: ShippingAddressScope | null;
+    pricing_plan_subscription?: PricingPlanSubscriptionScope | null;
+    pricing_plan_schedule?: PricingPlanScheduleScope | null;
+    invoice?: InvoiceScope | null;
+    payment?: PaymentScope | null;
+    payment_method?: PaymentMethodScope | null;
+    payment_acceptor?: PaymentAcceptorScope | null;
+    auto_top_up_config?: AutoTopUpConfigScope | null;
+    quote_version?: QuoteVersionScope | null;
+    signature_request?: SignatureRequestScope | null;
+    attachment?: AttachmentScope | null;
+}
+/** `invoice.scope` of an INVOICE or PAY_INVOICE portal_url. */
+export interface InvoicePortalScope {
+    platform?: PlatformScope | null;
+    portal_url?: PortalUrlScope | null;
+    customer?: CustomerScope | null;
+    invoice?: InvoiceScope | null;
+    payment?: PaymentScope | null;
+    payment_method?: PaymentMethodScope | null;
+}
 
 // types/vendor/@solvimon/solvimon-types/types/Pricing.d.ts
 import type { Entitlement } from './Entitlement';

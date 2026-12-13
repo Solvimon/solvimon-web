@@ -14,6 +14,7 @@ defineProps<SolvimonCustomerOverviewEntryProps>();
         :entry="$props"
         :component-name="componentName"
         :allowed-portal-types="['CUSTOMER']"
+        :required-scope="'customer.view'"
     >
         <CustomerOverview :configuration="configuration" />
     </EntryProvider>

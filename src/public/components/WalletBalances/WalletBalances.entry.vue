@@ -16,6 +16,7 @@ defineProps<SolvimonWalletBalancesEntryProps>();
         :entry="$props"
         :component-name="componentName"
         :allowed-portal-types="['CUSTOMER']"
+        :required-scope="'customer.view_wallet_balances'"
     >
         <WalletBalancesEntryView v-bind="$props">
             <template #default="{ customerWalletBalances, walletBalanceItems, isLoading }">

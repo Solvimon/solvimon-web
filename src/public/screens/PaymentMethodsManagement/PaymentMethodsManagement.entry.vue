@@ -16,6 +16,7 @@ defineProps<SolvimonPaymentMethodsManagementEntryProps>();
         :entry="$props"
         :component-name="componentName"
         :allowed-portal-types="['CUSTOMER']"
+        :required-scope="'payment_method.view_list'"
     >
         <PaymentMethodsManagementEntryView v-bind="$props">
             <template

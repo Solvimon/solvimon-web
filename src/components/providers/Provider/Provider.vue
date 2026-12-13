@@ -86,7 +86,9 @@ defineSlots<ProviderSlots>();
                                                     >
                                                         <!-- Under the session, since reading the
                                                         portal_url's scope is an API call. -->
-                                                        <PortalScopeProvider>
+                                                        <PortalScopeProvider
+                                                            :required-scope="props.requiredScope"
+                                                        >
                                                             <slot />
                                                             <template #unavailable>
                                                                 <slot name="portal-unavailable" />

@@ -92,6 +92,11 @@ export interface LoggerProviderProps {
 export type WarnCode =
     /** Also an `ErrorCode`: the level separates a failure the SDK absorbed from one it did not. */
     | 'REQUEST_FAILED'
+    /**
+     * The portal_url's scope does not allow what was asked: a request the SDK did not send, an
+     * action it did not offer, or an element it did not render.
+     */
+    | 'PORTAL_SCOPE_DENIED'
     | 'ACTIVE_SCHEDULE_NOT_FOUND'
     | 'MISSING_REQUIRED_PROPERTIES'
     | 'UI_COMPONENT_RECOVERED'

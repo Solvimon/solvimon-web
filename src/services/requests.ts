@@ -192,7 +192,7 @@ export function createRequestService({
         ) {
             // Answered as the API would, so every caller handles it the way it handles the API's
             // own refusal; nothing went out, so it is no failure to report as one.
-            logger.warn('REQUEST_FAILED', 'The portal_url scope does not allow this request', {
+            logger.warn('PORTAL_SCOPE_DENIED', 'The portal_url scope does not allow this request', {
                 path: fullUrl.pathname,
                 method: options.method,
                 operation,

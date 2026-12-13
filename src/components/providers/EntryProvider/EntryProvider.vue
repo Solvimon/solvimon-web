@@ -22,6 +22,7 @@ const missingProperties = computed(() =>
     <Provider
         :custom-element-name="componentName"
         :allowed-portal-types="allowedPortalTypes"
+        :required-scope="requiredScope"
         :environment="entry.environment"
         :api-urls="entry.apiUrls"
         :return-url="entry.returnUrl"

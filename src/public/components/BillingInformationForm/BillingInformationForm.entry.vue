@@ -15,6 +15,7 @@ defineProps<SolvimonBillingInformationFormEntryProps>();
         :entry="$props"
         :component-name="componentName"
         :allowed-portal-types="['CUSTOMER']"
+        :required-scope="['customer.view', 'customer.edit']"
     >
         <BillingInformationFormEntryView v-bind="$props">
             <template #default="{ customer, updateCustomer, isLoading, apiError }">

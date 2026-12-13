@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, provide, ref, shallowRef } from 'vue';
+import {
+    computed,
+    defineAsyncComponent,
+    onBeforeUnmount,
+    provide,
+    ref,
+    shallowRef,
+    watch,
+} from 'vue';
 import {
     acquirePortalScope,
     getPolicyReadKey,
@@ -14,7 +22,12 @@ import {
 import { PORTAL_INJECTION_KEY } from '@/components/providers/PortalProvider/PortalProvider.lib';
 import { useConfig } from '@/components/providers/ConfigProvider/composables/useConfig';
 import { createPortalUrlsService, type PortalUrlRead } from '@/services/portalUrls';
-import { getPortalUrlScope } from '@/scopes';
+import {
+    getPortalUrlScope,
+    isPortalScopeRequirementMet,
+    type PortalScopeRequirement,
+} from '@/scopes';
+import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
 import { injectOrThrow } from '@/utils/component';
 
 // Only an element whose portal_url could not be read for now needs it.
@@ -22,7 +35,13 @@ const PortalLinkUnverified = defineAsyncComponent(
     () => import('@/components/shared/PortalLinkUnverified.vue'),
 );
 
+const props = defineProps<{
+    /** What the element's main content needs; unmet, the element shows the portal as unavailable. */
+    requiredScope?: PortalScopeRequirement;
+}>();
+
 const portal = injectOrThrow(PORTAL_INJECTION_KEY, 'PortalProvider');
+const logger = useLogger();
 
 // PortalProvider and AuthProvider remount the tree below for another portal object or token, so the
 // portal_url this element reads is fixed for its lifetime.
@@ -78,12 +97,36 @@ if (scopeState.value.state === 'loading') {
 const policy = computed(() =>
     scopeState.value.state === 'ready' ? scopeState.value.policy : undefined,
 );
+
+const isRequirementMet = computed(() => {
+    const current = policy.value;
+    return (
+        !current ||
+        !props.requiredScope ||
+        isPortalScopeRequirementMet(current, props.requiredScope)
+    );
+});
+
+watch(
+    () => scopeState.value.state === 'ready' && !isRequirementMet.value,
+    (isDenied) => {
+        if (!isDenied) return;
+        logger.warn('PORTAL_SCOPE_DENIED', 'The portal_url scope does not allow this element', {
+            portalUrlId: portalObject.id,
+            requiredScope: props.requiredScope,
+        });
+    },
+    { immediate: true },
+);
 provide(PORTAL_SCOPE_INJECTION_KEY, policy);
 </script>
 
 <template>
-    <slot v-if="scopeState.state === 'ready'" />
+    <slot v-if="scopeState.state === 'ready' && isRequirementMet" />
     <!-- Shown as a portal_url that cannot be used: no part of the element is open to it. -->
-    <slot v-else-if="scopeState.state === 'denied'" name="unavailable" />
+    <slot
+        v-else-if="scopeState.state === 'denied' || scopeState.state === 'ready'"
+        name="unavailable"
+    />
     <PortalLinkUnverified v-else-if="scopeState.state === 'unavailable'" @retry="retry" />
 </template>

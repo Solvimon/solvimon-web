@@ -15,7 +15,7 @@ defineProps<SolvimonShippingAddressFormEntryProps>();
         :entry="$props"
         :component-name="componentName"
         :allowed-portal-types="['CUSTOMER']"
-        :required-scope="{ anyOf: ['shipping_address.create', 'shipping_address.edit'] }"
+        :required-scope="'shipping_address.create'"
     >
         <ShippingAddressFormEntryView v-bind="$props">
             <template

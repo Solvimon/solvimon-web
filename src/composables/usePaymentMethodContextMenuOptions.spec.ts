@@ -1,4 +1,8 @@
-import type { PaymentMethod } from '@solvimon/solvimon-types';
+import type {
+    PaymentMethod,
+    PaymentMethodEditableField,
+    PortalScopeEditGrant,
+} from '@solvimon/solvimon-types';
 import type { ContextMenuItemType, ContextMenuOption } from '@solvimon/solvimon-ui';
 import { usePaymentMethodContextMenuOptions } from './usePaymentMethodContextMenuOptions';
 
@@ -10,7 +14,10 @@ vi.mock('@solvimon/solvimon-ui', async () => {
     return createSolvimonUiMock();
 });
 
-const editableFields = vi.hoisted(() => ({ value: ['*'] as string[] }));
+const editableFields = vi.hoisted(() => {
+    const value: PortalScopeEditGrant<PaymentMethodEditableField>['fields'] = ['*'];
+    return { value };
+});
 
 vi.mock('@/composables/usePortalScopes', async () => {
     const { isPortalScopeOperationAllowed } = await import('@/scopes');

@@ -41,6 +41,7 @@ vi.mock('@/composables/useCustomerWalletBalances', () => ({
 
 vi.mock('@/composables/useLoadInitialData', () => ({
     useLoadInitialData: () => ({ isLoading: ref(false) }),
+    recoverable: (service: unknown) => service,
 }));
 
 vi.mock('@/composables/useChargeableOnDemandItems', () => ({

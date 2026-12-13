@@ -11,7 +11,7 @@ import { useCustomer } from '@/composables/useCustomer';
 import SubscriptionsList from '@/public/components/SubscriptionsList/SubscriptionsList.vue';
 import { DEFAULT_PAYMENT_METHOD_FIRST, usePaymentMethods } from '@/composables/usePaymentMethods';
 import BillingInformation from '@/public/components/BillingInformation/BillingInformation.vue';
-import { useLoadInitialData } from '@/composables/useLoadInitialData';
+import { recoverable, useLoadInitialData } from '@/composables/useLoadInitialData';
 import CustomerPaymentMethods from '@/public/components/CustomerPaymentMethods/CustomerPaymentMethods.vue';
 import { DEFAULT_MAX_ITEMS } from '@/public/components/CustomerPaymentMethods/CustomerPaymentMethods.lib';
 import { useCustomerWalletBalances } from '@/composables/useCustomerWalletBalances';
@@ -114,7 +114,7 @@ const { isLoading } = useLoadInitialData(
         .fetchAll()
         .finally(() => void shippedSubscriptions.check(subscriptions.items.value)),
     loadPaymentMethods(),
-    customerWalletBalances.fetch(),
+    recoverable(customerWalletBalances.fetch()),
 );
 
 const paymentMethodOptions = useCustomerPaymentMethodOptions({

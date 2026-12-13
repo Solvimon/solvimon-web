@@ -6,7 +6,7 @@ import { useSubscription } from '@/composables/useSubscription';
 import { useCustomer } from '@/composables/useCustomer';
 import { usePaymentMethods } from '@/composables/usePaymentMethods';
 import { useCustomerWalletBalances } from '@/composables/useCustomerWalletBalances';
-import { useLoadInitialData } from '@/composables/useLoadInitialData';
+import { recoverable, useLoadInitialData } from '@/composables/useLoadInitialData';
 import { useChargeableOnDemandItems } from '@/composables/useChargeableOnDemandItems';
 import { useLogger } from '@/components/providers';
 import { getSchedulesWithPlanData } from '@/utils/pricingPlanScheduleOverrides';
@@ -51,7 +51,7 @@ const { isLoading } = useLoadInitialData(
     fetchSubscription(),
     fetchCustomer.execute(),
     fetchPaymentMethods(),
-    fetchWalletBalances(),
+    recoverable(fetchWalletBalances()),
 );
 
 const {

@@ -301,6 +301,18 @@ test.describe('Subscription details', () => {
                 portalObject: aCustomerPortalObject({ type: 'INIT_PRICING_PLAN_SUBSCRIPTION' }),
             });
 
+            // The refusal itself first: `page.goto` resolves on the load event, before the element
+            // has mounted anything, so the absences below would hold for a page that has not
+            // booted yet. The element refuses above the session, so there is no token exchange to
+            // anchor on — the report to the host is what says it got that far.
+            await expect
+                .poll(async () =>
+                    (await hostEvents(page)).logs.some(
+                        ({ level, code }) =>
+                            level === 'error' && code === 'PORTAL_TYPE_NOT_ALLOWED',
+                    ),
+                )
+                .toBe(true);
             await expect(subscriptionDetails(page).screen).toHaveCount(0);
             expect(api.calls('subscription')).toEqual([]);
         });

@@ -1,4 +1,4 @@
-import { fileURLToPath, URL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
 import fs from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
@@ -75,10 +75,5 @@ export default defineConfig({
         host: TEST_APP_HOST,
         port: TEST_APP_PORT,
         strictPort: true,
-    },
-    resolve: {
-        alias: {
-            '@': fileURLToPath(new URL('./src', import.meta.url)),
-        },
     },
 });

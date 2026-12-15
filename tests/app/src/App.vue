@@ -32,7 +32,7 @@ interface TestConfig {
 
 /** What the tests read back, so the host side of the contract can be asserted on too. */
 interface RecordedEvents {
-    logs: Pick<LogEntry, 'level' | 'code' | 'message' | 'context'>[];
+    logs: Pick<LogEntry, 'level' | 'code' | 'message'>[];
     errors: string[];
     ready: number;
     /** The actions a screen hands back to the host, which is where those flows end. */
@@ -75,12 +75,7 @@ const configuration = testConfig?.configuration ?? {
 };
 
 const handleLog = (entry: LogEntry) => {
-    events.logs.push({
-        level: entry.level,
-        code: entry.code,
-        message: entry.message,
-        context: entry.context,
-    });
+    events.logs.push({ level: entry.level, code: entry.code, message: entry.message });
 
     if (entry.level === 'error') {
         console.error(entry.code, entry.message);

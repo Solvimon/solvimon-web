@@ -61,4 +61,10 @@ export function payInvoice(page: Page) {
     };
 }
 
-export { hostEvents, logsReported, stripeElementsOptions, stripeElementsUpdates } from './screen';
+export {
+    hostEvents,
+    logsReported,
+    stripeElementsOptions,
+    stripeElementsUpdates,
+    codesReported,
+} from './screen';

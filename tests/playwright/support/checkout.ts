@@ -148,4 +148,10 @@ export function checkout(page: Page) {
     };
 }
 
-export { hostEvents, stripeElementsOptions, stripeElementsUpdates } from './screen';
+export {
+    hostEvents,
+    stripeElementsOptions,
+    stripeElementsUpdates,
+    logsReported,
+    codesReported,
+} from './screen';

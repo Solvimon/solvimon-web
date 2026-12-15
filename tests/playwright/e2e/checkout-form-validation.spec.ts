@@ -1,6 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
 import type { ApiMock, MockResponse } from '../support/api-mock';
-import { checkout, hostEvents, mountCheckout, type MountOptions } from '../support/checkout';
+import {
+    checkout,
+    codesReported,
+    hostEvents,
+    mountCheckout,
+    type MountOptions,
+} from '../support/checkout';
 import { aSuccessfulAuthorization } from '../support/fixtures';
 
 const VALID_NL_VAT = 'NL000099998B57';
@@ -390,9 +396,7 @@ test.describe('Checkout form validation', () => {
 
             await expect(checkout(page).email).toHaveValue("o'brien+billing@example.co.uk");
             await expect(checkout(page).email).toBeDisabled();
-            expect((await hostEvents(page)).logs.map(({ code }) => code)).not.toContain(
-                'INVALID_EMAIL',
-            );
+            expect(await codesReported(page)).not.toContain('INVALID_EMAIL');
         });
     });
 

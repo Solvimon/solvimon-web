@@ -257,8 +257,8 @@ test.describe('Subscription management', () => {
             await subscriptionManagement(page).updateButton.click();
 
             await expect
-                .poll(async () => (await hostEvents(page)).logs.map(({ code }) => code))
-                .toContain('SUBSCRIPTION_UPDATE_FAILED');
+                .poll(() => logsReported(page))
+                .toContain('error:SUBSCRIPTION_UPDATE_FAILED');
         });
     });
 

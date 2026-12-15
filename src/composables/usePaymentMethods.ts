@@ -17,10 +17,13 @@ export function usePaymentMethods({
     customerId,
     pageSize = 15,
     order,
+    reportsFailuresItself,
 }: {
     customerId: string;
     pageSize?: number;
     order?: PaymentMethodsOrder;
+    /** Passed on: a caller that names the failure itself does not want it named twice. */
+    reportsFailuresItself?: boolean;
 }) {
     const { getPaymentMethods } = createPaymentMethodsService();
 
@@ -30,5 +33,5 @@ export function usePaymentMethods({
             pagination: { page, pageSize, ...order },
         });
 
-    return useIncrementalLoading<PaymentMethod>({ service });
+    return useIncrementalLoading<PaymentMethod>({ service, reportsFailuresItself });
 }

@@ -1,15 +1,42 @@
-import { ApiStatus, type ApiCollectionResponse } from '@solvimon/solvimon-types';
-import { getPaginatedFullList, isApiSuccessCollectionResponse } from '@solvimon/solvimon-ui';
+import {
+    ApiStatus,
+    type ApiCollectionResponse,
+    type ApiSuccessCollectionResponse,
+} from '@solvimon/solvimon-types';
+import { getPaginatedFullList } from '@solvimon/solvimon-ui';
 import { computed, ref, shallowRef } from 'vue';
 import { isReported, toError } from '@/utils/error';
 import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
 
+/**
+ * What a page has to carry to be usable: the rows this assigns to `items`. `links` is not asked
+ * for — the type says it is always sent, the success path reads it as `links?.next` anyway, and a
+ * page without it is still a page of rows. A `data` that is absent or not an array is not.
+ */
+function assertCollection<T>(
+    response: ApiCollectionResponse<T>,
+): asserts response is ApiSuccessCollectionResponse<T> {
+    if ('data' in response && Array.isArray(response.data)) return;
+
+    throw new Error(
+        'message' in response && typeof response.message === 'string'
+            ? response.message
+            : 'The API answered a list with something that is not one',
+    );
+}
+
 export function useIncrementalLoading<T>({
     initialData = [],
     service,
+    reportsFailuresItself = false,
 }: {
     initialData?: T[];
     service: (page: number) => Promise<ApiCollectionResponse<T>>;
+    /**
+     * For a caller that reports a failed load under a code of its own. Without it the host would
+     * hear twice about one failure: once named for the list, once not.
+     */
+    reportsFailuresItself?: boolean;
 }) {
     const logger = useLogger();
 
@@ -30,8 +57,11 @@ export function useIncrementalLoading<T>({
      * will not map, a mapper that throws. Those reach here unreported, and the list going quietly
      * empty is all a host would ever learn of them.
      */
-    const reported = (failure: Error) => {
-        if (!isReported(failure)) {
+    const reported = (raw: unknown) => {
+        const failure = toError(raw);
+        // Asked of what was thrown, not of what it was turned into: `toError` builds a fresh
+        // error for a rejection that is not one, and the mark would not survive that.
+        if (!reportsFailuresItself && !isReported(raw)) {
             logger.error('COLLECTION_LOAD_FAILED', 'Failed to load a list', {}, failure);
         }
 
@@ -57,11 +87,7 @@ export function useIncrementalLoading<T>({
             // A 200 that is not a collection is a failed load, not an empty one: taking it for
             // the latter leaves the customer told they have none of whatever this lists.
             // `fetchAll` has always thrown here; this is the same answer on the paged path.
-            if (!isApiSuccessCollectionResponse(response)) {
-                throw new Error(
-                    'message' in response ? response.message : 'Expected a collection response',
-                );
-            }
+            assertCollection(response);
 
             // Check if there is a next batch
             hasNextBatch.value = !!response.links?.next;
@@ -72,7 +98,7 @@ export function useIncrementalLoading<T>({
         } catch (err) {
             if (request !== latestRequest) return;
 
-            error.value = reported(toError(err));
+            error.value = reported(err);
             status.value = ApiStatus.Failed;
         }
     };
@@ -86,9 +112,8 @@ export function useIncrementalLoading<T>({
         try {
             const response = await getPaginatedFullList(async (pageNum: number) => {
                 const response = await service(pageNum);
-                if (!isApiSuccessCollectionResponse(response)) {
-                    throw new Error('message' in response ? response.message : 'Request failed');
-                }
+                assertCollection(response);
+
                 return response;
             });
 
@@ -100,7 +125,7 @@ export function useIncrementalLoading<T>({
         } catch (err) {
             if (request !== latestRequest) return;
 
-            error.value = reported(toError(err));
+            error.value = reported(err);
             status.value = ApiStatus.Failed;
         }
     };

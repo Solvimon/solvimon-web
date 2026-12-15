@@ -16,7 +16,12 @@ const {
     items: paymentMethods,
     error: paymentMethodsError,
     fetchInitial,
-} = usePaymentMethods({ customerId });
+} = usePaymentMethods({
+    // This screen names the failure `PAYMENT_METHODS_LOAD_FAILED` below, for any load that fails.
+    // Without this the host would also hear the list's own unnamed report for the same one.
+    customerId,
+    reportsFailuresItself: true,
+});
 
 const { paymentMethodOptions, get: fetchPaymentMethodOptions } = usePaymentMethodOptions();
 

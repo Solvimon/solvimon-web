@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A gateway asking the customer something inside the add payment method modal — a 3-D Secure challenge, a QR code — is now visible and clickable. The modal covered itself for as long as the save was out, challenge and all, and that cover takes the clicks: the customer could see what they were being asked and had no way to answer it, so the payment could only time out. The cover now follows the same rule the form itself does and lifts while the gateway waits on the customer, while a save the gateway is genuinely working on still covers the dialog.
+
 - A host is no longer told that a screen's initial load failed when only its wallet balances did. The subscription details and customer overview screens render their own message for that block and go on showing everything else, but the fetch sat alongside the critical ones, so `onLog` received `INITIAL_DATA_LOAD_FAILED` at error level for something the SDK had handled — which, piped into a host's monitoring, reads as a screen that failed to load. The failed call itself is still reported.
 
 - Manage subscription says it does not know yet, rather than yes, when asked whether a payment method can be added to a subscription it has not loaded. The form that offers adding one is drawn only once the subscription has landed, so nothing was on screen to act on the premature yes, but the form offers it unless told otherwise and the confirmation of a gateway return had to work around the answer rather than read it. Both now take it as it comes, and a subscription that accepts no gateway is still never offered one.

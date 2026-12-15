@@ -64,6 +64,12 @@ defineExpose({
      */
     isSaving: computed(() => !!props.isActive && !!formRef.value?.isPaymentPending),
     /**
+     * Whether the gateway is working with nothing for the customer to do, which is what a host puts
+     * its own cover up on. While the gateway waits on the customer — a 3DS challenge, a QR code — it
+     * draws inside the form, and a cover over that is one the customer cannot answer.
+     */
+    isFormHeld: computed(() => !!props.isActive && !!formRef.value?.isFormHeld),
+    /**
      * Whether the form below is through, so a host that owns the footer can retire its Save: under
      * the gateway's confirmation there is nothing left to save.
      */

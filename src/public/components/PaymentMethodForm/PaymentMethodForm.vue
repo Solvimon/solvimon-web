@@ -73,7 +73,9 @@ const submitLabel = computed(() =>
 
 // Lets a host submit the form from its own chrome, and mirror the pending state onto its button.
 // `isCompleted` is there for the same reason: a host holding its own button has to retire it too.
-defineExpose({ submit: handleSubmit, isPaymentPending, isCompleted });
+// `isFormHeld` is what a host covers its own chrome by: a gateway waiting on the customer draws the
+// challenge inside this form, and a cover over it is one the customer cannot answer.
+defineExpose({ submit: handleSubmit, isPaymentPending, isCompleted, isFormHeld });
 
 function handlePaymentSuccess() {
     isPaymentPending.value = false;

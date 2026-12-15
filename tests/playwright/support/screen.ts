@@ -121,13 +121,7 @@ export function stripeElementsUpdates(page: Page): Promise<Record<string, unknow
 }
 
 export interface HostEvents {
-    logs: {
-        level: string;
-        code: string;
-        message: string;
-        /** What the SDK said about the failure — the path a request failed on, and the like. */
-        context?: Record<string, unknown>;
-    }[];
+    logs: { level: string; code: string; message: string }[];
     errors: string[];
     ready: number;
     /** The actions a screen handed back to the host, in order. */

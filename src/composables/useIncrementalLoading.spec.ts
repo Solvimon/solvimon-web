@@ -41,16 +41,24 @@ describe('useIncrementalLoading', () => {
         );
     });
 
-    it('says nothing of its own about a call the request service already reported', async () => {
-        const { fetchInitial, error } = useIncrementalLoading({
-            service: vi.fn().mockRejectedValue(markReported(new Error('Request failed'))),
-        });
+    it.each([
+        ['an error it marked', () => markReported(new Error('Request failed'))],
+        // `toError` builds a fresh error for a rejection that is not one, so the mark has to be
+        // asked of what was thrown rather than of what it became.
+        ['a rejection that is not an error', () => markReported({ message: 'Request failed' })],
+    ])(
+        'says nothing of its own about %s, which the request service reported',
+        async (_, reject) => {
+            const { fetchInitial, error } = useIncrementalLoading({
+                service: vi.fn().mockRejectedValue(reject()),
+            });
 
-        await fetchInitial();
+            await fetchInitial();
 
-        expect(error.value).not.toBeNull();
-        expect(providerMockLogger.error).not.toHaveBeenCalled();
-    });
+            expect(error.value).not.toBeNull();
+            expect(providerMockLogger.error).not.toHaveBeenCalled();
+        },
+    );
 
     // A 200 whose body is not a collection used to read as "you have none of these".
     it('treats a response that is not a collection as a failed load, not an empty one', async () => {
@@ -68,6 +76,58 @@ describe('useIncrementalLoading', () => {
             {},
             expect.any(Error),
         );
+    });
+
+    // `fetchAll` is its own path through the same two decisions, and four screens take it.
+    it('reports an unreported failure on the path that loads every page', async () => {
+        const failure = new Error('A mapper threw');
+        const { fetchAll, error } = useIncrementalLoading({
+            service: vi.fn().mockRejectedValue(failure),
+        });
+
+        await fetchAll();
+
+        expect(error.value).toBe(failure);
+        expect(providerMockLogger.error).toHaveBeenCalledWith(
+            'COLLECTION_LOAD_FAILED',
+            'Failed to load a list',
+            {},
+            failure,
+        );
+    });
+
+    it('loads a page whose body carries no links, which is still a page of rows', async () => {
+        const { fetchInitial, items, error } = useIncrementalLoading({
+            service: vi.fn().mockResolvedValue({ data: [{ id: 'one' }], page: 1, limit: 10 }),
+        });
+
+        await fetchInitial();
+
+        expect(items.value).toEqual([{ id: 'one' }]);
+        expect(error.value).toBeNull();
+        expect(providerMockLogger.error).not.toHaveBeenCalled();
+    });
+
+    it('treats rows that are not rows as a failed load', async () => {
+        const { fetchInitial, items, error } = useIncrementalLoading({
+            service: vi.fn().mockResolvedValue({ data: null, page: 1, limit: 10, links: {} }),
+        });
+
+        await fetchInitial();
+
+        expect(items.value).toEqual([]);
+        expect(error.value).not.toBeNull();
+    });
+
+    it('says nothing when the caller names the failure itself', async () => {
+        const { fetchInitial } = useIncrementalLoading({
+            service: vi.fn().mockRejectedValue(new Error('Boom')),
+            reportsFailuresItself: true,
+        });
+
+        await fetchInitial();
+
+        expect(providerMockLogger.error).not.toHaveBeenCalled();
     });
 
     it('returns initial state with empty items when no initialData', () => {

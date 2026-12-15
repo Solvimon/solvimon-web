@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { recoverable, useLoadInitialData } from './useLoadInitialData';
 import { providerMockLogger } from '@/test-utils/providerMock';
 import { ApiError } from '@/services/apiError';
+import { markReported } from '@/utils/error';
 
 vi.mock('@/components/providers/LoggerProvider/composables/useLogger', async () => {
     const { providerMockLogger } = await import('@/test-utils/providerMock');
@@ -99,10 +100,11 @@ describe('useLoadInitialData', () => {
         );
     });
 
-    it('says nothing to the host when a recoverable call fails', async () => {
-        const wrapper = mountWith(
-            recoverable(Promise.reject(new ApiError({ statusCode: 500, message: 'Boom' }))),
-        );
+    it.each([
+        ['a status the API answered with', new ApiError({ statusCode: 500, message: 'Boom' })],
+        ['a call that never reached the API', new TypeError('Failed to fetch')],
+    ])('says nothing to the host when a recoverable call fails on %s', async (_, failure) => {
+        const wrapper = mountWith(recoverable(Promise.reject(markReported(failure))));
         await flushPromises();
 
         expect(wrapper.vm.isLoading).toBe(false);
@@ -110,6 +112,7 @@ describe('useLoadInitialData', () => {
     });
 
     it('reports a recoverable service that fails for a reason no call reported', async () => {
+        // What a mapper throws after the request came back: nothing has told the host about it.
         const failure = new Error('Expected collection response.');
 
         const wrapper = mountWith(recoverable(Promise.reject(failure)));
@@ -134,7 +137,7 @@ describe('useLoadInitialData', () => {
         await flushPromises();
         expect(wrapper.vm.isLoading).toBe(true);
 
-        fail!(new ApiError({ statusCode: 500, message: 'Boom' }));
+        fail!(markReported(new ApiError({ statusCode: 500, message: 'Boom' })));
         await flushPromises();
 
         expect(wrapper.vm.isLoading).toBe(false);

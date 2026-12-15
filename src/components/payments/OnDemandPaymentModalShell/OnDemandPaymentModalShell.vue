@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, Modal } from '@solvimon/solvimon-ui';
+import { Modal } from '@solvimon/solvimon-ui';
 import { computed, ref } from 'vue';
 import type {
     OnDemandPaymentModalShellEmits,
@@ -19,7 +19,7 @@ const paneRef = ref<InstanceType<typeof AddPaymentMethodPane>>();
 /** The panes the host fills. The add-payment-method one is drawn here, so it is not among them. */
 const hostPanes = computed(() => props.panes.filter((pane) => pane !== props.addPaymentMethodPane));
 
-const { isAwaitingCustomer, isCovered } = useAddPaymentMethodPaneChrome(paneRef);
+const { isAwaitingCustomer } = useAddPaymentMethodPaneChrome(paneRef);
 
 defineExpose({
     submit: () => paneRef.value?.submit(),
@@ -37,8 +37,7 @@ defineExpose({
         :sub-title="subTitle"
         :cancel-button-text="cancelButtonText"
         :confirm-button-text="confirmButtonText"
-        :is-loading="isAwaitingCustomer ? false : isPending || isCovered"
-        :no-close-button="isAwaitingCustomer"
+        :is-loading="isPending && !isAwaitingCustomer"
         @confirm="$emit('confirm')"
         @close="$emit('cancel')"
     >
@@ -68,22 +67,8 @@ defineExpose({
             </div>
         </template>
 
-        <!--
-            One real action while the gateway waits: a confirm would be refused until the challenge
-            is answered, and a footer that renders nothing is not an empty footer — the modal draws
-            its own pair in its place. This is also the only way out of a challenge the gateway
-            never answers for.
-        -->
-        <template v-if="$slots.footer || isAwaitingCustomer" #footer>
-            <Button
-                v-if="isAwaitingCustomer"
-                size="md"
-                intent="secondary"
-                class="sv-action sv-action--secondary sv-on-demand-modal__abandon w-full"
-                @click="$emit('cancel')"
-                >{{ cancelButtonText }}</Button
-            >
-            <slot v-else name="footer" />
+        <template v-if="$slots.footer" #footer>
+            <slot name="footer" />
         </template>
     </Modal>
 </template>

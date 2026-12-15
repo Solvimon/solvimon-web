@@ -18,7 +18,9 @@ export function usePaymentFormHold(
 ): {
     isFormHeld: ComputedRef<boolean>;
     isFormOutOfReach: ComputedRef<boolean>;
+    isAwaitingCustomer: ComputedRef<boolean>;
     handleActionRequired: () => void;
+    handleSubmitting: () => void;
 } {
     const isAwaitingCustomer = ref(false);
 
@@ -35,6 +37,12 @@ export function usePaymentFormHold(
     return {
         isFormHeld,
         /**
+         * Whether the gateway has handed the customer something to do inside the form. A host that
+         * puts its own chrome over the form reads this: the challenge is the one thing on screen
+         * worth answering, and an action offered beside it would be refused until it is.
+         */
+        isAwaitingCustomer: computed(() => isAwaitingCustomer.value),
+        /**
          * Whether the form is out of the keyboard's reach as well, which `inert` is for. A form the
          * gateway has put through shows a confirmation where its fields were: there is nothing left
          * to type into, and `inert` over it would take that confirmation out of the accessibility
@@ -43,6 +51,13 @@ export function usePaymentFormHold(
         isFormOutOfReach: computed(() => isFormHeld.value && !isPaymentThrough?.value),
         handleActionRequired: () => {
             isAwaitingCustomer.value = true;
+        },
+        /**
+         * The gateway is working again — it took the challenge's answer and is confirming it — so
+         * the form goes back under the hold for the rest of the payment.
+         */
+        handleSubmitting: () => {
+            isAwaitingCustomer.value = false;
         },
     };
 }

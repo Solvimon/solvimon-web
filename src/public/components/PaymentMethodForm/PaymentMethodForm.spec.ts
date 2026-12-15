@@ -327,8 +327,8 @@ describe('PaymentMethodForm', () => {
         expect(wrapper.find('.pointer-events-none').exists()).toBe(false);
         expect(wrapper.find('[inert]').exists()).toBe(false);
         expect(wrapper.vm.isPaymentPending).toBe(true);
-        // What a host covering its own chrome goes by, so its cover lifts with the hold.
-        expect(wrapper.vm.isFormHeld).toBe(false);
+        // What a host stands back by, so its cover and its actions make way for the challenge.
+        expect(wrapper.vm.isAwaitingCustomer).toBe(true);
     });
 
     describe('while the form is still loading', () => {

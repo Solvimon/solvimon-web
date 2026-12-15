@@ -820,6 +820,9 @@ function handleOnAdditionalDetails(
     const paymentDataResult = state.data.paymentData;
 
     if (props.paymentMethodOptionResponseEntry.payment_acceptor.id) {
+        // The customer has answered; confirming that answer is the gateway's work again, and a host
+        // that stood back for the challenge puts its own chrome back for it.
+        emit('submitting');
         void handlePaymentDetails({
             // For the moment: Adyen gives a null value back which is not accepted by Solvimon API, so filter that out
             detailsResult: detailsResult ? removeEmptyValues(detailsResult) : undefined,

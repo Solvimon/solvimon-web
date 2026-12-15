@@ -42,6 +42,15 @@ function readErrorBody(json: unknown): ErrorBody {
 }
 
 /**
+ * What a page has to carry to be the page of rows the `isCollection` overload promises. `links` is
+ * not asked for — the type says it is always sent, callers read it as `links?.next` anyway, and a
+ * page without it is still a page of rows. A `data` that is absent or not an array is not.
+ */
+function isCollectionBody(json: unknown): boolean {
+    return typeof json === 'object' && json !== null && Array.isArray(Reflect.get(json, 'data'));
+}
+
+/**
  * The statuses that refuse the session rather than the call: the API answers them for everything a
  * link asks, so one screen would file an issue per endpoint for a single condition. They group by
  * status alone.
@@ -175,6 +184,7 @@ export function createRequestService({
         data = undefined,
         options: rawOptions,
         query,
+        isCollection,
     }: RequestParams): Promise<T | ApiSuccessCollectionResponse<T> | Blob | string | undefined> {
         const options = { ...defaultOptions, ...rawOptions };
         let parseError: unknown;
@@ -238,6 +248,22 @@ export function createRequestService({
                     resourceId: body.resource_id,
                     errorCode: body.code,
                     checkoutSessionStatus: body.checkout_session_status,
+                });
+            }
+
+            // Checked here rather than by each caller: this is the layer that promised a page of
+            // rows, and the only one holding the endpoint and the request id to say which call
+            // broke it. A 200 that is not a page — an edge or proxy page, a changed body shape —
+            // is a failed load, not an empty list for a customer who has invoices.
+            if (isCollection && !isCollectionBody(json)) {
+                throw new ApiError({
+                    // The status the API really sent. A body that cannot be read does not make the
+                    // call a 5xx, and `isOutcomeUnknownAfterError` already reads a 2xx this way.
+                    statusCode: response.status,
+                    message:
+                        readErrorBody(json).message ??
+                        'The API answered a list with something that is not one',
+                    requestId: response.headers.get(Headers.X_REQUEST_ID),
                 });
             }
 

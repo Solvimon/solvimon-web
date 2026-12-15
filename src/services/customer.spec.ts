@@ -78,6 +78,7 @@ describe('customer service', () => {
                 url: 'https://api.test/portal/customers/validate-tax-id',
                 options: { method: 'POST' },
                 data: payload,
+                isCollection: true,
             });
             expect(response).toBe(validation);
         });

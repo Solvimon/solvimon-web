@@ -60,24 +60,6 @@ describe('useIncrementalLoading', () => {
         },
     );
 
-    // A 200 whose body is not a collection used to read as "you have none of these".
-    it('treats a response that is not a collection as a failed load, not an empty one', async () => {
-        const { fetchInitial, items, error } = useIncrementalLoading({
-            service: vi.fn().mockResolvedValue({ message: 'Something else entirely' }),
-        });
-
-        await fetchInitial();
-
-        expect(items.value).toEqual([]);
-        expect(error.value).not.toBeNull();
-        expect(providerMockLogger.error).toHaveBeenCalledWith(
-            'COLLECTION_LOAD_FAILED',
-            'Failed to load a list',
-            {},
-            expect.any(Error),
-        );
-    });
-
     // `fetchAll` is its own path through the same two decisions, and four screens take it.
     it('reports an unreported failure on the path that loads every page', async () => {
         const failure = new Error('A mapper threw');
@@ -106,17 +88,6 @@ describe('useIncrementalLoading', () => {
         expect(items.value).toEqual([{ id: 'one' }]);
         expect(error.value).toBeNull();
         expect(providerMockLogger.error).not.toHaveBeenCalled();
-    });
-
-    it('treats rows that are not rows as a failed load', async () => {
-        const { fetchInitial, items, error } = useIncrementalLoading({
-            service: vi.fn().mockResolvedValue({ data: null, page: 1, limit: 10, links: {} }),
-        });
-
-        await fetchInitial();
-
-        expect(items.value).toEqual([]);
-        expect(error.value).not.toBeNull();
     });
 
     it('says nothing when the caller names the failure itself', async () => {
@@ -199,18 +170,6 @@ describe('useIncrementalLoading', () => {
 
         expect(error.value).toStrictEqual(new Error('Network error'));
         expect(isPending.value).toBe(false);
-    });
-
-    it('does not update items when response is not a success collection', async () => {
-        const service = vi.fn().mockResolvedValue({ message: 'Not found', hasError: true });
-        const { items, fetchInitial } = useIncrementalLoading<{ id: string }>({
-            initialData: [{ id: 'existing' }],
-            service,
-        });
-
-        await fetchInitial();
-
-        expect(items.value).toStrictEqual([{ id: 'existing' }]);
     });
 
     it('hands out a copy, so appending to it cannot reach the list paging reads from', async () => {
@@ -322,8 +281,8 @@ describe('useIncrementalLoading', () => {
         expect(items.value).toStrictEqual([{ id: '1' }]);
     });
 
-    it('fetchAll records an error response as a failure', async () => {
-        const service = vi.fn().mockResolvedValue({ message: 'Forbidden', hasError: true });
+    it('fetchAll records a rejected call as a failure', async () => {
+        const service = vi.fn().mockRejectedValue(new Error('Forbidden'));
 
         const { error, fetchAll, isPending } = useIncrementalLoading({ service });
 

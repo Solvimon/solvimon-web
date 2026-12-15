@@ -3,6 +3,7 @@ import { version } from '../../package.json';
 import { createRequestService } from './requests';
 import { Headers as HeadersConst } from './requests.lib';
 import { ApiError } from './apiError';
+import { isReported } from '@/utils/error';
 
 const CLIENT_VERSION = `solvimon-web-v${version}`;
 
@@ -272,6 +273,17 @@ describe('createRequestService', () => {
                 'Content-Type': 'application/json',
                 [HeadersConst.X_REQUEST_ID]: requestId,
             }),
+        });
+
+        it('hands the caller a failure it has already reported, however it failed', async () => {
+            const request = createRequestService();
+
+            mockFetch.mockResolvedValueOnce(jsonErrorResponse(500, { message: 'Boom' }));
+            await expect(request({ url: CALLED_URL }).catch(isReported)).resolves.toBe(true);
+
+            // Not every failure is a status: a call that never reached the API is reported too.
+            mockFetch.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+            await expect(request({ url: CALLED_URL }).catch(isReported)).resolves.toBe(true);
         });
 
         it('rejects with the message and field the API sent', async () => {

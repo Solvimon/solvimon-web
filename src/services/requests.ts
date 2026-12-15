@@ -9,6 +9,7 @@ import type {
     SingleRequestParams,
     GetDefaultHeaders,
 } from './requests.types';
+import { markReported } from '@/utils/error';
 import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
 import type { Logger } from '@/components/providers/LoggerProvider/LoggerProvider.types';
 import { getMediaType, Headers, isRefreshCookieEndpoint, MediaType } from '@/services/requests.lib';
@@ -249,7 +250,7 @@ export function createRequestService({
             return json;
         } catch (error) {
             reportFailure(fullUrl, options, error, parseError);
-            return Promise.reject(error);
+            return Promise.reject(markReported(error));
         }
     }
 

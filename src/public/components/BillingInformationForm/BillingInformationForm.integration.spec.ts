@@ -131,7 +131,7 @@ describe('BillingInformationForm entry component', () => {
         expect(providerMockLogger.error).toHaveBeenCalledWith(
             'INITIAL_DATA_LOAD_FAILED',
             'Failed to load initial data',
-            {},
+            { id: 'billing-information-form' },
             failure,
         );
     });

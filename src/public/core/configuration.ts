@@ -40,6 +40,10 @@ function setElementProps(element: HTMLElement, props: ElementProps): void {
 /**
  * Reports a failed entry load to a host that passed `onLog`. One that did not learns of it through
  * the mount result instead, so the rejection is never left to surface as an unhandled one.
+ *
+ * Under a code of its own, not the `INITIAL_DATA_LOAD_FAILED` a mounted screen reports: a chunk
+ * that never downloaded is the host's network or its asset hosting, while a screen whose data
+ * failed is an API call. They are triaged by different people, and the host branches on the code.
  */
 function reportLoadFailure(
     id: string,
@@ -50,7 +54,7 @@ function reportLoadFailure(
     onLog?.({
         schemaVersion: 1,
         level: 'error',
-        code: 'INITIAL_DATA_LOAD_FAILED',
+        code: 'ENTRY_LOAD_FAILED',
         message: `Solvimon: failed to load the "${id}" ${type}`,
         timestamp: new Date().toISOString(),
         // The same reference the logger inside the tree uses, so a load failure and whatever the

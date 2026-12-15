@@ -13,7 +13,7 @@ vi.mock('@/components/providers/LoggerProvider/composables/useLogger', async () 
 const mountWith = (...services: Promise<unknown>[]) =>
     mount(
         defineComponent({
-            setup: () => useLoadInitialData(...services),
+            setup: () => useLoadInitialData('subscription-details', ...services),
             render: () => h('div'),
         }),
     );
@@ -27,7 +27,7 @@ describe('useLoadInitialData', () => {
         const service = vi.fn().mockResolvedValue(undefined);
         const Wrapper = defineComponent({
             setup() {
-                return useLoadInitialData(service());
+                return useLoadInitialData('pay-invoice', service());
             },
             render: () => h('div'),
         });
@@ -38,7 +38,7 @@ describe('useLoadInitialData', () => {
     it('sets isLoading to false after all services resolve on mount', async () => {
         const Wrapper = defineComponent({
             setup() {
-                return useLoadInitialData(Promise.resolve());
+                return useLoadInitialData('pay-invoice', Promise.resolve());
             },
             render: () => h('div'),
         });
@@ -63,7 +63,7 @@ describe('useLoadInitialData', () => {
 
         const Wrapper = defineComponent({
             setup() {
-                return useLoadInitialData(first, second);
+                return useLoadInitialData('pay-invoice', first, second);
             },
             render: () => h('div'),
         });
@@ -95,7 +95,24 @@ describe('useLoadInitialData', () => {
         expect(providerMockLogger.error).toHaveBeenCalledWith(
             'INITIAL_DATA_LOAD_FAILED',
             'Failed to load initial data',
-            {},
+            { id: 'subscription-details' },
+            failure,
+        );
+    });
+
+    // Whichever call rejects first decides the report, and a screen hands this four at once.
+    it('names the call that failed, so two failed screens do not read alike', async () => {
+        const failure = markReported(
+            new ApiError({ statusCode: 404, message: 'Not found', requestId: 'req_1' }),
+        );
+
+        mountWith(Promise.resolve(), Promise.reject(failure));
+        await flushPromises();
+
+        expect(providerMockLogger.error).toHaveBeenCalledWith(
+            'INITIAL_DATA_LOAD_FAILED',
+            'Failed to load initial data',
+            { id: 'subscription-details', statusCode: 404, requestId: 'req_1' },
             failure,
         );
     });
@@ -122,7 +139,7 @@ describe('useLoadInitialData', () => {
         expect(providerMockLogger.error).toHaveBeenCalledWith(
             'INITIAL_DATA_LOAD_FAILED',
             'Failed to load initial data',
-            {},
+            { id: 'subscription-details' },
             failure,
         );
     });
@@ -146,7 +163,7 @@ describe('useLoadInitialData', () => {
     it('sets isLoading to false when no services are passed', async () => {
         const Wrapper = defineComponent({
             setup() {
-                return useLoadInitialData();
+                return useLoadInitialData('pay-invoice');
             },
             render: () => h('div'),
         });

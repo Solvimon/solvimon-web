@@ -14,7 +14,7 @@ const invoices = useInvoicesList({
     batchSize: props.configuration?.pagination?.batchSize || DEFAULT_BATCH_SIZE,
 });
 
-const { isLoading } = useLoadInitialData(invoices.fetchInitial());
+const { isLoading } = useLoadInitialData('invoices-list', invoices.fetchInitial());
 </script>
 
 <template>

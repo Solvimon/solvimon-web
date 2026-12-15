@@ -48,6 +48,7 @@ const {
 } = useCustomerWalletBalances({ customerId });
 
 const { isLoading } = useLoadInitialData(
+    'subscription-details',
     fetchSubscription(),
     fetchCustomer.execute(),
     fetchPaymentMethods(),

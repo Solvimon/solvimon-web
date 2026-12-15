@@ -45,6 +45,7 @@ const loadPaymentMethods = () =>
     });
 
 const { isLoading } = useLoadInitialData(
+    'payment-methods-management',
     fetchCustomer.execute(),
     loadPaymentMethods(),
     fetchPaymentMethodOptions({ customerId }),

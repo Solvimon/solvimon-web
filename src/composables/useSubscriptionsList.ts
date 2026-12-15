@@ -17,5 +17,8 @@ export function useSubscriptionsList({
             pagination: { page, pageSize },
         });
 
-    return useIncrementalLoading<PricingPlanSubscriptionExpanded>({ service });
+    return useIncrementalLoading<PricingPlanSubscriptionExpanded>({
+        id: 'subscriptions',
+        service,
+    });
 }

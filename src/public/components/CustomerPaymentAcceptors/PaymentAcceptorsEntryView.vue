@@ -21,6 +21,7 @@ const subscriptionData = props.subscriptionId
     ? useSubscription({ subscriptionId: props.subscriptionId })
     : undefined;
 const { isLoading } = useLoadInitialData(
+    'payment-acceptors',
     get.execute(),
     ...(subscriptionData ? [subscriptionData.get()] : []),
 );

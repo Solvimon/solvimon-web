@@ -153,6 +153,8 @@ export type ErrorCode =
     | 'SUBSCRIPTION_PAYMENT_ACCEPTORS_SAVE_FAILED'
     | 'SUBSCRIPTION_CANCELLATION_FAILED'
     | 'INITIAL_DATA_LOAD_FAILED'
+    /** The entry chunk itself never loaded, so no screen was ever drawn to ask for data. */
+    | 'ENTRY_LOAD_FAILED'
     | 'SUBSCRIPTION_LOAD_FAILED'
     | 'CHECKOUT_SESSION_LOAD_FAILED'
     | 'CHECKOUT_SESSION_UPDATE_FAILED'

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { ENDPOINTS, type ApiMock } from '../support/api-mock';
 import {
+    contextReported,
     logsReported,
     pathsReported,
     mountPaymentMethodsManagement,
@@ -289,6 +290,10 @@ test.describe('Payment methods management', () => {
             });
 
             await expect.poll(() => logsReported(page)).toContain('error:INITIAL_DATA_LOAD_FAILED');
+            expect(await contextReported(page, 'INITIAL_DATA_LOAD_FAILED')).toMatchObject({
+                id: 'payment-methods-management',
+                statusCode: 404,
+            });
             // The screen renders on the customer, so there is nothing to manage without one.
             await expect(paymentMethodsManagement(page).addButton).toHaveCount(0);
             await expect(page.getByText('This could not be loaded')).toBeVisible();

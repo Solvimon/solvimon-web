@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import type { ApiMock } from '../support/api-mock';
 import {
+    contextReported,
     hostEvents,
     logsReported,
     subscriptionCancellationModal,
@@ -276,10 +277,14 @@ test.describe('Subscription details', () => {
                 mocks: { subscription: { status: 404, body: { message: 'Not found' } } },
             });
 
-            // The screen says so first: the same code reaches a host when the entry chunk itself
-            // fails to load, and then there would be no screen to say anything.
+            // The screen says so first, so the log below belongs to a screen that did mount.
             await expect(subscriptionDetails(page).error).toBeVisible();
             await expect.poll(() => logsReported(page)).toContain('error:INITIAL_DATA_LOAD_FAILED');
+            // Which screen it was, and which of its four calls lost the race.
+            expect(await contextReported(page, 'INITIAL_DATA_LOAD_FAILED')).toMatchObject({
+                id: 'subscription-details',
+                statusCode: 404,
+            });
         });
 
         test('says so when the wallets cannot be loaded', async ({ page }) => {

@@ -33,5 +33,9 @@ export function usePaymentMethods({
             pagination: { page, pageSize, ...order },
         });
 
-    return useIncrementalLoading<PaymentMethod>({ service, reportsFailuresItself });
+    return useIncrementalLoading<PaymentMethod>({
+        id: 'payment-methods',
+        service,
+        reportsFailuresItself,
+    });
 }

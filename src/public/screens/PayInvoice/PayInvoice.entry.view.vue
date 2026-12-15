@@ -37,6 +37,7 @@ const getInvoiceAndPaymentMethodOptions = async () => {
 };
 
 const { isLoading } = useLoadInitialData(
+    'pay-invoice',
     getInvoiceAndPaymentMethodOptions(),
     getPayments(props.configuration.invoiceId),
     getPaymentMethods(),

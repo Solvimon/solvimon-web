@@ -37,6 +37,7 @@ const loadAddress = async () => {
 };
 
 const { isLoading } = useLoadInitialData(
+    'shipping-address-form',
     get.execute(),
     ...(shippingAddressId ? [loadAddress()] : []),
 );

@@ -21,7 +21,7 @@ const initialLoad = async (): Promise<void> => {
     });
 };
 
-const { isLoading } = useLoadInitialData(initialLoad());
+const { isLoading } = useLoadInitialData('payment-method-form', initialLoad());
 </script>
 
 <template>

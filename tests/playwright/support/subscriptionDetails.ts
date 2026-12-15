@@ -60,4 +60,10 @@ export function subscriptionDetails(page: Page) {
     };
 }
 
-export { hostEvents, logsReported, subscriptionCancellationModal, codesReported } from './screen';
+export {
+    hostEvents,
+    logsReported,
+    subscriptionCancellationModal,
+    codesReported,
+    contextReported,
+} from './screen';

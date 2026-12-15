@@ -136,16 +136,6 @@ export interface HostEvents {
     cancelled: string[];
 }
 
-/**
- * Every code the host received, whatever level it came at. What a test asserting an *absence*
- * reads: a code that must not be reported must not be reported as a warning either.
- */
-export async function codesReported(page: Page): Promise<string[]> {
-    const { logs } = await hostEvents(page);
-
-    return logs.map(({ code }) => code);
-}
-
 /** The cancellation modal belongs to no one screen: both the details and management screens open it. */
 export function subscriptionCancellationModal(page: Page) {
     return {
@@ -162,6 +152,20 @@ export async function logsReported(page: Page): Promise<string[]> {
     const { logs } = await hostEvents(page);
 
     return logs.map(({ level, code }) => `${level}:${code}`);
+}
+
+/**
+ * Every code the host received, whatever level it came at. What a test asserting an *absence*
+ * reads: a code that must not be reported must not be reported as a warning either.
+ *
+ * It is one sample, so an absence it reports is only true of that instant. A test that asserts one
+ * needs something before it that says the work is over — the call it was waiting on, or what the
+ * screen draws when it is done — or it answers before the log it is looking for could have arrived.
+ */
+export async function codesReported(page: Page): Promise<string[]> {
+    const { logs } = await hostEvents(page);
+
+    return logs.map(({ code }) => code);
 }
 
 /** What the host was told: the log sink it passed, and the events the custom element dispatched. */

@@ -62,4 +62,4 @@ export function paymentMethodsManagement(page: Page) {
     };
 }
 
-export { hostEvents } from './screen';
+export { hostEvents, logsReported } from './screen';

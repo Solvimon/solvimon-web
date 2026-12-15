@@ -4,6 +4,7 @@ import {
     aManageableSubscription,
     aPricingPlanGroup,
     hostEvents,
+    logsReported,
     mountSubscriptionManagement,
     subscriptionManagement,
     type MountOptions,
@@ -436,6 +437,13 @@ test.describe('Subscription management', () => {
             api = await mountSubscriptionManagement(page, {
                 portalObject: aCustomerPortalObject({ type: 'INIT_PRICING_PLAN_SUBSCRIPTION' }),
             });
+
+            // The refusal itself first: `page.goto` resolves on the load event, before the
+            // element has mounted anything, so the absences below hold for a page that has not
+            // booted yet.
+            await expect.poll(() => logsReported(page)).toContain('error:PORTAL_TYPE_NOT_ALLOWED');
+            // The element refuses above the session, so the token is never exchanged either.
+            expect(api.calls('accessToken')).toEqual([]);
 
             await expect(subscriptionManagement(page).screen).toHaveCount(0);
             expect(api.calls('subscription')).toEqual([]);

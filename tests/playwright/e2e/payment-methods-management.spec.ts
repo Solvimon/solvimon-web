@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import type { ApiMock } from '../support/api-mock';
 import {
-    hostEvents,
     logsReported,
+    pathsReported,
     mountPaymentMethodsManagement,
     paymentMethodsManagement,
     type MountOptions,
@@ -299,12 +299,10 @@ test.describe('Payment methods management', () => {
                 mocks: { paymentMethods: { status: 500, body: { message: 'Boom' } } },
             });
 
-            // Asserted at error level rather than by code: this one reaches the host as
-            // `UNHANDLED_ERROR` while a failing customer reaches it as `INITIAL_DATA_LOAD_FAILED`,
-            // and which of the two a host sees is not something it can act on differently.
-            await expect
-                .poll(async () => (await hostEvents(page)).logs.map(({ level }) => level))
-                .toContain('error');
+            // By the endpoint rather than the code: this one reaches the host as `UNHANDLED_ERROR`
+            // while a failing customer reaches it as `INITIAL_DATA_LOAD_FAILED`, so the code says
+            // nothing about which call failed. The context does.
+            await expect.poll(() => pathsReported(page)).toContain('/v1/portal/payment-methods');
         });
 
         test('refuses a portal object meant for another screen', async ({ page }) => {

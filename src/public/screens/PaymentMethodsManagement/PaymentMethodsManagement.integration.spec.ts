@@ -56,6 +56,13 @@ vi.mock('@solvimon/solvimon-ui', async () => {
 
 // ─── Component stubs ──────────────────────────────────────────────────────────
 
+vi.mock('@/components/shared/LoadFailedNotice.vue', () => ({
+    default: defineComponent({
+        name: 'LoadFailedNoticeStub',
+        setup: () => () => h('div', { 'data-testid': 'load-failed-stub' }),
+    }),
+}));
+
 vi.mock('@/public/components/PaymentMethodForm/PaymentMethodForm.vue', () => ({
     default: defineComponent({
         name: 'PaymentMethodFormStub',
@@ -136,6 +143,25 @@ describe('PaymentMethodsManagement', () => {
         const wrapper = mountComponent({ paymentMethods: [] });
 
         expect(wrapper.findAll('[data-testid="payment-method-stub"]')).toHaveLength(0);
+    });
+
+    it('says the methods could not be read, rather than showing none', () => {
+        const wrapper = mountComponent({ paymentMethods: [], hasPaymentMethodsError: true });
+
+        expect(wrapper.find('[data-testid="load-failed-stub"]').exists()).toBe(true);
+        // Only reading them failed, so adding one is still offered.
+        expect(wrapper.text()).toContain('Add payment method');
+    });
+
+    // A reload that fails leaves what was already read in place; hiding it would lose more.
+    it('keeps the methods it has when a later read fails', () => {
+        const wrapper = mountComponent({
+            paymentMethods: [createPaymentMethod({ id: 'pm_1' })],
+            hasPaymentMethodsError: true,
+        });
+
+        expect(wrapper.findAll('[data-testid="payment-method-stub"]')).toHaveLength(1);
+        expect(wrapper.find('[data-testid="load-failed-stub"]').exists()).toBe(false);
     });
 
     it('shows the "Add payment method" button by default', () => {

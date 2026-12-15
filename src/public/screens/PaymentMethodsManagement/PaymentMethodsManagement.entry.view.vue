@@ -16,9 +16,7 @@ const {
     items: paymentMethods,
     error: paymentMethodsError,
     fetchInitial,
-} = usePaymentMethods({
-    customerId: props.portalObject.customer_id,
-});
+} = usePaymentMethods({ customerId });
 
 const { paymentMethodOptions, get: fetchPaymentMethodOptions } = usePaymentMethodOptions();
 
@@ -36,7 +34,7 @@ const loadPaymentMethods = () =>
         logger.error(
             'PAYMENT_METHODS_LOAD_FAILED',
             'Failed to load the stored payment methods',
-            {},
+            { customerId },
             paymentMethodsError.value,
         );
     });
@@ -44,7 +42,7 @@ const loadPaymentMethods = () =>
 const { isLoading } = useLoadInitialData(
     fetchCustomer.execute(),
     loadPaymentMethods(),
-    fetchPaymentMethodOptions({ customerId: props.portalObject.customer_id }),
+    fetchPaymentMethodOptions({ customerId }),
 );
 </script>
 
@@ -56,6 +54,6 @@ const { isLoading } = useLoadInitialData(
         :has-payment-methods-error="Boolean(paymentMethodsError)"
         :payment-method-options="paymentMethodOptions"
         :is-loading="isLoading"
-        :refresh-payment-methods="fetchInitial"
+        :refresh-payment-methods="loadPaymentMethods"
     />
 </template>

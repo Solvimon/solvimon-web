@@ -1,4 +1,11 @@
 import { useIncrementalLoading } from './useIncrementalLoading';
+import { markReported } from '@/utils/error';
+import { providerMockLogger } from '@/test-utils/providerMock';
+
+vi.mock('@/components/providers/LoggerProvider/composables/useLogger', async () => {
+    const { providerMockLogger } = await import('@/test-utils/providerMock');
+    return { useLogger: () => providerMockLogger };
+});
 
 describe('useIncrementalLoading', () => {
     const createSuccessResponse = <T>(data: T[], page: number, hasNext = false) => ({
@@ -14,6 +21,53 @@ describe('useIncrementalLoading', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+    });
+
+    // The list keeps its own failure, so this is the only place an unreported one can be caught.
+    it('reports a failure no call reported, which would otherwise be a quietly empty list', async () => {
+        const failure = new Error('Expected a collection response.');
+        const { fetchInitial, error } = useIncrementalLoading({
+            service: vi.fn().mockRejectedValue(failure),
+        });
+
+        await fetchInitial();
+
+        expect(error.value).toBe(failure);
+        expect(providerMockLogger.error).toHaveBeenCalledWith(
+            'COLLECTION_LOAD_FAILED',
+            'Failed to load a list',
+            {},
+            failure,
+        );
+    });
+
+    it('says nothing of its own about a call the request service already reported', async () => {
+        const { fetchInitial, error } = useIncrementalLoading({
+            service: vi.fn().mockRejectedValue(markReported(new Error('Request failed'))),
+        });
+
+        await fetchInitial();
+
+        expect(error.value).not.toBeNull();
+        expect(providerMockLogger.error).not.toHaveBeenCalled();
+    });
+
+    // A 200 whose body is not a collection used to read as "you have none of these".
+    it('treats a response that is not a collection as a failed load, not an empty one', async () => {
+        const { fetchInitial, items, error } = useIncrementalLoading({
+            service: vi.fn().mockResolvedValue({ message: 'Something else entirely' }),
+        });
+
+        await fetchInitial();
+
+        expect(items.value).toEqual([]);
+        expect(error.value).not.toBeNull();
+        expect(providerMockLogger.error).toHaveBeenCalledWith(
+            'COLLECTION_LOAD_FAILED',
+            'Failed to load a list',
+            {},
+            expect.any(Error),
+        );
     });
 
     it('returns initial state with empty items when no initialData', () => {

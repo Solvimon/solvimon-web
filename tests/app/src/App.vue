@@ -83,7 +83,7 @@ const handleLog = (entry: LogEntry) => {
     });
 
     if (entry.level === 'error') {
-        console.error(entry.code, entry.message);
+        console.error(entry.code, entry.message, entry.context);
     }
 };
 

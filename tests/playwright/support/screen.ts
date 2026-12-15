@@ -121,13 +121,7 @@ export function stripeElementsUpdates(page: Page): Promise<Record<string, unknow
 }
 
 export interface HostEvents {
-    logs: {
-        level: string;
-        code: string;
-        message: string;
-        /** What the SDK said about the failure — the path a request failed on, and the like. */
-        context?: Record<string, unknown>;
-    }[];
+    logs: RecordedLog[];
     errors: string[];
     ready: number;
     /** The actions a screen handed back to the host, in order. */
@@ -169,13 +163,29 @@ export async function codesReported(page: Page): Promise<string[]> {
 }
 
 /**
- * The path of every request the SDK reported a failure for, which the log's context carries. What
- * a test reads when the code cannot tell two failures apart but the endpoint can.
+ * `level:path` for every entry whose context names the call it is about. What a test reads when
+ * the code cannot tell two failures apart but the endpoint can — and the level still belongs with
+ * it, because the request service reports an expected status with the same context as a warning.
  */
 export async function pathsReported(page: Page): Promise<string[]> {
     const { logs } = await hostEvents(page);
 
-    return logs.flatMap(({ context }) => (typeof context?.path === 'string' ? [context.path] : []));
+    return logs.flatMap(({ level, context }) =>
+        typeof context?.path === 'string' ? [`${level}:${context.path}`] : [],
+    );
+}
+
+/**
+ * What the test app records of each entry the host's `onLog` was handed. The app derives its own
+ * copy from `LogEntry`; this one is written out, because the SDK's export map does not resolve
+ * from this project's tsconfig. Keep the two in step by hand until it does.
+ */
+export interface RecordedLog {
+    level: string;
+    code: string;
+    message: string;
+    /** What the SDK said about the failure — the path a request failed on, and the like. */
+    context?: Record<string, unknown>;
 }
 
 /** What the host was told: the log sink it passed, and the events the custom element dispatched. */

@@ -154,8 +154,10 @@ export function createRequestService({
             return;
         }
 
-        // Still an error: a component that only lists (invoices, subscriptions, payment methods)
-        // keeps its loader's rejection to itself, so this is the only report a total outage makes.
+        // Still an error: a component that only lists (invoices, subscriptions) keeps its loader's
+        // rejection to itself, so for those this is the only report a total outage makes. A screen
+        // that reports the failure under its own code adds to this one rather than replacing it:
+        // one entry says the call failed, the other says what it cost.
         if (isUnreachable) {
             logger.error('REQUEST_FAILED', 'Request did not reach the API', context, error);
             return;

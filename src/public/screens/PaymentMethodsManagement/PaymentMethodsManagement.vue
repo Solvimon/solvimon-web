@@ -137,9 +137,13 @@ const closeButtonLabel = computed(() =>
                     })
                 "
             >
-                <!-- An empty list would read as "you have none", which is not what happened. -->
+                <!--
+                    An empty list would read as "you have none", which is not what happened. Only
+                    when there is nothing to show: a reload that fails leaves the methods already
+                    read in place, and hiding those behind this would lose more than it says.
+                -->
                 <LoadFailedNotice
-                    v-if="hasPaymentMethodsError"
+                    v-if="hasPaymentMethodsError && !paymentMethods.length"
                     class="sv-payment-methods-management__list-error"
                 />
                 <PaymentMethodsList

@@ -3,10 +3,11 @@ import { defineComponent, h, ref } from 'vue';
 import type { Customer, PaymentMethodOptionsResponse } from '@solvimon/solvimon-types';
 import AddPaymentMethodModal from './AddPaymentMethodModal.vue';
 
-const { mockUseOptions, mockSubmit, isSaving, isCompleted } = vi.hoisted(() => ({
+const { mockUseOptions, mockSubmit, isSaving, isFormHeld, isCompleted } = vi.hoisted(() => ({
     mockUseOptions: vi.fn(),
     mockSubmit: vi.fn(),
     isSaving: { value: false },
+    isFormHeld: { value: false },
     isCompleted: { value: false },
 }));
 
@@ -30,6 +31,9 @@ vi.mock('@/components/payments/AddPaymentMethodPane/AddPaymentMethodPane.vue', (
                 submit: mockSubmit,
                 get isSaving() {
                     return isSaving.value;
+                },
+                get isFormHeld() {
+                    return isFormHeld.value;
                 },
                 get isCompleted() {
                     return isCompleted.value;
@@ -111,6 +115,7 @@ describe('AddPaymentMethodModal', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         isSaving.value = false;
+        isFormHeld.value = false;
         isCompleted.value = false;
         onError = undefined;
         mockUseOptions.mockImplementation((args: { onError?: (error: unknown) => void }) => {
@@ -194,6 +199,31 @@ describe('AddPaymentMethodModal', () => {
         await wrapper.find('.modal__cancel').trigger('click');
 
         expect(wrapper.emitted('close')).toBeUndefined();
+    });
+
+    describe('the cover over the dialog', () => {
+        const cover = async (wrapper: ReturnType<typeof mountComponent>) => {
+            await wrapper.setProps({ subTitle: 'refresh' });
+
+            return wrapper.findComponent({ name: 'ModalStub' }).props('isLoading');
+        };
+
+        it('covers the dialog while the gateway is working on the save', async () => {
+            const wrapper = mountComponent();
+            isSaving.value = true;
+            isFormHeld.value = true;
+
+            expect(await cover(wrapper)).toBe(true);
+        });
+
+        // A 3DS challenge or a QR code is drawn inside the form, and the cover swallows the clicks.
+        it('lifts while the gateway waits on the customer', async () => {
+            const wrapper = mountComponent();
+            isSaving.value = true;
+            isFormHeld.value = false;
+
+            expect(await cover(wrapper)).toBe(false);
+        });
     });
 
     // Save had nothing left to save, and Cancel read as undoing what the gateway had just done.

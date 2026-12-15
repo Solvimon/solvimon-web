@@ -8,7 +8,11 @@ import AddPaymentMethodPane from './AddPaymentMethodPane.vue';
 const { mockSubmit, gateway } = vi.hoisted(() => ({
     mockSubmit: vi.fn(),
     /** Stands in for the payment gateway's own state, which the form owns. */
-    gateway: {} as { isPaymentPending: Ref<boolean>; isCompleted: Ref<boolean> },
+    gateway: {} as {
+        isPaymentPending: Ref<boolean>;
+        isCompleted: Ref<boolean>;
+        isFormHeld: Ref<boolean>;
+    },
 }));
 
 // Starts up the Adyen and Stripe integrations, which are not what this pane is about. Stubbed so the
@@ -31,11 +35,13 @@ vi.mock('@/public/components/PaymentMethodForm/PaymentMethodForm.vue', async () 
                 // A ref, as the real form's is, so what the pane reports off it stays reactive.
                 gateway.isPaymentPending = ref(false);
                 gateway.isCompleted = ref(false);
+                gateway.isFormHeld = ref(false);
 
                 expose({
                     submit: mockSubmit,
                     isPaymentPending: gateway.isPaymentPending,
                     isCompleted: gateway.isCompleted,
+                    isFormHeld: gateway.isFormHeld,
                 });
 
                 return () => h('div', { 'data-testid': 'payment-method-form' });
@@ -128,6 +134,20 @@ describe('AddPaymentMethodPane', () => {
 
         gateway.isPaymentPending.value = true;
 
+        expect(wrapper.vm.isSaving).toBe(true);
+    });
+
+    // The gateway draws a challenge inside the form, so a host covering it would swallow the answer.
+    it('reports the form held only while there is nothing for the customer to do', async () => {
+        const wrapper = await mountPane({ isActive: true });
+        gateway.isPaymentPending.value = true;
+        gateway.isFormHeld.value = true;
+
+        expect(wrapper.vm.isFormHeld).toBe(true);
+
+        gateway.isFormHeld.value = false;
+
+        expect(wrapper.vm.isFormHeld).toBe(false);
         expect(wrapper.vm.isSaving).toBe(true);
     });
 

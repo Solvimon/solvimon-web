@@ -16,6 +16,11 @@ const { $t } = useIntl();
 
 const paneRef = ref<InstanceType<typeof AddPaymentMethodPane>>();
 const isSaving = computed(() => !!paneRef.value?.isSaving);
+/**
+ * The dialog's own cover, which the save alone is not the measure of: a gateway waiting on the
+ * customer draws its challenge in the form below, and the cover would take it out of reach.
+ */
+const isCovered = computed(() => !!paneRef.value?.isFormHeld);
 /** The form below is through: the method is stored, so there is nothing left to save or cancel. */
 const isCompleted = computed(() => !!paneRef.value?.isCompleted);
 
@@ -87,7 +92,7 @@ const handleClose = () => {
                 description: 'Label of the button that closes the modal without storing a method',
             })
         "
-        :is-loading="isSaving"
+        :is-loading="isCovered"
         @confirm="paneRef?.submit()"
         @close="handleClose"
     >

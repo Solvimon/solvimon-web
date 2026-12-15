@@ -192,8 +192,11 @@ test.describe('Subscription details', () => {
                 .getByRole('button', { name: /cancel subscription/i })
                 .last()
                 .click();
-            await api.waitForCall('cancelSubscription');
 
+            // What only the 500 puts up, and the one thing that says the screen has seen it:
+            // `waitForCall` resolves when the request is recorded, before it is even answered, so
+            // the absences below would hold for a screen that has not reacted yet.
+            await expect(ui.cancellationError).toBeVisible();
             await expect(ui.cancellationSuccess).toHaveCount(0);
             await expect(ui.cancelButton).toBeVisible();
         });

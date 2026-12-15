@@ -51,6 +51,8 @@ export function subscriptionDetails(page: Page) {
         cancelButton: page.locator('.sv-subscription-details__cancel'),
         renewButton: page.locator('.sv-subscription-details__renew'),
         cancellationSuccess: page.locator('.sv-subscription-details__cancellation-success'),
+        /** What a refused cancellation puts up, inside the modal it leaves open. */
+        cancellationError: page.locator('.sv-subscription-cancellation-modal__error'),
         error: page.locator('.sv-subscription-details__error'),
         schedules: page.locator('.sv-subscription-details__schedules'),
         emptyState: page.locator('.sv-subscription-details__empty-state'),

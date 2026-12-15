@@ -396,6 +396,8 @@ test.describe('Checkout form validation', () => {
 
             await expect(checkout(page).email).toHaveValue("o'brien+billing@example.co.uk");
             await expect(checkout(page).email).toBeDisabled();
+            // One read is enough here: what the host configured is validated while the screen is
+            // set up, so a prefilled, locked field is already past the only point this is reported.
             expect(await codesReported(page)).not.toContain('INVALID_EMAIL');
         });
     });

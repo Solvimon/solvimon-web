@@ -392,7 +392,9 @@ test.describe('Customer overview', () => {
             await expect(page.getByText(/could not load wallet balances/i)).toBeVisible();
             await expect(customerOverview(page).invoices).toBeVisible();
             await expect(customerOverview(page).billingInformation).toBeVisible();
-            // The screen handled it, so the host is not told its initial load failed.
+            // The screen handled it, so the host is not told its initial load failed. One read is
+            // enough: the notice above only renders once the load has settled, which is after the
+            // report a failed load would have made.
             expect(await codesReported(page)).not.toContain('INITIAL_DATA_LOAD_FAILED');
         });
 

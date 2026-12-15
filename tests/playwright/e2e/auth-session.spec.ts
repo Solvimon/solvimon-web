@@ -94,6 +94,9 @@ test.describe('Auth session', () => {
             `Bearer ${tokenOf(refreshed)}`,
         ]);
         expect(api.lastCall('customer')?.headers['cookie']).toBeUndefined();
+        // Read once the load has gone quiet: the overview's last call is still in flight when the
+        // billing information appears, and a failure reported after this read is one missed.
+        await page.waitForLoadState('networkidle');
         expect(await codesReported(page)).not.toContain('REQUEST_FAILED');
     });
 

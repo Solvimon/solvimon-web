@@ -259,6 +259,23 @@ describe('paymentRedirect', () => {
             expect(new URL(result).searchParams.get('solvimon_intent')).toBe('TOKENIZE');
         });
 
+        // Nothing about where a gateway sends the customer back to is configured or assumed: a
+        // merchant's own site, a portal on a domain of theirs and a page on solvimon.com all get
+        // the page they are on.
+        it('sends the customer back to the page the element is on, on any origin', () => {
+            Object.defineProperty(window, 'location', {
+                writable: true,
+                value: { ...window.location, href: 'https://shop.merchant.example/cart' },
+            });
+
+            const url = new URL(
+                createReturnUrl({ paymentAcceptorId: 'paya_123', intent: 'AUTHORIZE' }),
+            );
+
+            expect(url.origin).toBe('https://shop.merchant.example');
+            expect(url.pathname).toBe('/cart');
+        });
+
         it('should create return URL with payment acceptor ID', () => {
             const result = createReturnUrl({
                 paymentAcceptorId: 'paya_123',

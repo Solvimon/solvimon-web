@@ -15,6 +15,7 @@ import type {
 import type { ExpressPaymentMethodEmits } from './ExpressPaymentMethod.types';
 import type { ExpressPaymentMethodApplePayProps } from './ExpressPaymentMethodApplePay.types';
 import { createExpressCheckout } from './expressCheckout';
+import { getApplePayAbsence, isApplePayMerchantValidationError } from './applePayAvailability';
 import ExpressPaymentMethodButton from '@/components/payments/ExpressPaymentMethodButton/ExpressPaymentMethodButton.vue';
 import { transformObjectToAdyenObject } from '@/utils/adyen';
 import { createReturnUrl } from '@/utils/paymentRedirect';
@@ -276,12 +277,28 @@ const initApplePay = async () => {
             });
         },
         onError: (error) => {
-            logger.error(
-                'APPLE_PAY_ERROR',
-                'Apple Pay error',
-                failureContext({ reason: 'APPLE_PAY_ERROR', cause: error }),
-                error,
-            );
+            if (!isApplePayMerchantValidationError(error)) {
+                logger.error(
+                    'APPLE_PAY_ERROR',
+                    'Apple Pay error',
+                    failureContext({ reason: 'APPLE_PAY_ERROR', cause: error }),
+                    error,
+                );
+            } else {
+                // Apple refused this page, not the payment: the domain is not registered for the
+                // merchant identifier, or its association file is not being served from it. Named
+                // because it is the one Apple Pay failure a merchant on a new domain causes and
+                // can fix, and the entry already carries the origin it was refused for.
+                logger.error(
+                    'APPLE_PAY_ERROR',
+                    'Apple Pay merchant validation failed: this domain may not be registered',
+                    failureContext({
+                        reason: 'APPLE_PAY_MERCHANT_VALIDATION_FAILED',
+                        cause: error,
+                    }),
+                    error,
+                );
+            }
 
             // Adyen gave up on a payment it had taken over, and nothing else is going to report
             // it. Said here, or the screen waits on it and no form on the page can be paid with.
@@ -363,7 +380,31 @@ const initApplePay = async () => {
         applePayInstance = applePay;
         emit('ready');
     } catch (e) {
-        logger.error('APPLE_PAY_ERROR', 'Apple Pay not available on this device', {}, e);
+        const absence = getApplePayAbsence();
+
+        if (absence === 'DEVICE') {
+            // The usual case, and nothing is wrong: this browser has no Apple Pay. Reported as an
+            // error it drowned out the two below, which are a merchant's to fix.
+            logger.warn(
+                'APPLE_PAY_UNAVAILABLE',
+                'Apple Pay is not available on this device',
+                failureContext({ reason: 'APPLE_PAY_DEVICE_UNSUPPORTED' }),
+            );
+        } else if (absence === 'INSECURE_DOCUMENT') {
+            logger.error(
+                'APPLE_PAY_ERROR',
+                'Apple Pay needs the page served over https',
+                failureContext({ reason: 'APPLE_PAY_INSECURE_DOCUMENT', cause: e }),
+                e,
+            );
+        } else {
+            logger.error(
+                'APPLE_PAY_ERROR',
+                'Apple Pay could not be offered on this page',
+                failureContext({ reason: 'APPLE_PAY_UNAVAILABLE', cause: e }),
+                e,
+            );
+        }
 
         // Nothing is mounted, so nothing should be offered: the button is otherwise left visible
         // and dead, and the block it sits in waits on a `ready` that is never coming.

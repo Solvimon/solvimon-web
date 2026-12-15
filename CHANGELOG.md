@@ -7,7 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The README now says which origins each payment provider has to be told about, and what a host page's Content Security Policy needs — for an embed on a merchant's own site and for a portal served from a domain of your own alike. The SDK resolves Solvimon's hosts from `environment` and everything else from `window.location`, so the domain a page is served from is only ever the payment providers' business: Adyen's client key allowed origins, Apple Pay's domain registration and its `/.well-known/apple-developer-merchantid-domain-association` file, and Stripe's `payment_method_domains`.
+
 ### Fixed
+
+- Apple Pay no longer reports a buyer whose device has no Apple Pay as a failure. Every absence was one `APPLE_PAY_ERROR`, so the ordinary case — most browsers — buried the two that are a merchant's to fix, and a host piping `onLog` into their monitoring saw an error on every page view from a Windows laptop. A device that cannot pay is now the new `APPLE_PAY_UNAVAILABLE` warning; a page not served over `https` and a domain Apple refused at merchant validation stay `APPLE_PAY_ERROR` and now say which they are. A failed merchant validation is the only place a domain that is not registered for the merchant identifier, or whose association file is not being served, can be told apart from a device that simply has none.
+
+- A drop-in that fails to come up now names the Adyen client key and environment it was built with, alongside the page's origin that every entry already carries. An origin missing from the client key's allowed origins is the likeliest reason a form fails on a domain that is otherwise live, and the report had nothing in it to check that against.
 
 - Every screen that reads the customer's stored payment methods now says so when reading them failed, instead of showing the screen of a customer who has none. Only the payment methods screen did: the customer overview and the **Customer payment methods** component offered to add a first method, **Subscription details** dropped the method the subscription is paid with, **Manage subscription** offered an empty picker, and **Pay invoice** — where it costs the most — asked for a card the customer may already have stored. All six now put up one notice, and each keeps what it can still do: the invoice is still payable with a new method, a method can still be added, and a reload that fails leaves the methods already read on screen. Hosts hear it as a new `PAYMENT_METHODS_LOAD_FAILED` error, named once where the methods are loaded, rather than only the request service's generic `REQUEST_FAILED`.
 

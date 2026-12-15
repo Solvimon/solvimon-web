@@ -345,7 +345,25 @@ async function mountDropIn() {
         logger.error(
             'PAYMENT_INTEGRATION_INITIALIZATION_FAILED',
             'Failed to mount Adyen web drop-in',
-            failureContext({ reason: 'ADYEN_DROP_IN_MOUNT_FAILED', cause: error }),
+            failureContext({
+                reason: 'ADYEN_DROP_IN_MOUNT_FAILED',
+                cause: error,
+                // Every entry already carries the page's origin. The client key is what that
+                // origin has to be allowed for, and a drop-in that fails to come up on a domain
+                // the key does not list is the likeliest way this goes wrong — so the key the
+                // allowed origins have to be checked against goes in the same entry. It is the
+                // gateway's public key, which the page serves to the browser anyway.
+                extra: {
+                    adyenClientKey: getAdyenClientKeyFromPaymentMethodOptionsResponse(
+                        props.paymentMethodOptionResponseEntry,
+                    ),
+                    // Read off the response rather than through the mapper, which warns about an
+                    // environment it had to default: this is a failure report, not a second setup.
+                    adyenEnvironment:
+                        props.paymentMethodOptionResponseEntry.integration.payment_gateway?.adyen
+                            ?.environment,
+                },
+            }),
             error,
         );
         emitError({

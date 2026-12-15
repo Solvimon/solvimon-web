@@ -712,6 +712,7 @@ The SDK emits structured log entries via the [`onLog`](#error-logging) callback.
 | `PAYMENT_DETAILS_CALL_FAILED`                | Failed fetching payment details                                   |
 | `PAYMENT_DETAILS_REJECTED`                   | Payment details returned a failed payment                         |
 | `PAYMENT_INTEGRATION_INITIALIZATION_FAILED`  | Failed to mount Adyen web drop-in                                 |
+| `PAYMENT_METHODS_LOAD_FAILED`                | Failed to load the stored payment methods                         |
 | `PAYMENT_METHOD_OPTIONS_LOAD_FAILED`         | Failed to load the payment methods that can be offered            |
 | `PORTAL_TOKEN_UNAVAILABLE`                   | Could not exchange the portal link handle for a token             |
 | `PORTAL_TYPE_NOT_ALLOWED`                    | This element does not accept a portal object of type…             |

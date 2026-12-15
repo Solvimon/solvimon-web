@@ -299,10 +299,14 @@ test.describe('Payment methods management', () => {
                 mocks: { paymentMethods: { status: 500, body: { message: 'Boom' } } },
             });
 
-            // By the endpoint rather than the code: this failure reaches the host as
-            // `UNHANDLED_ERROR` and a failing customer as `INITIAL_DATA_LOAD_FAILED`, so the code
-            // says nothing about which call failed. The report that names it is the request
-            // service's own, and its level is what a host alerts on.
+            // An empty list would read as "you have none", which is not what happened.
+            await expect(page.locator('.sv-payment-methods-management__list-error')).toBeVisible();
+            // Adding one still works: only reading the stored ones failed.
+            await expect(paymentMethodsManagement(page).addButton).toBeVisible();
+            await expect
+                .poll(() => logsReported(page))
+                .toContain('error:PAYMENT_METHODS_LOAD_FAILED');
+            // The endpoint too, since the request service names the call and the code does not.
             await expect
                 .poll(() => pathsReported(page))
                 .toContain(`error:${ENDPOINTS.paymentMethods.path}`);

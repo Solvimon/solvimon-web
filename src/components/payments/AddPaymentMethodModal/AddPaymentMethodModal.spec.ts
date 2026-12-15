@@ -1,14 +1,17 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { defineComponent, h, ref } from 'vue';
+import { defineComponent, h, ref, type Ref } from 'vue';
 import type { Customer, PaymentMethodOptionsResponse } from '@solvimon/solvimon-types';
 import AddPaymentMethodModal from './AddPaymentMethodModal.vue';
 
-const { mockUseOptions, mockSubmit, isSaving, isFormHeld, isCompleted } = vi.hoisted(() => ({
+const { mockUseOptions, mockSubmit, paneState } = vi.hoisted(() => ({
     mockUseOptions: vi.fn(),
     mockSubmit: vi.fn(),
-    isSaving: { value: false },
-    isFormHeld: { value: false },
-    isCompleted: { value: false },
+    /** Stands in for the pane's own state. Refs, as the real pane's are, so a toggle re-renders. */
+    paneState: {} as {
+        isSaving: Ref<boolean>;
+        isAwaitingCustomer: Ref<boolean>;
+        isCompleted: Ref<boolean>;
+    },
 }));
 
 vi.mock('@/composables/useCustomerPaymentMethodOptions', () => ({
@@ -16,33 +19,34 @@ vi.mock('@/composables/useCustomerPaymentMethodOptions', () => ({
 }));
 
 // Starts a payment gateway; its own spec covers storing the method.
-vi.mock('@/components/payments/AddPaymentMethodPane/AddPaymentMethodPane.vue', () => ({
-    default: defineComponent({
-        name: 'AddPaymentMethodPane',
-        props: {
-            customer: Object,
-            paymentMethodOptions: Array,
-            isLoading: Boolean,
-            isActive: Boolean,
-        },
-        emits: ['success', 'failure'],
-        setup(_, { expose }) {
-            expose({
-                submit: mockSubmit,
-                get isSaving() {
-                    return isSaving.value;
-                },
-                get isFormHeld() {
-                    return isFormHeld.value;
-                },
-                get isCompleted() {
-                    return isCompleted.value;
-                },
-            });
-            return () => h('div', { class: 'add-payment-method-pane-stub' });
-        },
-    }),
-}));
+vi.mock('@/components/payments/AddPaymentMethodPane/AddPaymentMethodPane.vue', () => {
+    // Made here rather than in `setup`, so a test can set them before the first mount.
+    paneState.isSaving = ref(false);
+    paneState.isAwaitingCustomer = ref(false);
+    paneState.isCompleted = ref(false);
+
+    return {
+        default: defineComponent({
+            name: 'AddPaymentMethodPane',
+            props: {
+                customer: Object,
+                paymentMethodOptions: Array,
+                isLoading: Boolean,
+                isActive: Boolean,
+            },
+            emits: ['success', 'failure'],
+            setup(_, { expose }) {
+                expose({
+                    submit: mockSubmit,
+                    isSaving: paneState.isSaving,
+                    isAwaitingCustomer: paneState.isAwaitingCustomer,
+                    isCompleted: paneState.isCompleted,
+                });
+                return () => h('div', { class: 'add-payment-method-pane-stub' });
+            },
+        }),
+    };
+});
 
 vi.mock('@solvimon/solvimon-ui', async () => {
     const { createSolvimonUiMock } = await import('@/test-utils/solvimonUiMock');
@@ -56,6 +60,7 @@ vi.mock('@solvimon/solvimon-ui', async () => {
                 confirmButtonText: String,
                 cancelButtonText: String,
                 isLoading: Boolean,
+                noCloseButton: Boolean,
             },
             emits: ['confirm', 'close'],
             setup(props, { slots, emit }) {
@@ -114,9 +119,9 @@ describe('AddPaymentMethodModal', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        isSaving.value = false;
-        isFormHeld.value = false;
-        isCompleted.value = false;
+        paneState.isSaving.value = false;
+        paneState.isAwaitingCustomer.value = false;
+        paneState.isCompleted.value = false;
         onError = undefined;
         mockUseOptions.mockImplementation((args: { onError?: (error: unknown) => void }) => {
             onError = args.onError;
@@ -193,7 +198,7 @@ describe('AddPaymentMethodModal', () => {
     // The gateway owns the save once it is out, so leaving would abandon it half done.
     it('stays open while a save is in flight', async () => {
         const wrapper = mountComponent();
-        isSaving.value = true;
+        paneState.isSaving.value = true;
         await wrapper.setProps({ subTitle: 'refresh' });
 
         await wrapper.find('.modal__cancel').trigger('click');
@@ -210,8 +215,7 @@ describe('AddPaymentMethodModal', () => {
 
         it('covers the dialog while the gateway is working on the save', async () => {
             const wrapper = mountComponent();
-            isSaving.value = true;
-            isFormHeld.value = true;
+            paneState.isSaving.value = true;
 
             expect(await cover(wrapper)).toBe(true);
         });
@@ -219,10 +223,33 @@ describe('AddPaymentMethodModal', () => {
         // A 3DS challenge or a QR code is drawn inside the form, and the cover swallows the clicks.
         it('lifts while the gateway waits on the customer', async () => {
             const wrapper = mountComponent();
-            isSaving.value = true;
-            isFormHeld.value = false;
+            paneState.isSaving.value = true;
+            paneState.isAwaitingCustomer.value = true;
 
             expect(await cover(wrapper)).toBe(false);
+        });
+
+        it('covers again once the gateway takes the answer', async () => {
+            const wrapper = mountComponent();
+            paneState.isSaving.value = true;
+            paneState.isAwaitingCustomer.value = true;
+            expect(await cover(wrapper)).toBe(false);
+
+            paneState.isAwaitingCustomer.value = false;
+
+            expect(await cover(wrapper)).toBe(true);
+        });
+
+        // Save and Cancel are both refused until the challenge is answered, and the X does nothing.
+        it('offers nothing of its own while the gateway waits on the customer', async () => {
+            const wrapper = mountComponent();
+            paneState.isSaving.value = true;
+            paneState.isAwaitingCustomer.value = true;
+            await wrapper.setProps({ subTitle: 'refresh' });
+
+            const modal = wrapper.findComponent({ name: 'ModalStub' });
+            expect(modal.props('noCloseButton')).toBe(true);
+            expect(wrapper.find('.modal__footer').text()).toBe('');
         });
     });
 
@@ -230,7 +257,7 @@ describe('AddPaymentMethodModal', () => {
     describe('once the gateway has confirmed the method', () => {
         const completed = async () => {
             const wrapper = mountComponent();
-            isCompleted.value = true;
+            paneState.isCompleted.value = true;
             await wrapper.setProps({ subTitle: 'refresh' });
 
             return wrapper;

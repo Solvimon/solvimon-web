@@ -16,11 +16,13 @@ const { $t } = useIntl();
 
 const paneRef = ref<InstanceType<typeof AddPaymentMethodPane>>();
 const isSaving = computed(() => !!paneRef.value?.isSaving);
+/** The gateway has handed the customer a challenge, drawn in the form below. */
+const isAwaitingCustomer = computed(() => !!paneRef.value?.isAwaitingCustomer);
 /**
- * The dialog's own cover, which the save alone is not the measure of: a gateway waiting on the
- * customer draws its challenge in the form below, and the cover would take it out of reach.
+ * The dialog's cover, which the save alone is not the measure of: while the challenge is on screen
+ * the cover would take it out of reach. It goes back up once the gateway takes the answer.
  */
-const isCovered = computed(() => !!paneRef.value?.isFormHeld);
+const isCovered = computed(() => isSaving.value && !isAwaitingCustomer.value);
 /** The form below is through: the method is stored, so there is nothing left to save or cancel. */
 const isCompleted = computed(() => !!paneRef.value?.isCompleted);
 
@@ -60,6 +62,7 @@ const handleClose = () => {
 <template>
     <Modal
         no-click-away
+        :no-close-button="isAwaitingCustomer"
         :show-modal="showModal"
         size="lg"
         :title="
@@ -124,10 +127,15 @@ const handleClose = () => {
             </div>
         </template>
 
-        <!-- The method is stored, so the footer offers leaving it rather than saving it again. -->
-        <template v-if="isCompleted" #footer>
+        <!--
+            The method is stored, so the footer offers leaving it rather than saving it again — and
+            while the gateway waits on the customer it offers nothing at all: Save and Cancel are
+            both refused until the challenge is answered, and a dead button says less than none.
+        -->
+        <template v-if="isCompleted || isAwaitingCustomer" #footer>
             <!-- Sized as the pair it stands in for, so the footer keeps its height either way. -->
             <Button
+                v-if="isCompleted"
                 size="md"
                 intent="primary"
                 class="sv-action sv-action--primary sv-action--full-width sv-add-payment-method-modal__done w-full"

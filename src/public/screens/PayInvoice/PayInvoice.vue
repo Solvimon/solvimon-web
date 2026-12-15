@@ -62,10 +62,16 @@ const paymentIntegrationFormRef = ref<InstanceType<typeof PaymentIntegrationForm
 const isPaymentPending = ref(false);
 /** Known from the payment itself, before a refetched invoice can say so. */
 const isPaid = ref(false);
-const { isFormHeld, isFormOutOfReach, handleActionRequired } = usePaymentFormHold(
+const { isFormHeld, isFormOutOfReach, handleActionRequired, handleSubmitting } = usePaymentFormHold(
     isPaymentPending,
     isPaid,
 );
+
+/** The gateway has taken over: the payment is on its way and the form goes back under the hold. */
+const handlePaymentSubmitting = () => {
+    isPaymentPending.value = true;
+    handleSubmitting();
+};
 
 const notPayableMessage = computed(() => {
     if (!props.invoice || isPayable.value) return undefined;
@@ -455,7 +461,7 @@ const handlePaymentFailed = (error?: { code?: string }) => {
                                 @payment-success="handlePaymentSuccess"
                                 @payment-failed="handlePaymentFailed"
                                 @invalid="handlePaymentNotSubmitted"
-                                @submitting="isPaymentPending = true"
+                                @submitting="handlePaymentSubmitting"
                                 @action-required="handleActionRequired"
                                 @select="handleFormSelect"
                             />

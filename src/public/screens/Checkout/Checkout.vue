@@ -159,7 +159,7 @@ const isPaymentPending = ref(false);
  * Never unset: the session either completes, redirects, or ends on its own processing screen.
  */
 const isPaymentThrough = ref(false);
-const { isFormHeld, isFormOutOfReach, handleActionRequired } = usePaymentFormHold(
+const { isFormHeld, isFormOutOfReach, handleActionRequired, handleSubmitting } = usePaymentFormHold(
     isPaymentPending,
     isPaymentThrough,
 );
@@ -223,6 +223,7 @@ const handleSubmit = async () => {
 const handlePaymentSubmitting = () => {
     isPaymentPending.value = true;
     paymentErrorMessage.value = null;
+    handleSubmitting();
     saveFormStateForRedirect?.();
 };
 

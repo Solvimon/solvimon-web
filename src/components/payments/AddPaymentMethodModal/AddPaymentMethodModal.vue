@@ -16,7 +16,7 @@ const emit = defineEmits<AddPaymentMethodModalEmits>();
 const { $t } = useIntl();
 
 const paneRef = ref<InstanceType<typeof AddPaymentMethodPane>>();
-const { isAwaitingCustomer, isCovered } = useAddPaymentMethodPaneChrome(paneRef);
+const { isAwaitingCustomer, isSaving, isCovered } = useAddPaymentMethodPaneChrome(paneRef);
 /** The form below is through: the method is stored, so there is nothing left to save or cancel. */
 const isCompleted = computed(() => !!paneRef.value?.isCompleted);
 
@@ -68,6 +68,7 @@ const handleClose = () => {
 <template>
     <Modal
         no-click-away
+        :no-backdrop-close="isSaving"
         :no-close-button="isAwaitingCustomer"
         :show-modal="showModal"
         size="lg"
@@ -147,7 +148,7 @@ const handleClose = () => {
                 v-else
                 size="md"
                 intent="secondary"
-                class="sv-action sv-action--secondary sv-add-payment-method-modal__abandon w-full"
+                class="sv-action sv-action--secondary sv-action--full-width sv-add-payment-method-modal__abandon w-full"
                 @click="handleClose"
                 >{{ cancelLabel }}</Button
             >

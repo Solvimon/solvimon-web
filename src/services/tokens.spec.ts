@@ -92,6 +92,37 @@ describe('tokens service', () => {
             expect(mockRequest.mock.calls[0][0].options).toMatchObject({ method: 'POST' });
         });
 
+        // The handle is the whole credential, so signing in cannot depend on where the page is
+        // served from. A platform's hosted portal on a domain of its own and an embed on a
+        // merchant's site are both just origins the SDK happens to run on, and neither is named
+        // in the exchange — the API resolves the platform from the link, not from the request.
+        it('exchanges the same way on an origin that is neither Solvimon nor a hosted portal', () => {
+            const { location } = window;
+            Object.defineProperty(window, 'location', {
+                writable: true,
+                configurable: true,
+                value: new URL('https://shop.merchant.example/cart'),
+            });
+
+            try {
+                const { exchangeHandle } = createTokensService();
+                void exchangeHandle('cHVybF8x.random');
+
+                expect(mockRequest).toHaveBeenCalledWith(
+                    expect.objectContaining({
+                        url: 'https://api.test/v1/portal/token',
+                        data: { handle: 'cHVybF8x.random' },
+                    }),
+                );
+            } finally {
+                Object.defineProperty(window, 'location', {
+                    writable: true,
+                    configurable: true,
+                    value: location,
+                });
+            }
+        });
+
         // The handle is the credential: a bearer or a cookie would only leak something.
         it('sends neither a bearer nor credentials', async () => {
             const { exchangeHandle } = createTokensService();

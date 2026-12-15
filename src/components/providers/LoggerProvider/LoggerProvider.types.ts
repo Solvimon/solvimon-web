@@ -98,6 +98,8 @@ export type WarnCode =
     | 'ADYEN_INVALID_CONFIGURATION'
     | 'PAYMENT_INTEGRATION_NOT_RENDERABLE'
     | 'APPLE_PAY_FORM_INCOMPLETE'
+    /** The buyer's device has no Apple Pay. A domain it is not registered for is `APPLE_PAY_ERROR`. */
+    | 'APPLE_PAY_UNAVAILABLE'
     | 'CHECKOUT_FORM_STATE_NOT_SAVED'
     | 'CHECKOUT_SESSION_CLOSED'
     | 'CHECKOUT_SESSION_UPDATE_REFUSED'

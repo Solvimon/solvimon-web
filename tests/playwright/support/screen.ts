@@ -121,7 +121,13 @@ export function stripeElementsUpdates(page: Page): Promise<Record<string, unknow
 }
 
 export interface HostEvents {
-    logs: { level: string; code: string; message: string }[];
+    logs: {
+        level: string;
+        code: string;
+        message: string;
+        /** What the SDK said about the failure — the path a request failed on, and the like. */
+        context?: Record<string, unknown>;
+    }[];
     errors: string[];
     ready: number;
     /** The actions a screen handed back to the host, in order. */
@@ -160,6 +166,16 @@ export async function codesReported(page: Page): Promise<string[]> {
     const { logs } = await hostEvents(page);
 
     return logs.map(({ code }) => code);
+}
+
+/**
+ * The path of every request the SDK reported a failure for, which the log's context carries. What
+ * a test reads when the code cannot tell two failures apart but the endpoint can.
+ */
+export async function pathsReported(page: Page): Promise<string[]> {
+    const { logs } = await hostEvents(page);
+
+    return logs.flatMap(({ context }) => (typeof context?.path === 'string' ? [context.path] : []));
 }
 
 /** What the host was told: the log sink it passed, and the events the custom element dispatched. */

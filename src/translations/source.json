@@ -1147,6 +1147,10 @@
     "defaultMessage": "Available on demand items",
     "description": "Title for the block that offers the on-demand items of a subscription"
   },
+  "on_demand_payment_modal.abandon_button.label": {
+    "defaultMessage": "Stop and close",
+    "description": "Label of the button that leaves a payment step the gateway is waiting on the customer for"
+  },
   "pay_button.label.amount_and_payment_method": {
     "defaultMessage": "Pay {amount} with {type}",
     "description": "The label for the pay button when both the amount and the payment method are known"

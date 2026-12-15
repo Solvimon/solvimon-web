@@ -144,6 +144,7 @@ const {
     paneRef: addPaymentMethodRef,
     isActive: isAddingPaymentMethod,
     isSaving: isSavingPaymentMethod,
+    isAwaitingCustomer,
     open: openAddPaymentMethod,
     leave: leaveAddPaymentMethod,
     submit: submitPaymentMethod,
@@ -299,7 +300,21 @@ const handleDone = () => {
     emit('close');
 };
 
+/**
+ * The gateway is waiting on the customer inside the pane, and this is the one way out of it. It
+ * closes rather than stepping back: the save goes with the dialog, where a step back would leave
+ * it out behind a pane that looks idle.
+ */
+const handleAbandon = () => {
+    emit('close');
+};
+
 const handleCancel = () => {
+    if (isAwaitingCustomer.value) {
+        handleAbandon();
+        return;
+    }
+
     if (isPending.value) {
         return;
     }

@@ -1,7 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import type { ApiMock } from '../support/api-mock';
 import {
-    hostEvents,
     logsReported,
     mountPayInvoice,
     payInvoice,
@@ -366,9 +365,10 @@ test.describe('Pay invoice', () => {
                 mocks: { invoice: { status: 404, body: { message: 'Not found' } } },
             });
 
-            await expect
-                .poll(async () => (await hostEvents(page)).logs.map(({ level }) => level))
-                .toContain('error');
+            // The screen says so first: the same code reaches a host when the entry chunk itself
+            // fails to load, and then there would be no screen to say anything.
+            await expect(page.getByText(/something went wrong/i)).toBeVisible();
+            await expect.poll(() => logsReported(page)).toContain('error:INITIAL_DATA_LOAD_FAILED');
             await expect(payInvoice(page).payButton).toHaveCount(0);
         });
 

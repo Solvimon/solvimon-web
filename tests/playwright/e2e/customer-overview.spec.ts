@@ -415,9 +415,14 @@ test.describe('Customer overview', () => {
                 mocks: { invoices: { status: 500, body: { message: 'Boom' } } },
             });
 
-            await expect
-                .poll(async () => (await hostEvents(page)).logs.map(({ level }) => level))
-                .toContain('error');
+            // The screen says so first, so the log below belongs to a screen that did mount.
+            await expect(customerOverview(page).invoices).toContainText(
+                /could not load your invoices/i,
+            );
+            // `REQUEST_FAILED` rather than `INITIAL_DATA_LOAD_FAILED`: the list is the screen's own
+            // block, which renders its failure and does not take the load down with it, so the
+            // request service is the only thing that reports this one.
+            await expect.poll(() => logsReported(page)).toContain('error:REQUEST_FAILED');
         });
 
         test('says so when the next invoices cannot be loaded, and lets the customer retry', async ({

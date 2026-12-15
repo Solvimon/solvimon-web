@@ -286,7 +286,7 @@
     "on_demand_items_card.more_available": "+ {count} disponibili",
     "on_demand_items_card.order_button.label": "Acquista",
     "on_demand_items_card.title": "Articoli on demand disponibili",
-    "on_demand_payment_modal.abandon_button.label": "Interrompi e chiudi",
+  "on_demand_payment_modal.abandon_button.label": "Interrompi e chiudi",
     "pay_button.label.amount_and_payment_method": "Paga {amount} con {type}",
     "pay_button.label.amount_only": "Paga {amount}",
     "pay_button.label.default": "Paga",

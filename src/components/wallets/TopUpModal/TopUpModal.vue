@@ -144,7 +144,6 @@ const {
     paneRef: addPaymentMethodRef,
     isActive: isAddingPaymentMethod,
     isSaving: isSavingPaymentMethod,
-    isAwaitingCustomer,
     open: openAddPaymentMethod,
     leave: leaveAddPaymentMethod,
     submit: submitPaymentMethod,
@@ -301,20 +300,19 @@ const handleDone = () => {
 };
 
 /**
- * The gateway is waiting on the customer inside the pane, and this is the one way out of it. It
- * closes rather than stepping back: the save goes with the dialog, where a step back would leave
- * it out behind a pane that looks idle.
+ * Left a step the gateway was waiting on. The save goes with the dialog, but a top-up charged
+ * before it may still have gone through — the customer was told to check their balance, so the
+ * host is told to reload it rather than being left showing the one from before.
  */
 const handleAbandon = () => {
+    if (step.value === 'SUCCESS' || isTopUpUnconfirmed.value) {
+        emit('confirm');
+    }
+
     emit('close');
 };
 
 const handleCancel = () => {
-    if (isAwaitingCustomer.value) {
-        handleAbandon();
-        return;
-    }
-
     if (isPending.value) {
         return;
     }
@@ -371,6 +369,7 @@ watch(
         :is-payment-method-options-pending="isPaymentMethodOptionsPending"
         @confirm="handleConfirm"
         @cancel="handleCancel"
+        @abandon="handleAbandon"
         @payment-success="handlePaymentSuccess"
         @payment-failed="(error) => $emit('payment-failed', error)"
     >

@@ -1,5 +1,5 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
-import { defineComponent, nextTick } from 'vue';
+import { defineComponent, nextTick, ref } from 'vue';
 import type {
     Customer,
     Invoice,
@@ -35,6 +35,12 @@ vi.mock('@/composables/usePaymentMethodOptions', async () => {
     };
 });
 
+/** What the gateway is doing inside the form, which only the form knows. */
+const gatewayState = {
+    isPaymentPending: ref(false),
+    isAwaitingCustomer: ref(false),
+};
+
 vi.mock('@/public/components/PaymentMethodForm/PaymentMethodForm.vue', () => ({
     default: defineComponent({
         name: 'PaymentMethodFormStub',
@@ -47,7 +53,11 @@ vi.mock('@/public/components/PaymentMethodForm/PaymentMethodForm.vue', () => ({
         ],
         emits: ['success', 'failure'],
         setup(_props, { expose }) {
-            expose({ submit: vi.fn(), isPaymentPending: false });
+            expose({
+                submit: vi.fn(),
+                isPaymentPending: gatewayState.isPaymentPending,
+                isAwaitingCustomer: gatewayState.isAwaitingCustomer,
+            });
         },
         template: '<div data-testid="payment-method-form" />',
     }),
@@ -151,8 +161,12 @@ const preview = {
     invoice_amount_including_tax: { quantity: '290.40', currency: 'EUR' },
 } as unknown as Invoice;
 
-const mountModal = (props: Record<string, unknown> = {}) =>
-    mount(ChargeOnDemandModal, {
+const mountModal = (props: Record<string, unknown> = {}) => {
+    // The gateway's state outlives a mount, so every test starts with it idle.
+    gatewayState.isPaymentPending.value = false;
+    gatewayState.isAwaitingCustomer.value = false;
+
+    return mount(ChargeOnDemandModal, {
         props: {
             showModal: true,
             subscription,
@@ -168,6 +182,7 @@ const mountModal = (props: Record<string, unknown> = {}) =>
         },
         attachTo: document.body,
     });
+};
 
 const findForm = (wrapper: ReturnType<typeof mountModal>) =>
     wrapper.findComponent({ name: 'ChargeOnDemandEditorStub' });
@@ -683,6 +698,21 @@ describe('ChargeOnDemandModal', () => {
             findForm(wrapper).vm.$emit('add-payment-method');
             await flushPromises();
         };
+
+        // This dialog always fills the footer, so the way out stands in for its own buttons rather
+        // than the modal's — and its cancel is refused for as long as the save is out.
+        it('leaves a way out of a challenge the gateway never answers for', async () => {
+            const wrapper = mountModal();
+            await openAddPaymentMethod(wrapper);
+
+            gatewayState.isPaymentPending.value = true;
+            gatewayState.isAwaitingCustomer.value = true;
+            await nextTick();
+
+            await wrapper.find('.sv-on-demand-modal__abandon').trigger('click');
+
+            expect(wrapper.emitted('close')).toHaveLength(1);
+        });
 
         it("loads the subscription's payment method options through its customer when it opens", () => {
             mountModal();

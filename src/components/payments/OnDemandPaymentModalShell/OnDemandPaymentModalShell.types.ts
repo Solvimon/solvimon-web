@@ -22,6 +22,12 @@ export interface OnDemandPaymentModalShellProps {
 export interface OnDemandPaymentModalShellEmits {
     (e: 'confirm'): void;
     (e: 'cancel'): void;
+    /**
+     * The customer left a step the gateway was waiting on them for. Its own event, not `cancel`:
+     * a host's cancel is guarded on its save being out, which is exactly when this happens, and
+     * in most of them it steps back to the pane the customer came from rather than closing.
+     */
+    (e: 'abandon'): void;
     (e: 'payment-success'): void;
     (e: 'payment-failed', error: unknown): void;
 }

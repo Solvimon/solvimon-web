@@ -98,7 +98,7 @@ defineExpose({
                 size="md"
                 intent="secondary"
                 class="sv-action sv-action--secondary sv-action--full-width sv-on-demand-modal__abandon w-full"
-                @click="$emit('cancel')"
+                @click="$emit('abandon')"
                 >{{ abandonButtonText }}</Button
             >
             <slot v-else name="footer" />

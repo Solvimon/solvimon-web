@@ -32,7 +32,7 @@ interface TestConfig {
 
 /** What the tests read back, so the host side of the contract can be asserted on too. */
 interface RecordedEvents {
-    logs: { level: string; code: string; message: string }[];
+    logs: Pick<LogEntry, 'level' | 'code' | 'message' | 'context'>[];
     errors: string[];
     ready: number;
     /** The actions a screen hands back to the host, which is where those flows end. */

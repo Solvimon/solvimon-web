@@ -1,6 +1,7 @@
 import { test, expect, type Page, type Request } from '@playwright/test';
 import {
     hostEvents,
+    codesReported,
     logsReported,
     mountSubscriptionDetails,
     subscriptionDetails,
@@ -196,7 +197,7 @@ test.describe('Properties a host changes after mount', () => {
         await setProperty(page, 'solvimon-subscription-details', 'locale', 'nl');
         await expect
             .poll(async () =>
-                (await hostEvents(page)).logs.filter(({ code }) => code === 'UNSUPPORTED_LOCALE'),
+                (await codesReported(page)).filter((code) => code === 'UNSUPPORTED_LOCALE'),
             )
             .toHaveLength(1);
 

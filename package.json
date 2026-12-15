@@ -68,7 +68,7 @@
         "translations:check": "node ./scripts/check-translations.mjs",
         "translations:compile": "formatjs compile 'src/translations/source.json' --out-file 'src/translations/locales/en-US.json'",
         "translations:extract": "formatjs extract 'src/**/*.{ts,vue}*' --ignore='**/*.d.ts' --out-file 'src/translations/source.json' --flatten --additional-function-names '$t'",
-        "type-check": "vue-tsc --noEmit -p tsconfig.json --composite false",
+        "type-check": "vue-tsc --noEmit -p tsconfig.json --composite false && vue-tsc --noEmit -p tests/playwright/tsconfig.json --composite false",
         "type-check:declarations": "vue-tsc --declaration --emitDeclarationOnly -p tsconfig.json --composite false",
         "types:check-consumer": "node ./scripts/ci/check-consumer-types.mjs",
         "types:check-published": "node ./scripts/ci/check-published-types.mjs",

@@ -11,7 +11,10 @@
         "playwright.consumer.config.ts",
         "global.config.ts",
         "scripts/**/*.ts",
-        "commitlint.config.ts"
+        "commitlint.config.ts",
+        "tests/app/src/**/*.ts",
+        "tests/app/src/**/*.vue",
+        "tests/app/vite.config.ts"
     ],
     "exclude": [
         "src/**/__tests__/*",
@@ -38,6 +41,10 @@
         "types": ["vitest/globals"],
         "paths": {
             "@/*": ["./src/*"],
+            // The test app imports the package as a host does. Pointing the specifier at the
+            // sources behind that entry keeps this check runnable without a build; `dist` is what
+            // `test:consumer-host:types` checks against.
+            "@solvimon/solvimon-web/core": ["./src/public/core/index.ts"],
             "vue": ["./node_modules/vue/dist/vue.d.ts"],
             "vue/*": ["./node_modules/vue/*"]
         },

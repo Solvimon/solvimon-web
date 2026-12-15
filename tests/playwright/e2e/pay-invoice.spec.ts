@@ -352,22 +352,15 @@ test.describe('Pay invoice', () => {
     });
 
     test.describe('failure modes', () => {
-        test('says so when the invoice cannot be loaded', async ({ page }) => {
-            api = await mountPayInvoice(page, {
-                mocks: { invoice: { status: 404, body: { message: 'Not found' } } },
-            });
-
-            await expect(page.getByText(/something went wrong/i)).toBeVisible();
-        });
-
-        test('reports an invoice that cannot be loaded', async ({ page }) => {
+        test('says so and reports when the invoice cannot be loaded', async ({ page }) => {
             api = await mountPayInvoice(page, {
                 mocks: { invoice: { status: 404, body: { message: 'Not found' } } },
             });
 
             // The screen says so first: the same code reaches a host when the entry chunk itself
-            // fails to load, and then there would be no screen to say anything.
-            await expect(page.getByText(/something went wrong/i)).toBeVisible();
+            // fails to load, and then there would be no screen to say anything. Matched exactly,
+            // because a payment that fails says "Something went wrong while saving your…" too.
+            await expect(page.getByText('Something went wrong', { exact: true })).toBeVisible();
             await expect.poll(() => logsReported(page)).toContain('error:INITIAL_DATA_LOAD_FAILED');
             await expect(payInvoice(page).payButton).toHaveCount(0);
         });

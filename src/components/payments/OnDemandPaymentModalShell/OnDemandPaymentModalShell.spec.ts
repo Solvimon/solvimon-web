@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { defineComponent, h, ref, type Ref } from 'vue';
+import { Comment, defineComponent, Fragment, h, ref, type Ref, type VNode } from 'vue';
 import OnDemandPaymentModalShell from './OnDemandPaymentModalShell.vue';
 
 const { paneState } = vi.hoisted(() => ({
@@ -42,17 +42,30 @@ vi.mock('@solvimon/solvimon-ui', async () => {
                 noCloseButton: Boolean,
             },
             setup(props, { slots }) {
-                // The real modal draws its own two buttons only for a caller that fills no footer.
-                return () =>
-                    h('div', [
-                        slots.body?.(),
-                        slots.footer
-                            ? h('div', { class: 'modal__footer' }, slots.footer())
-                            : h('div', { class: 'modal__own-actions' }, [
-                                  props.cancelButtonText,
-                                  props.confirmButtonText,
-                              ]),
-                    ]);
+                // As `renderSlot` does: a footer slot that renders no element is not an empty
+                // footer — the modal draws its own pair in its place.
+                // Vue's own rule, which recurses: a fragment counts only for what is inside it,
+                // so a `v-if` that is false leaves a comment and the slot reads as empty.
+                const hasContent = (nodes: VNode[]): boolean =>
+                    nodes.some((node) => {
+                        if (node.type === Comment) return false;
+                        if (node.type === Fragment) return hasContent(node.children as VNode[]);
+
+                        return true;
+                    });
+
+                const footerContent = () => {
+                    const rendered = slots.footer?.() ?? [];
+
+                    return hasContent(rendered)
+                        ? h('div', { class: 'modal__footer' }, rendered)
+                        : h('div', { class: 'modal__own-actions' }, [
+                              props.cancelButtonText,
+                              props.confirmButtonText,
+                          ]);
+                };
+
+                return () => h('div', [slots.body?.(), footerContent()]);
             },
         }),
     });
@@ -99,10 +112,25 @@ describe('OnDemandPaymentModalShell', () => {
 
         expect(modalOf(wrapper).props('isLoading')).toBe(false);
         expect(modalOf(wrapper).props('noCloseButton')).toBe(true);
-        // Neither the host's actions nor the dialog's own: both would be refused until it is
-        // answered, so the footer is filled and empty rather than left to the modal.
+        // Neither the host's actions nor the dialog's own pair, which a confirm among them would
+        // be refused until the challenge is answered.
         expect(wrapper.find('.host-action').exists()).toBe(false);
         expect(wrapper.find('.modal__own-actions').exists()).toBe(false);
+    });
+
+    // Never an empty footer: the modal draws its own pair in place of one that renders nothing,
+    // and with the close button gone this is the only way out of a challenge nothing answers for.
+    it('leaves one way out while the gateway waits on the customer', async () => {
+        const wrapper = mountShell();
+        paneState.isAwaitingCustomer.value = true;
+        await wrapper.setProps({ isPending: true });
+
+        const abandon = wrapper.find('.sv-on-demand-modal__abandon');
+        expect(abandon.exists()).toBe(true);
+
+        await abandon.trigger('click');
+
+        expect(wrapper.emitted('cancel')).toHaveLength(1);
     });
 
     it('offers its actions again once the gateway takes the answer', async () => {

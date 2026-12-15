@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { getApplePayAbsence, isApplePayMerchantValidationError } from './applePayAvailability';
 
 type ApplePaySessionStub = { canMakePayments: () => boolean };
@@ -78,6 +80,23 @@ describe('isApplePayMerchantValidationError', () => {
         error.name = 'ERROR';
 
         expect(isApplePayMerchantValidationError(error)).toBe(true);
+    });
+
+    // The wording is the gateway's, matched on because nothing else distinguishes a domain it
+    // refused. Read from the installed bundle rather than copied, so an upgrade that rewords it
+    // fails here instead of quietly filing every unregistered domain under "something went wrong".
+    it('matches the wording the installed gateway bundle still raises', () => {
+        const bundle = readFileSync(
+            resolve(
+                process.cwd(),
+                'node_modules/@adyen/adyen-web/dist/es/components/ApplePay/ApplePay.js',
+            ),
+            'utf8',
+        );
+        const raised = /onError:\w+=>\{[^}]*?new \w+\("ERROR","([^"]+)"/.exec(bundle)?.[1];
+
+        expect(raised).toBe('ApplePay - Something went wrong on ApplePayService');
+        expect(isApplePayMerchantValidationError(new Error(raised!))).toBe(true);
     });
 
     it('leaves every other Apple Pay error alone', () => {

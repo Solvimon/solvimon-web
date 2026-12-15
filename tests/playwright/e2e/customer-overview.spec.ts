@@ -423,6 +423,7 @@ test.describe('Customer overview', () => {
             // block, which renders its failure and does not take the load down with it, so the
             // request service is the only thing that reports this one.
             await expect.poll(() => logsReported(page)).toContain('error:REQUEST_FAILED');
+            expect(await logsReported(page)).not.toContain('error:INITIAL_DATA_LOAD_FAILED');
         });
 
         test('says so when the next invoices cannot be loaded, and lets the customer retry', async ({

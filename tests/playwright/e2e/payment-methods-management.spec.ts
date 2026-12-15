@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import type { ApiMock } from '../support/api-mock';
 import {
     hostEvents,
+    logsReported,
     mountPaymentMethodsManagement,
     paymentMethodsManagement,
     type MountOptions,
@@ -312,6 +313,13 @@ test.describe('Payment methods management', () => {
             api = await mountPaymentMethodsManagement(page, {
                 portalObject: aCustomerPortalObject({ type: 'INIT_PRICING_PLAN_SUBSCRIPTION' }),
             });
+
+            // The refusal itself first: `page.goto` resolves on the load event, before the
+            // element has mounted anything, so the absences below hold for a page that has not
+            // booted yet.
+            await expect.poll(() => logsReported(page)).toContain('error:PORTAL_TYPE_NOT_ALLOWED');
+            // The element refuses above the session, so the token is never exchanged either.
+            expect(api.calls('accessToken')).toEqual([]);
 
             await expect(paymentMethodsManagement(page).addButton).toHaveCount(0);
             expect(api.calls('customer')).toEqual([]);

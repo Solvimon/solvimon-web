@@ -2,6 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import type { ApiMock } from '../support/api-mock';
 import {
     hostEvents,
+    logsReported,
+    subscriptionCancellationModal,
     mountSubscriptionDetails,
     subscriptionDetails,
     type MountOptions,
@@ -193,10 +195,14 @@ test.describe('Subscription details', () => {
                 .last()
                 .click();
 
-            // What only the 500 puts up, and the one thing that says the screen has seen it:
-            // `waitForCall` resolves when the request is recorded, before it is even answered, so
-            // the absences below would hold for a screen that has not reacted yet.
-            await expect(ui.cancellationError).toBeVisible();
+            // `waitForCall` resolves when the request is recorded, before it is answered, so the
+            // absences below would hold for a screen that has not seen the refusal yet.
+            await expect(subscriptionCancellationModal(page).error).toBeVisible();
+            await expect
+                .poll(() => logsReported(page))
+                .toContain('error:SUBSCRIPTION_CANCELLATION_FAILED');
+            expect(api.calls('cancelSubscription')).toHaveLength(1);
+
             await expect(ui.cancellationSuccess).toHaveCount(0);
             await expect(ui.cancelButton).toBeVisible();
         });
@@ -273,16 +279,7 @@ test.describe('Subscription details', () => {
             // The screen says so first: the same code reaches a host when the entry chunk itself
             // fails to load, and then there would be no screen to say anything.
             await expect(subscriptionDetails(page).error).toBeVisible();
-            // Both halves of the report: the code is what a host branches on, the level what it
-            // alerts on.
-            await expect
-                .poll(async () =>
-                    (await hostEvents(page)).logs.some(
-                        ({ level, code }) =>
-                            level === 'error' && code === 'INITIAL_DATA_LOAD_FAILED',
-                    ),
-                )
-                .toBe(true);
+            await expect.poll(() => logsReported(page)).toContain('error:INITIAL_DATA_LOAD_FAILED');
         });
 
         test('says so when the wallets cannot be loaded', async ({ page }) => {
@@ -304,18 +301,12 @@ test.describe('Subscription details', () => {
                 portalObject: aCustomerPortalObject({ type: 'INIT_PRICING_PLAN_SUBSCRIPTION' }),
             });
 
-            // The refusal itself first: `page.goto` resolves on the load event, before the element
-            // has mounted anything, so the absences below would hold for a page that has not
-            // booted yet. The element refuses above the session, so there is no token exchange to
-            // anchor on — the report to the host is what says it got that far.
-            await expect
-                .poll(async () =>
-                    (await hostEvents(page)).logs.some(
-                        ({ level, code }) =>
-                            level === 'error' && code === 'PORTAL_TYPE_NOT_ALLOWED',
-                    ),
-                )
-                .toBe(true);
+            // The refusal itself first: `page.goto` resolves on the load event, before the
+            // element has mounted anything, so the absences below hold for a page that has not
+            // booted yet.
+            await expect.poll(() => logsReported(page)).toContain('error:PORTAL_TYPE_NOT_ALLOWED');
+            // The element refuses above the session, so the token is never exchanged either.
+            expect(api.calls('accessToken')).toEqual([]);
             await expect(subscriptionDetails(page).screen).toHaveCount(0);
             expect(api.calls('subscription')).toEqual([]);
         });

@@ -130,6 +130,24 @@ export interface HostEvents {
     cancelled: string[];
 }
 
+/** The cancellation modal belongs to no one screen: both the details and management screens open it. */
+export function subscriptionCancellationModal(page: Page) {
+    return {
+        error: page.locator('.sv-subscription-cancellation-modal__error'),
+    };
+}
+
+/**
+ * Every log the host received, as `level:code`. Both halves matter — the code is what a host
+ * branches on, the level what it alerts on — and polling the list rather than a predicate says
+ * what *was* logged when the one expected is missing.
+ */
+export async function logsReported(page: Page): Promise<string[]> {
+    const { logs } = await hostEvents(page);
+
+    return logs.map(({ level, code }) => `${level}:${code}`);
+}
+
 /** What the host was told: the log sink it passed, and the events the custom element dispatched. */
 export function hostEvents(page: Page): Promise<HostEvents> {
     return page.evaluate((): HostEvents => {

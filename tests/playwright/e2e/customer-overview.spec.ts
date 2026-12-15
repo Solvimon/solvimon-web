@@ -3,6 +3,7 @@ import type { ApiMock } from '../support/api-mock';
 import {
     customerOverview,
     hostEvents,
+    logsReported,
     mountCustomerOverview,
     type MountOptions,
 } from '../support/customerOverview';
@@ -474,6 +475,13 @@ test.describe('Customer overview', () => {
             api = await mountCustomerOverview(page, {
                 portalObject: aCustomerPortalObject({ type: 'INIT_PRICING_PLAN_SUBSCRIPTION' }),
             });
+
+            // The refusal itself first: `page.goto` resolves on the load event, before the
+            // element has mounted anything, so the absences below hold for a page that has not
+            // booted yet.
+            await expect.poll(() => logsReported(page)).toContain('error:PORTAL_TYPE_NOT_ALLOWED');
+            // The element refuses above the session, so the token is never exchanged either.
+            expect(api.calls('accessToken')).toEqual([]);
 
             await expect(customerOverview(page).screen).toHaveCount(0);
             expect(api.calls('customer')).toEqual([]);

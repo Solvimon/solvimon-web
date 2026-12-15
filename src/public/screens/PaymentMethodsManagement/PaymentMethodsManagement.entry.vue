@@ -22,6 +22,7 @@ defineProps<SolvimonPaymentMethodsManagementEntryProps>();
                 #default="{
                     customer,
                     paymentMethods,
+                    hasPaymentMethodsError,
                     paymentMethodOptions,
                     isLoading,
                     refreshPaymentMethods,
@@ -36,6 +37,7 @@ defineProps<SolvimonPaymentMethodsManagementEntryProps>();
                     v-else-if="customer"
                     :is-loading="isLoading"
                     :payment-methods="paymentMethods"
+                    :has-payment-methods-error="hasPaymentMethodsError"
                     :payment-method-options="paymentMethodOptions"
                     :customer="customer"
                     @set-default="refreshPaymentMethods"

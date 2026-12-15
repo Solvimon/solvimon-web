@@ -5,6 +5,7 @@ import type { PaymentMethodsManagementProps } from './PaymentMethodsManagement.t
 import ScreenTitle from '@/components/shared/ScreenTitle/ScreenTitle.vue';
 import { ContentWithAsideLayout } from '@/layouts';
 import PaymentMethodsList from '@/components/payments/PaymentMethodsList/PaymentMethodsList.vue';
+import LoadFailedNotice from '@/components/shared/LoadFailedNotice.vue';
 import PaymentMethodForm from '@/public/components/PaymentMethodForm/PaymentMethodForm.vue';
 import { useAddPaymentMethodRedirectReturn } from '@/composables/useAddPaymentMethodRedirectReturn';
 import { useStoredPaymentMethodDoneLabel } from '@/composables/useStoredPaymentMethodDoneLabel';
@@ -136,7 +137,13 @@ const closeButtonLabel = computed(() =>
                     })
                 "
             >
+                <!-- An empty list would read as "you have none", which is not what happened. -->
+                <LoadFailedNotice
+                    v-if="hasPaymentMethodsError"
+                    class="sv-payment-methods-management__list-error"
+                />
                 <PaymentMethodsList
+                    v-else
                     :payment-methods="paymentMethods"
                     @set-default="emit('set-default')"
                     @delete="emit('delete')"

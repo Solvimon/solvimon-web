@@ -18,6 +18,7 @@ vi.mock('@/composables/useCustomerWalletBalances', () => ({
 
 vi.mock('@/composables/useLoadInitialData', () => ({
     useLoadInitialData: mockUseLoadInitialData,
+    recoverable: (service: unknown) => service,
 }));
 
 vi.mock('@/components/providers', async () => {

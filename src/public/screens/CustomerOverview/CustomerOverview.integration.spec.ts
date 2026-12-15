@@ -25,7 +25,7 @@ const {
     paymentMethodsState: {} as { items: { value: unknown[] }; options?: unknown },
     mockFetchAll: vi.fn(() => Promise.resolve()),
     mockFetchInitial: vi.fn(),
-    mockFetchWalletBalances: vi.fn(),
+    mockFetchWalletBalances: vi.fn().mockResolvedValue(undefined),
     shippedState: { value: false },
     mockCheckShipped: vi.fn(),
     customerState: { roles: undefined as string[] | undefined },

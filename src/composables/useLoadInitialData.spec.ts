@@ -1,6 +1,20 @@
 import { defineComponent, h, nextTick } from 'vue';
-import { mount } from '@vue/test-utils';
-import { useLoadInitialData } from './useLoadInitialData';
+import { flushPromises, mount } from '@vue/test-utils';
+import { recoverable, useLoadInitialData } from './useLoadInitialData';
+import { providerMockLogger } from '@/test-utils/providerMock';
+
+vi.mock('@/components/providers/LoggerProvider/composables/useLogger', async () => {
+    const { providerMockLogger } = await import('@/test-utils/providerMock');
+    return { useLogger: () => providerMockLogger };
+});
+
+const mountWith = (...services: Promise<unknown>[]) =>
+    mount(
+        defineComponent({
+            setup: () => useLoadInitialData(...services),
+            render: () => h('div'),
+        }),
+    );
 
 describe('useLoadInitialData', () => {
     beforeEach(() => {
@@ -65,6 +79,45 @@ describe('useLoadInitialData', () => {
         await nextTick();
         await Promise.resolve();
         await nextTick();
+
+        expect(wrapper.vm.isLoading).toBe(false);
+    });
+
+    it('reports a failed service to the host and stops loading', async () => {
+        const failure = new Error('Request failed with status 500');
+
+        const wrapper = mountWith(Promise.reject(failure));
+        await flushPromises();
+
+        expect(wrapper.vm.isLoading).toBe(false);
+        expect(providerMockLogger.error).toHaveBeenCalledWith(
+            'INITIAL_DATA_LOAD_FAILED',
+            'Failed to load initial data',
+            {},
+            failure,
+        );
+    });
+
+    it('says nothing to the host when a recoverable service fails', async () => {
+        const wrapper = mountWith(recoverable(Promise.reject(new Error('Boom'))));
+        await flushPromises();
+
+        expect(wrapper.vm.isLoading).toBe(false);
+        expect(providerMockLogger.error).not.toHaveBeenCalled();
+    });
+
+    it('still waits for a recoverable service before it stops loading', async () => {
+        let fail: (reason: Error) => void;
+        const pending = new Promise<void>((_, reject) => {
+            fail = reject;
+        });
+
+        const wrapper = mountWith(recoverable(pending));
+        await flushPromises();
+        expect(wrapper.vm.isLoading).toBe(true);
+
+        fail!(new Error('Boom'));
+        await flushPromises();
 
         expect(wrapper.vm.isLoading).toBe(false);
     });

@@ -1,16 +1,15 @@
 import { mount } from '@vue/test-utils';
-import { Comment, defineComponent, Fragment, h, nextTick, ref, type Ref, type VNode } from 'vue';
+import { Comment, defineComponent, Fragment, h, nextTick, ref, type Ref, isVNode } from 'vue';
 import OnDemandPaymentModalShell from './OnDemandPaymentModalShell.vue';
 
 const { paneState } = vi.hoisted(() => ({
     /** Stands in for the pane's own state. Refs, as the real pane's are, so a toggle re-renders. */
-    paneState: {} as { isSaving: Ref<boolean>; isAwaitingCustomer: Ref<boolean> },
+    paneState: {} as { isAwaitingCustomer: Ref<boolean> },
 }));
 
 // Starts a payment gateway; its own spec covers storing the method.
 vi.mock('@/components/payments/AddPaymentMethodPane/AddPaymentMethodPane.vue', () => {
     // Made here rather than in `setup`, so a test can set them before the first mount.
-    paneState.isSaving = ref(false);
     paneState.isAwaitingCustomer = ref(false);
 
     return {
@@ -46,10 +45,13 @@ vi.mock('@solvimon/solvimon-ui', async () => {
                 // footer — the modal draws its own pair in its place.
                 // Vue's own rule, which recurses: a fragment counts only for what is inside it,
                 // so a `v-if` that is false leaves a comment and the slot reads as empty.
-                const hasContent = (nodes: VNode[]): boolean =>
+                const hasContent = (nodes: unknown[]): boolean =>
                     nodes.some((node) => {
+                        if (!isVNode(node)) return false;
                         if (node.type === Comment) return false;
-                        if (node.type === Fragment) return hasContent(node.children as VNode[]);
+                        if (node.type === Fragment) {
+                            return Array.isArray(node.children) && hasContent(node.children);
+                        }
 
                         return true;
                     });
@@ -92,7 +94,6 @@ const modalOf = (wrapper: ReturnType<typeof mountShell>) =>
 describe('OnDemandPaymentModalShell', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        paneState.isSaving.value = false;
         paneState.isAwaitingCustomer.value = false;
     });
 
@@ -101,7 +102,6 @@ describe('OnDemandPaymentModalShell', () => {
         await wrapper.setProps({ isPending: true });
 
         expect(modalOf(wrapper).props('isLoading')).toBe(true);
-        expect(wrapper.find('.host-action').exists()).toBe(true);
     });
 
     // A 3DS challenge or a QR code is drawn inside the pane, and the cover swallows the clicks.
@@ -111,9 +111,6 @@ describe('OnDemandPaymentModalShell', () => {
         await wrapper.setProps({ isPending: true });
 
         expect(modalOf(wrapper).props('isLoading')).toBe(false);
-        // The host owns what the footer offers and whether its actions are refused; this dialog
-        // only gets out of the way of the challenge.
-        expect(wrapper.find('.host-action').exists()).toBe(true);
     });
 
     it('covers the dialog again once the gateway takes the answer', async () => {

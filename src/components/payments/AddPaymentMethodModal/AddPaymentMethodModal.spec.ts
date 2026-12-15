@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { Comment, defineComponent, Fragment, h, ref, type Ref, type VNode } from 'vue';
+import { Comment, defineComponent, Fragment, h, ref, type Ref, isVNode } from 'vue';
 import type { Customer, PaymentMethodOptionsResponse } from '@solvimon/solvimon-types';
 import AddPaymentMethodModal from './AddPaymentMethodModal.vue';
 
@@ -61,22 +61,28 @@ vi.mock('@solvimon/solvimon-ui', async () => {
                 cancelButtonText: String,
                 isLoading: Boolean,
                 noCloseButton: Boolean,
+                noBackdropClose: Boolean,
             },
             emits: ['confirm', 'close'],
             setup(props, { slots, emit }) {
                 // Vue's own rule, which recurses: a footer slot that renders no element is not an
                 // empty footer — the modal draws its own pair in its place.
-                const hasContent = (nodes: VNode[]): boolean =>
+                const hasContent = (nodes: unknown[]): boolean =>
                     nodes.some((node) => {
+                        if (!isVNode(node)) return false;
                         if (node.type === Comment) return false;
-                        if (node.type === Fragment) return hasContent(node.children as VNode[]);
+                        if (node.type === Fragment) {
+                            return Array.isArray(node.children) && hasContent(node.children);
+                        }
 
                         return true;
                     });
 
-                const footer = () =>
-                    hasContent(slots.footer?.() ?? [])
-                        ? [h('div', { class: 'modal__footer' }, slots.footer!())]
+                const footer = () => {
+                    const rendered = slots.footer?.() ?? [];
+
+                    return hasContent(rendered)
+                        ? [h('div', { class: 'modal__footer' }, rendered)]
                         : [
                               h(
                                   'button',
@@ -89,6 +95,7 @@ vi.mock('@solvimon/solvimon-ui', async () => {
                                   props.cancelButtonText,
                               ),
                           ];
+                };
 
                 return () =>
                     props.showModal
@@ -251,6 +258,26 @@ describe('AddPaymentMethodModal', () => {
 
         // A Save would be refused until the challenge is answered, and the X is gone — so the one
         // action left is the way out, which a footer rendering nothing would not have given.
+        // `no-click-away` guards only Escape; the backdrop has a prop of its own, and without it a
+        // stray click beside the dialog would drop a save the gateway is still working on.
+        it('does not let the backdrop drop a save that is out', async () => {
+            const wrapper = mountComponent();
+            paneState.isSaving.value = true;
+            await wrapper.setProps({ subTitle: 'refresh' });
+
+            expect(wrapper.findComponent({ name: 'ModalStub' }).props('noBackdropClose')).toBe(
+                true,
+            );
+
+            paneState.isAwaitingCustomer.value = true;
+            await wrapper.setProps({ subTitle: 'again' });
+
+            // Still out, challenge or not: only the action the customer presses abandons it.
+            expect(wrapper.findComponent({ name: 'ModalStub' }).props('noBackdropClose')).toBe(
+                true,
+            );
+        });
+
         it('offers one way out while the gateway waits on the customer', async () => {
             const wrapper = mountComponent();
             paneState.isSaving.value = true;

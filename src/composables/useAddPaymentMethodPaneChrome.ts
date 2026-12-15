@@ -3,6 +3,8 @@ import { computed, type ComputedRef, type Ref } from 'vue';
 interface PaneChrome {
     /** The gateway has handed the customer something to answer inside the pane. */
     isAwaitingCustomer: ComputedRef<boolean>;
+    /** A save is out, challenge or not. What must not be dropped by a stray click. */
+    isSaving: ComputedRef<boolean>;
     /** Whether the dialog covers itself: the gateway is working and there is nothing to do. */
     isCovered: ComputedRef<boolean>;
 }
@@ -30,9 +32,11 @@ export function useAddPaymentMethodPaneChrome(
     pane: Ref<AddPaymentMethodPane | undefined>,
 ): PaneChrome {
     const isAwaitingCustomer = computed(() => !!pane.value?.isAwaitingCustomer);
+    const isSaving = computed(() => !!pane.value?.isSaving);
 
     return {
         isAwaitingCustomer,
-        isCovered: computed(() => !!pane.value?.isSaving && !isAwaitingCustomer.value),
+        isSaving,
+        isCovered: computed(() => isSaving.value && !isAwaitingCustomer.value),
     };
 }

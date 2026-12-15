@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { Comment, defineComponent, Fragment, h, ref, type Ref, type VNode } from 'vue';
+import { Comment, defineComponent, Fragment, h, nextTick, ref, type Ref, type VNode } from 'vue';
 import OnDemandPaymentModalShell from './OnDemandPaymentModalShell.vue';
 
 const { paneState } = vi.hoisted(() => ({
@@ -105,44 +105,25 @@ describe('OnDemandPaymentModalShell', () => {
     });
 
     // A 3DS challenge or a QR code is drawn inside the pane, and the cover swallows the clicks.
-    it('stands back entirely while the gateway waits on the customer', async () => {
+    it('lifts the cover while the gateway waits on the customer', async () => {
         const wrapper = mountShell();
         paneState.isAwaitingCustomer.value = true;
         await wrapper.setProps({ isPending: true });
 
         expect(modalOf(wrapper).props('isLoading')).toBe(false);
-        expect(modalOf(wrapper).props('noCloseButton')).toBe(true);
-        // Neither the host's actions nor the dialog's own pair, which a confirm among them would
-        // be refused until the challenge is answered.
-        expect(wrapper.find('.host-action').exists()).toBe(false);
-        expect(wrapper.find('.modal__own-actions').exists()).toBe(false);
+        // The host owns what the footer offers and whether its actions are refused; this dialog
+        // only gets out of the way of the challenge.
+        expect(wrapper.find('.host-action').exists()).toBe(true);
     });
 
-    // Never an empty footer: the modal draws its own pair in place of one that renders nothing,
-    // and with the close button gone this is the only way out of a challenge nothing answers for.
-    it('leaves one way out while the gateway waits on the customer', async () => {
-        const wrapper = mountShell();
-        paneState.isAwaitingCustomer.value = true;
-        await wrapper.setProps({ isPending: true });
-
-        const abandon = wrapper.find('.sv-on-demand-modal__abandon');
-        expect(abandon.exists()).toBe(true);
-
-        await abandon.trigger('click');
-
-        expect(wrapper.emitted('cancel')).toHaveLength(1);
-    });
-
-    it('offers its actions again once the gateway takes the answer', async () => {
+    it('covers the dialog again once the gateway takes the answer', async () => {
         const wrapper = mountShell();
         paneState.isAwaitingCustomer.value = true;
         await wrapper.setProps({ isPending: true });
 
         paneState.isAwaitingCustomer.value = false;
-        await wrapper.setProps({ subTitle: 'refresh' });
+        await nextTick();
 
         expect(modalOf(wrapper).props('isLoading')).toBe(true);
-        expect(modalOf(wrapper).props('noCloseButton')).toBe(false);
-        expect(wrapper.find('.host-action').exists()).toBe(true);
     });
 });

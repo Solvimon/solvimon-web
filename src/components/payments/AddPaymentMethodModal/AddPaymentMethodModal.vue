@@ -16,7 +16,6 @@ const emit = defineEmits<AddPaymentMethodModalEmits>();
 const { $t } = useIntl();
 
 const paneRef = ref<InstanceType<typeof AddPaymentMethodPane>>();
-const isSaving = computed(() => !!paneRef.value?.isSaving);
 const { isAwaitingCustomer, isCovered } = useAddPaymentMethodPaneChrome(paneRef);
 /** The form below is through: the method is stored, so there is nothing left to save or cancel. */
 const isCompleted = computed(() => !!paneRef.value?.isCompleted);
@@ -57,8 +56,9 @@ const paymentMethodOptions = computed(() => {
 /** The gateway owns a save once it is out, so the customer cannot leave it half done. */
 const handleClose = () => {
     // A save the gateway owns is not the customer's to drop — unless it is waiting on them, when
-    // this is the only way out of a challenge it never answers for.
-    if (isSaving.value && !isAwaitingCustomer.value) return;
+    // this is the only way out of a challenge it never answers for. Which is `isCovered`: the
+    // dialog refuses to close for exactly as long as it covers itself.
+    if (isCovered.value) return;
 
     hasOptionsLoadFailed.value = false;
     emit('close');

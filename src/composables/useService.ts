@@ -15,6 +15,10 @@ type Service<TArgs extends unknown[], TResponse> = (...args: TArgs) => Promise<T
 
 type UseServiceState<TData, TArgs extends unknown[], TFetchResult = TData> = {
     data: Ref<TData>;
+    /**
+     * Rejects on a failed call, where the lists keep their failure to themselves. A caller that
+     * fires it and does not await it has to catch, or the rejection lands on the host's page.
+     */
     execute: (...args: TArgs) => Promise<TFetchResult>;
     apiStatus: Ref<ApiStatus>;
     isPending: ComputedRef<boolean>;

@@ -2,14 +2,16 @@ import { mount } from '@vue/test-utils';
 import { defineComponent, h, ref, shallowRef } from 'vue';
 import SubscriptionDetailsEntryView from './SubscriptionDetails.entry.view.vue';
 
-const { subscriptionState, mockFetchSubscription, mockLogError } = vi.hoisted(() => ({
-    subscriptionState: {} as {
-        subscription: { value: unknown };
-        error: { value: Error | null };
-    },
-    mockFetchSubscription: vi.fn(),
-    mockLogError: vi.fn(),
-}));
+const { subscriptionState, mockFetchSubscription, mockFetchWalletBalances, mockLogError } =
+    vi.hoisted(() => ({
+        subscriptionState: {} as {
+            subscription: { value: unknown };
+            error: { value: Error | null };
+        },
+        mockFetchSubscription: vi.fn(),
+        mockFetchWalletBalances: vi.fn(),
+        mockLogError: vi.fn(),
+    }));
 
 vi.mock('@/composables/useSubscription', () => ({
     useSubscription: () => ({
@@ -39,7 +41,7 @@ vi.mock('@/composables/useCustomerWalletBalances', () => ({
     useCustomerWalletBalances: () => ({
         walletBalances: ref(undefined),
         apiStatus: ref('DONE'),
-        fetch: () => Promise.resolve(),
+        fetch: mockFetchWalletBalances,
     }),
 }));
 
@@ -64,6 +66,7 @@ type SlotProps = {
     subscription: unknown;
     error: Error | null;
     refreshSubscription: () => Promise<unknown>;
+    refreshWalletBalances: () => Promise<unknown>;
 };
 
 const mountView = () => {
@@ -97,6 +100,7 @@ describe('SubscriptionDetails entry view', () => {
         subscriptionState.subscription = shallowRef(undefined);
         subscriptionState.error = ref(null);
         mockFetchSubscription.mockResolvedValue(undefined);
+        mockFetchWalletBalances.mockResolvedValue(undefined);
     });
 
     it('hands on the error when the subscription could not be loaded at all', () => {
@@ -105,6 +109,13 @@ describe('SubscriptionDetails entry view', () => {
         const slotProps = mountView();
 
         expect(slotProps().error).toStrictEqual(new Error('Not found'));
+    });
+
+    it('settles a failed wallet balance reload rather than leaving it rejected', async () => {
+        const slotProps = mountView();
+        mockFetchWalletBalances.mockRejectedValueOnce(new Error('Network error'));
+
+        await expect(slotProps().refreshWalletBalances()).resolves.toBeUndefined();
     });
 
     it('keeps the subscription on screen when reloading it fails', async () => {

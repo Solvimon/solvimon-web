@@ -80,6 +80,13 @@ const walletBalanceItems = computed(() =>
 );
 
 const hasWalletBalancesError = computed(() => walletBalancesApiStatus.value === ApiStatus.Failed);
+
+/**
+ * Handed to the screen, which fires it at an event and forgets it. The failure is kept in
+ * `apiStatus` for the screen to show, and reported by the request service; the rejection itself
+ * would otherwise reach the host's page, where nothing of the SDK can answer for it.
+ */
+const refreshWalletBalances = () => fetchWalletBalances().catch(() => {});
 </script>
 
 <template>
@@ -96,7 +103,7 @@ const hasWalletBalancesError = computed(() => walletBalancesApiStatus.value === 
         :has-wallet-balances-error="hasWalletBalancesError"
         :is-loading="isLoading"
         :error="loadError"
-        :refresh-wallet-balances="fetchWalletBalances"
+        :refresh-wallet-balances="refreshWalletBalances"
         :refresh-payment-methods="fetchPaymentMethods"
         :refresh-subscription="refreshSubscription"
     />

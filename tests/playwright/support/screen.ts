@@ -128,6 +128,11 @@ export interface HostEvents {
     actions: { action: string; detail: Record<string, unknown> }[];
     /** The events the host cancelled, in order. */
     cancelled: string[];
+    /**
+     * Rejections the SDK left unhandled. They surface on the host's page, where nothing of the
+     * SDK can answer for them, so each one is a defect however harmless the call that left it.
+     */
+    unhandledRejections: string[];
 }
 
 /** The cancellation modal belongs to no one screen: both the details and management screens open it. */
@@ -213,6 +218,7 @@ export function hostEvents(page: Page): Promise<HostEvents> {
         const ready = read('ready');
         const actions = read('actions');
         const cancelled = read('cancelled');
+        const unhandledRejections = read('unhandledRejections');
 
         return {
             logs: Array.isArray(logs) ? logs : [],
@@ -220,6 +226,7 @@ export function hostEvents(page: Page): Promise<HostEvents> {
             ready: typeof ready === 'number' ? ready : 0,
             actions: Array.isArray(actions) ? actions : [],
             cancelled: Array.isArray(cancelled) ? cancelled : [],
+            unhandledRejections: Array.isArray(unhandledRejections) ? unhandledRejections : [],
         };
     });
 }

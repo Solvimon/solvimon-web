@@ -39,6 +39,8 @@ interface RecordedEvents {
     actions: { action: string; detail: Record<string, unknown> }[];
     /** The events the host cancelled, in order, as `cancelEvents` asked. */
     cancelled: string[];
+    /** Rejections the SDK left unhandled, which reach the host's page rather than its `onLog`. */
+    unhandledRejections: string[];
 }
 
 declare global {
@@ -50,8 +52,20 @@ declare global {
 
 const screenContainer = ref<HTMLDivElement | null>(null);
 
-const events: RecordedEvents = { logs: [], errors: [], ready: 0, actions: [], cancelled: [] };
+const events: RecordedEvents = {
+    logs: [],
+    errors: [],
+    ready: 0,
+    actions: [],
+    cancelled: [],
+    unhandledRejections: [],
+};
 window.__SOLVIMON_EVENTS__ = events;
+
+window.addEventListener('unhandledrejection', (event) => {
+    const { reason } = event;
+    events.unhandledRejections.push(reason instanceof Error ? reason.message : String(reason));
+});
 
 const testConfig = window.__SOLVIMON_TEST_CONFIG__;
 

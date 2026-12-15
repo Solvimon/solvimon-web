@@ -83,6 +83,14 @@ const subscriptionPaymentMethod = computed(() =>
     (props.paymentMethods ?? []).find(({ id }) => id === props.subscription?.payment_method_id),
 );
 
+/** A subscription that names no method is missing nothing; one whose method is missing is. */
+const hasMissingPaymentMethod = computed(
+    () =>
+        Boolean(props.hasPaymentMethodsError) &&
+        Boolean(props.subscription?.payment_method_id) &&
+        !subscriptionPaymentMethod.value,
+);
+
 /**
  * The one subscription this screen is about, so a wallet shared with others offers only the
  * top-ups billed on it.
@@ -244,10 +252,11 @@ const title = computed<string>(() =>
             />
 
             <CustomerPaymentMethods
-                v-if="subscriptionPaymentMethod"
+                v-if="subscriptionPaymentMethod || hasMissingPaymentMethod"
                 class="sv-subscription-details__payment-method"
                 :is-loading="isLoading"
-                :payment-methods="[subscriptionPaymentMethod]"
+                :payment-methods="subscriptionPaymentMethod ? [subscriptionPaymentMethod] : []"
+                :has-error="hasMissingPaymentMethod"
                 :configuration="{ showViewAllButton: false, showAddButton: false }"
             />
 

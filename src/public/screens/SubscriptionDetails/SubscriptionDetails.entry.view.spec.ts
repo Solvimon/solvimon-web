@@ -28,7 +28,11 @@ vi.mock('@/composables/useCustomer', () => ({
 }));
 
 vi.mock('@/composables/usePaymentMethods', () => ({
-    usePaymentMethods: () => ({ items: ref([]), fetchAll: () => Promise.resolve() }),
+    usePaymentMethods: () => ({
+        items: ref([]),
+        error: ref(null),
+        fetchAll: () => Promise.resolve(),
+    }),
 }));
 
 vi.mock('@/composables/useCustomerWalletBalances', () => ({

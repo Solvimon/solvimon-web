@@ -305,6 +305,7 @@ const mountComponent = ({
     currentPricingId,
     subscription = mockSubscription,
     paymentMethods = [savedPaymentMethod],
+    paymentMethodsError = null,
     isLoading = false,
     extraEnabledPricingIds = [] as string[],
     subscriptionError = null,
@@ -315,6 +316,7 @@ const mountComponent = ({
 }: {
     currentPricingId?: string;
     paymentMethods?: PaymentMethod[];
+    paymentMethodsError?: Error | null;
     isLoading?: boolean;
     extraEnabledPricingIds?: string[];
     subscriptionError?: Error | null;
@@ -363,7 +365,11 @@ const mountComponent = ({
         get: mockGet,
         error: ref(subscriptionError),
     });
-    mockUsePaymentMethods.mockReturnValue({ items: ref(paymentMethods), fetchAll: mockFetchAll });
+    mockUsePaymentMethods.mockReturnValue({
+        items: ref(paymentMethods),
+        error: ref(paymentMethodsError),
+        fetchAll: mockFetchAll,
+    });
     mockUseUpgradePreview.mockReturnValue({
         invoice: preview.invoice ?? ref({ id: 'invo_preview' }),
         isPending: preview.isPending ?? ref(false),
@@ -587,6 +593,29 @@ describe('SubscriptionManagement', () => {
             await wrapper.find('.sv-subscription-management__update').trigger('click');
             await flushPromises();
         };
+
+        const listError = (wrapper: ReturnType<typeof mountComponent>) =>
+            wrapper.find('.sv-subscription-management__payment-methods-error');
+
+        it('says the stored methods could not be read, rather than offering an empty picker', () => {
+            const wrapper = mountComponent({
+                currentPricingId: 'pri_5000',
+                paymentMethods: [],
+                paymentMethodsError: new Error('Boom'),
+            });
+
+            expect(listError(wrapper).exists()).toBe(true);
+        });
+
+        // A reload that fails leaves the methods already read in place, and those still pay.
+        it('says nothing when it still has methods to offer', () => {
+            const wrapper = mountComponent({
+                currentPricingId: 'pri_5000',
+                paymentMethodsError: new Error('Boom'),
+            });
+
+            expect(listError(wrapper).exists()).toBe(false);
+        });
 
         it("offers every stored method the API can charge, not only the subscription's own", () => {
             const wrapper = mountComponent({

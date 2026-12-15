@@ -170,13 +170,17 @@ vi.mock('@/public/components/CustomerPaymentMethods/CustomerPaymentMethods.vue',
         props: {
             paymentMethods: { type: Array, default: () => [] },
             isLoading: Boolean,
+            hasError: Boolean,
             configuration: { type: Object, default: undefined },
         },
         setup(props) {
             return () =>
                 h(
                     'div',
-                    { class: 'sv-customer-payment-methods-stub' },
+                    {
+                        class: 'sv-customer-payment-methods-stub',
+                        'data-has-error': String(props.hasError),
+                    },
                     (props.paymentMethods as { card?: { last_four_digits?: string } }[])
                         .map(({ card }) => card?.last_four_digits)
                         .join(','),
@@ -620,6 +624,25 @@ describe('SubscriptionDetails', () => {
                 subscription: subscriptionWithPaymentMethod,
                 paymentMethods: [otherPaymentMethod],
             });
+
+            expect(wrapper.find('.sv-subscription-details__payment-method').exists()).toBe(false);
+        });
+
+        it('says the method could not be read when the stored ones failed to load', () => {
+            const wrapper = mountComponent({
+                subscription: subscriptionWithPaymentMethod,
+                paymentMethods: [],
+                hasPaymentMethodsError: true,
+            });
+            const block = wrapper.find('.sv-subscription-details__payment-method');
+
+            expect(block.exists()).toBe(true);
+            expect(block.attributes('data-has-error')).toBe('true');
+        });
+
+        // A subscription that names no method is missing nothing, failed read or not.
+        it('leaves the block out when the subscription names no method', () => {
+            const wrapper = mountComponent({ paymentMethods: [], hasPaymentMethodsError: true });
 
             expect(wrapper.find('.sv-subscription-details__payment-method').exists()).toBe(false);
         });

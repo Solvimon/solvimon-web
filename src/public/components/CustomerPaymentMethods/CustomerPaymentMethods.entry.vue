@@ -17,10 +17,11 @@ defineProps<SolvimonCustomerPaymentMethodsEntryProps>();
         :allowed-portal-types="['CUSTOMER']"
     >
         <CustomerPaymentMethodsView v-bind="$props">
-            <template #default="{ paymentMethods, isLoading }">
+            <template #default="{ paymentMethods, hasError, isLoading }">
                 <CustomerPaymentMethods
                     :configuration="configuration"
                     :payment-methods="paymentMethods"
+                    :has-error="hasError"
                     :is-loading="isLoading"
                 />
             </template>

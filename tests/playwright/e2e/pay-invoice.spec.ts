@@ -364,6 +364,22 @@ test.describe('Pay invoice', () => {
             await expect(payInvoice(page).payButton).toHaveCount(0);
         });
 
+        test('says the stored methods could not be read, rather than asking for a card again', async ({
+            page,
+        }) => {
+            api = await mountLoaded(page, {
+                mocks: { paymentMethods: { status: 500, body: { message: 'Boom' } } },
+            });
+            const ui = payInvoice(page);
+
+            await expect(ui.storedPaymentMethodsError).toBeVisible();
+            // Paying with a new method still works: only reading the stored ones failed.
+            await expect(ui.payButton).toBeVisible();
+            await expect
+                .poll(() => logsReported(page))
+                .toContain('error:PAYMENT_METHODS_LOAD_FAILED');
+        });
+
         test('refuses a portal object meant for another screen', async ({ page }) => {
             api = await mountPayInvoice(page, {
                 portalObject: {

@@ -39,7 +39,11 @@ const refreshSubscription = () =>
 
 const { customer, get: fetchCustomer } = useCustomer({ customerId });
 
-const { items: paymentMethods, fetchAll: fetchPaymentMethods } = usePaymentMethods({ customerId });
+const {
+    items: paymentMethods,
+    error: paymentMethodsError,
+    fetchAll: fetchPaymentMethods,
+} = usePaymentMethods({ customerId });
 
 const {
     walletBalances,
@@ -85,6 +89,7 @@ const hasWalletBalancesError = computed(() => walletBalancesApiStatus.value === 
         :schedules-data="schedulesData"
         :customer="customer"
         :payment-methods="paymentMethods"
+        :has-payment-methods-error="Boolean(paymentMethodsError)"
         :wallet-balances="walletBalanceItems"
         :on-demand-items="onDemandItems"
         :on-demand-schedule-id="onDemandScheduleId"

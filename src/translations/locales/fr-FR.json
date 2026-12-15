@@ -408,6 +408,7 @@
     "payments.sepa_mandate.recurrence_unnamed": "Ce compte bancaire sera utilisé automatiquement pour régler les factures suivantes jusqu’à ce que vous révoquiez ce mandat.",
     "payments.sepa_mandate.refund_rights": "Vous bénéficiez du droit d’être remboursé par votre banque selon les conditions décrites dans la convention que vous avez passée avec elle. Une demande de remboursement doit être présentée dans les 8 semaines suivant la date de débit de votre compte. Vos droits sont expliqués dans un document que vous pouvez obtenir auprès de votre banque.",
     "payments.sepa_mandate.title": "Mandat de prélèvement SEPA — paiements récurrents",
+    "payments.stored_methods_load_failed": "Impossible de charger vos moyens de paiement enregistrés. Veuillez réessayer plus tard.",
     "portal.not_available.description": "Contactez le service client si vous pensez qu’il s’agit d’une erreur.",
     "portal.not_available.title": "Cette page n’est plus disponible.",
     "portal.unverified.message": "Vérifiez votre connexion et réessayez.",

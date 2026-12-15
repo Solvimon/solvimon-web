@@ -39,6 +39,7 @@ import {
 } from '@/services/subscriptions';
 import SubscriptionCancellationSuccess from '@/components/subscriptions/SubscriptionCancellationSuccess/SubscriptionCancellationSuccess.vue';
 import SecurePaymentsKPI from '@/components/payments/SecurePaymentsKPI/SecurePaymentsKPI.vue';
+import PaymentMethodsLoadFailedNotice from '@/components/payments/PaymentMethodsLoadFailedNotice.vue';
 import SubscriptionManagementForm from '@/components/subscriptions/SubscriptionManagement/SubscriptionManagementForm.vue';
 import SubscriptionManagementSummary from '@/components/subscriptions/SubscriptionManagement/SubscriptionManagementSummary.vue';
 import SubscriptionManagementSuccess from '@/components/subscriptions/SubscriptionManagement/SubscriptionManagementSuccess.vue';
@@ -106,7 +107,11 @@ const {
     subscriptionId: props.configuration.subscriptionId,
 });
 
-const { items: paymentMethods, fetchAll: fetchPaymentMethods } = usePaymentMethods({
+const {
+    items: paymentMethods,
+    error: paymentMethodsError,
+    fetchAll: fetchPaymentMethods,
+} = usePaymentMethods({
     customerId: portal.value.customer_id,
 });
 
@@ -136,6 +141,14 @@ const refreshSubscription = () =>
  */
 const chargeablePaymentMethods = computed(() =>
     paymentMethods.value.filter((paymentMethod) => isChargeable(paymentMethod, subscription.value)),
+);
+
+/**
+ * Only with nothing to pick from: a reload that fails leaves the methods already read in place,
+ * and an empty picker reads as "you have none", which is not what happened.
+ */
+const hasPaymentMethodsError = computed(
+    () => Boolean(paymentMethodsError.value) && !chargeablePaymentMethods.value.length,
 );
 
 const hasExpiredPaymentMethod = computed(() =>
@@ -838,6 +851,12 @@ const submitButtonAttrs = computed(() => {
                 v-if="confirmedVariant"
                 class="sv-subscription-management__cancellation-success"
                 :variant="confirmedVariant"
+            />
+
+            <!-- Above the form, where the method to pay the change with is picked. -->
+            <PaymentMethodsLoadFailedNotice
+                v-if="contentState === 'form' && hasPaymentMethodsError"
+                class="sv-subscription-management__payment-methods-error"
             />
 
             <SubscriptionManagementSuccess

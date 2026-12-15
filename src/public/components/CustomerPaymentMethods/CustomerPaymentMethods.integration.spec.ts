@@ -58,6 +58,11 @@ vi.mock('@solvimon/solvimon-ui', async () => {
             emits: ['confirm', 'close'],
             template: '<div data-testid="modal-stub"><slot name="body" /></div>',
         }),
+        ErrorNotification: defineComponent({
+            name: 'ErrorNotificationStub',
+            props: ['title'],
+            template: '<div data-testid="error-notification">{{ title }}</div>',
+        }),
     });
 });
 
@@ -317,6 +322,27 @@ describe('CustomerPaymentMethods component', () => {
         const wrapper = mountComponent({ onViewAll: vi.fn() });
 
         expect(wrapper.find('.sv-payment-methods__show-more').exists()).toBe(false);
+    });
+
+    it('says the methods could not be read, rather than offering to add a first one', () => {
+        const wrapper = mount(CustomerPaymentMethods, {
+            props: { isLoading: false, paymentMethods: [], hasError: true },
+            global: { stubs: { teleport: true } },
+        });
+
+        expect(wrapper.text()).toContain('Your saved payment methods could not be loaded');
+        expect(wrapper.text()).not.toContain('Add payment method');
+    });
+
+    // A reload that fails leaves what was already read in place; hiding it would lose more.
+    it('keeps the methods it has when a later read fails', () => {
+        const wrapper = mount(CustomerPaymentMethods, {
+            props: { isLoading: false, paymentMethods: [createPaymentMethod()], hasError: true },
+            global: { stubs: { teleport: true } },
+        });
+
+        expect(wrapper.findComponent({ name: 'PaymentMethodStub' }).exists()).toBe(true);
+        expect(wrapper.text()).not.toContain('Your saved payment methods could not be loaded');
     });
 
     it('keeps the options a partial configuration leaves out at their default', () => {

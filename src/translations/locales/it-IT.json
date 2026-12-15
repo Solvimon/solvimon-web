@@ -408,6 +408,7 @@
     "payments.sepa_mandate.recurrence_unnamed": "Questo conto bancario sarà utilizzato automaticamente per pagare le fatture successive fino a quando non revocherai questo mandato.",
     "payments.sepa_mandate.refund_rights": "Nell'ambito dei tuoi diritti, hai diritto a un rimborso dalla tua banca secondo i termini e le condizioni dell'accordo con la tua banca. Devi richiedere il rimborso entro 8 settimane dalla data di addebito sul tuo conto. Puoi richiedere alla tua banca una dichiarazione che illustri i tuoi diritti.",
     "payments.sepa_mandate.title": "Mandato SEPA Direct Debit — pagamenti ricorrenti",
+    "payments.stored_methods_load_failed": "Impossibile caricare i tuoi metodi di pagamento salvati. Riprova più tardi.",
     "portal.not_available.description": "Contatta l'assistenza clienti se pensi che si tratti di un errore.",
     "portal.not_available.title": "Questo contenuto non è più disponibile.",
     "portal.unverified.message": "Controlla la connessione e riprova.",

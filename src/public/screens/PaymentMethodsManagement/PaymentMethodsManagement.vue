@@ -5,7 +5,7 @@ import type { PaymentMethodsManagementProps } from './PaymentMethodsManagement.t
 import ScreenTitle from '@/components/shared/ScreenTitle/ScreenTitle.vue';
 import { ContentWithAsideLayout } from '@/layouts';
 import PaymentMethodsList from '@/components/payments/PaymentMethodsList/PaymentMethodsList.vue';
-import LoadFailedNotice from '@/components/shared/LoadFailedNotice.vue';
+import PaymentMethodsLoadFailedNotice from '@/components/payments/PaymentMethodsLoadFailedNotice.vue';
 import PaymentMethodForm from '@/public/components/PaymentMethodForm/PaymentMethodForm.vue';
 import { useAddPaymentMethodRedirectReturn } from '@/composables/useAddPaymentMethodRedirectReturn';
 import { useStoredPaymentMethodDoneLabel } from '@/composables/useStoredPaymentMethodDoneLabel';
@@ -142,7 +142,7 @@ const closeButtonLabel = computed(() =>
                     when there is nothing to show: a reload that fails leaves the methods already
                     read in place, and hiding those behind this would lose more than it says.
                 -->
-                <LoadFailedNotice
+                <PaymentMethodsLoadFailedNotice
                     v-if="hasPaymentMethodsError && !paymentMethods.length"
                     class="sv-payment-methods-management__list-error"
                 />

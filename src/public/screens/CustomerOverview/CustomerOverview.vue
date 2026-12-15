@@ -261,6 +261,7 @@ useActiveScheduleWarning(subscriptions.items);
                 :configuration="configuration?.paymentMethods"
                 :is-loading="isLoading"
                 :payment-methods="shownPaymentMethods"
+                :has-error="Boolean(paymentMethods.error.value)"
                 :on-view-all="() => openPaymentMethodsModal('LIST')"
                 :on-add="() => openPaymentMethodsModal('ADD_PAYMENT_METHOD')"
                 :has-no-payment-method-options="hasNoPaymentMethodOptions"

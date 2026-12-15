@@ -71,6 +71,7 @@ const mountEntryView = async (loadedInvoice: Invoice = invoice) => {
     });
     mockUsePaymentMethods.mockReturnValue({
         items: ref(storedPaymentMethods),
+        error: ref(null),
         fetchAll: vi.fn().mockResolvedValue(undefined),
     });
 

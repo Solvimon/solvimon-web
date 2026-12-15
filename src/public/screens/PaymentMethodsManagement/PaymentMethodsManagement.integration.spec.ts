@@ -56,9 +56,9 @@ vi.mock('@solvimon/solvimon-ui', async () => {
 
 // ─── Component stubs ──────────────────────────────────────────────────────────
 
-vi.mock('@/components/shared/LoadFailedNotice.vue', () => ({
+vi.mock('@/components/payments/PaymentMethodsLoadFailedNotice.vue', () => ({
     default: defineComponent({
-        name: 'LoadFailedNoticeStub',
+        name: 'PaymentMethodsLoadFailedNoticeStub',
         setup: () => () => h('div', { 'data-testid': 'load-failed-stub' }),
     }),
 }));

@@ -1635,6 +1635,10 @@
     "defaultMessage": "SEPA Direct Debit mandate — recurring payments",
     "description": "Title of the SEPA direct debit mandate shown inside the SEPA payment form"
   },
+  "payments.stored_methods_load_failed": {
+    "defaultMessage": "Your saved payment methods could not be loaded. Please try again later.",
+    "description": "Shown in place of the payment methods a customer stored before, when reading them failed"
+  },
   "portal.not_available.description": {
     "defaultMessage": "Contact customer support if you think this is a mistake.",
     "description": "Shown below the notice that an element is no longer available"

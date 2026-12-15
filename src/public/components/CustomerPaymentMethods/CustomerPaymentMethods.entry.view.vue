@@ -16,5 +16,10 @@ const { isLoading } = useLoadInitialData('customer-payment-methods', paymentMeth
 </script>
 
 <template>
-    <slot name="default" :payment-methods="paymentMethods.items.value" :is-loading="isLoading" />
+    <slot
+        name="default"
+        :payment-methods="paymentMethods.items.value"
+        :has-error="Boolean(paymentMethods.error.value)"
+        :is-loading="isLoading"
+    />
 </template>

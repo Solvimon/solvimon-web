@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import type { CustomerPaymentMethodsProps } from './CustomerPaymentMethods.types';
 import CustomerPaymentMethodsBlock from '@/components/customer/CustomerPaymentMethodsBlock/CustomerPaymentMethodsBlock.vue';
 import Skeleton from '@/components/shared/Skeleton.vue';
+import PaymentMethodsLoadFailedNotice from '@/components/payments/PaymentMethodsLoadFailedNotice.vue';
 import { useActionDispatchProvider } from '@/components/providers';
 import { resolveConfiguration } from '@/utils/configuration';
 
@@ -22,6 +23,11 @@ const props = defineProps<
         hasNoPaymentMethodOptions?: boolean;
         /** Set by a host that shows fewer methods than the customer has, as the customer overview does. */
         hasMorePaymentMethods?: boolean;
+        /**
+         * The stored methods could not be read. An empty block would read as "you have none",
+         * which is not what happened.
+         */
+        hasError?: boolean;
     }
 >();
 
@@ -38,6 +44,11 @@ const { dispatchAction } = useActionDispatchProvider();
         variant="section"
         class="sv-payment-methods sv-root sv-component sv-loading h-72"
         data-testid="customer-payment-methods-skeleton"
+    />
+    <!-- Only with nothing to show: a reload that fails leaves the methods already read in place. -->
+    <PaymentMethodsLoadFailedNotice
+        v-else-if="hasError && !paymentMethods.length"
+        class="sv-payment-methods sv-root sv-component"
     />
     <CustomerPaymentMethodsBlock
         v-else

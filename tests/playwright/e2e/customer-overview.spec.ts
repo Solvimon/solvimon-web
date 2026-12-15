@@ -409,6 +409,21 @@ test.describe('Customer overview', () => {
             );
         });
 
+        test('says the stored methods could not be read, rather than showing none', async ({
+            page,
+        }) => {
+            api = await mountLoaded(page, {
+                mocks: { paymentMethods: { status: 500, body: { message: 'Boom' } } },
+            });
+            const methods = customerOverview(page).paymentMethods;
+
+            await expect(methods).toContainText(/could not be loaded/i);
+            await expect(methods).not.toContainText(/any payment methods yet/i);
+            await expect
+                .poll(() => logsReported(page))
+                .toContain('error:PAYMENT_METHODS_LOAD_FAILED');
+        });
+
         test('reports invoices that cannot be loaded', async ({ page }) => {
             api = await mountCustomerOverview(page, {
                 mocks: { invoices: { status: 500, body: { message: 'Boom' } } },

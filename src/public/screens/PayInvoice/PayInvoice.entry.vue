@@ -26,6 +26,7 @@ defineProps<SolvimonPayInvoiceEntryProps>();
                     countryCode,
                     paymentMethodOptions,
                     paymentMethods,
+                    hasPaymentMethodsError,
                     paymentAttempts,
                     downloadService,
                     refresh,
@@ -39,6 +40,7 @@ defineProps<SolvimonPayInvoiceEntryProps>();
                     :country-code="countryCode"
                     :payment-method-options="paymentMethodOptions"
                     :payment-methods="paymentMethods"
+                    :has-payment-methods-error="hasPaymentMethodsError"
                     :configuration="configuration"
                     :payment-attempts="paymentAttempts ?? []"
                     :download-service="downloadService"

@@ -1405,6 +1405,11 @@ export interface PayInvoiceProps extends BaseScreenProps {
     paymentMethodOptions?: PaymentMethodOptionsResponse;
     /** The customer's stored methods; those this invoice can be charged to are offered first. */
     paymentMethods?: PaymentMethod[];
+    /**
+     * The stored methods could not be read. Offering only the form would ask a customer who has a
+     * card stored to type another one in.
+     */
+    hasPaymentMethodsError?: boolean;
     paymentAttempts?: Payment[];
     countryCode?: string;
     amount?: Amount;

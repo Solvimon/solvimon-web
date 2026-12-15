@@ -8,9 +8,7 @@ import { useLogger } from '@/components/providers/LoggerProvider/composables/use
  * call itself has already been reported by the request service.
  */
 export function recoverable(service: Promise<unknown>): Promise<unknown> {
-    // Resolved rather than caught directly: `useLoadInitialData` takes whatever `Promise.all`
-    // takes, so a caller handing it something that is not a promise must not break here either.
-    return Promise.resolve(service).catch(() => undefined);
+    return service.catch(() => undefined);
 }
 
 export function useLoadInitialData(...services: Promise<unknown | void>[]) {

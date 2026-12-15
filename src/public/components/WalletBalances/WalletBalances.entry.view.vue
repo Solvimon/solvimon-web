@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { SolvimonWalletBalancesEntryProps } from './WalletBalances.entry.types';
 import { useCustomerWalletBalances } from '@/composables/useCustomerWalletBalances';
-import { useLoadInitialData } from '@/composables/useLoadInitialData';
+import { recoverable, useLoadInitialData } from '@/composables/useLoadInitialData';
 
 const props = defineProps<SolvimonWalletBalancesEntryProps>();
 
@@ -11,7 +11,7 @@ const customerWalletBalances = useCustomerWalletBalances({ customerId });
 
 const { walletBalances } = customerWalletBalances;
 
-const { isLoading } = useLoadInitialData(customerWalletBalances.fetch());
+const { isLoading } = useLoadInitialData(recoverable(customerWalletBalances.fetch()));
 </script>
 
 <template>

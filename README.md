@@ -694,6 +694,7 @@ The SDK emits structured log entries via the [`onLog`](#error-logging) callback.
 | `AUTO_TOP_UP_SAVE_FAILED`                    | Failed to save the automatic top-up rule                          |
 | `CHECKOUT_SESSION_LOAD_FAILED`               | Failed to load the checkout session                               |
 | `CHECKOUT_SESSION_UPDATE_FAILED`             | Failed to save the checkout session                               |
+| `COLLECTION_LOAD_FAILED`                     | Failed to load a list                                             |
 | `INITIAL_DATA_LOAD_FAILED`                   | Failed to load initial data                                       |
 | `INTEGRATION_ERROR`                          | Unhandled error in payment submission flow                        |
 | `INVALID_COUNTRY_CODE`                       | invalid country code provided:…                                   |

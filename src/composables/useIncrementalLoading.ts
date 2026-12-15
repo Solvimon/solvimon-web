@@ -1,7 +1,8 @@
 import { ApiStatus, type ApiCollectionResponse } from '@solvimon/solvimon-types';
 import { getPaginatedFullList, isApiSuccessCollectionResponse } from '@solvimon/solvimon-ui';
 import { computed, ref, shallowRef } from 'vue';
-import { toError } from '@/utils/error';
+import { isReported, toError } from '@/utils/error';
+import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
 
 export function useIncrementalLoading<T>({
     initialData = [],
@@ -10,6 +11,8 @@ export function useIncrementalLoading<T>({
     initialData?: T[];
     service: (page: number) => Promise<ApiCollectionResponse<T>>;
 }) {
+    const logger = useLogger();
+
     const items = shallowRef<T[]>(initialData);
     const status = ref<ApiStatus>(ApiStatus.Initial);
     const error = ref<Error | null>(null);
@@ -19,6 +22,21 @@ export function useIncrementalLoading<T>({
 
     /** Only the latest request may write: a refresh supersedes whatever was in flight before it. */
     let latestRequest = 0;
+
+    /**
+     * The list keeps its own failure, so nothing above it ever sees one. That is right for a call
+     * the request service has already reported — the host hears it once, from the layer that knows
+     * the endpoint. It is not right for anything else that comes out of the fetch: a payload that
+     * will not map, a mapper that throws. Those reach here unreported, and the list going quietly
+     * empty is all a host would ever learn of them.
+     */
+    const reported = (failure: Error) => {
+        if (!isReported(failure)) {
+            logger.error('COLLECTION_LOAD_FAILED', 'Failed to load a list', {}, failure);
+        }
+
+        return failure;
+    };
 
     const loadPage = async (pageNumber: number, { replace = false } = {}) => {
         // A refresh always runs; another page waits until nothing is in flight
@@ -36,10 +54,13 @@ export function useIncrementalLoading<T>({
 
             if (request !== latestRequest) return;
 
-            // Check if we get a valid response
+            // A 200 that is not a collection is a failed load, not an empty one: taking it for
+            // the latter leaves the customer told they have none of whatever this lists.
+            // `fetchAll` has always thrown here; this is the same answer on the paged path.
             if (!isApiSuccessCollectionResponse(response)) {
-                status.value = ApiStatus.Done;
-                return;
+                throw new Error(
+                    'message' in response ? response.message : 'Expected a collection response',
+                );
             }
 
             // Check if there is a next batch
@@ -51,7 +72,7 @@ export function useIncrementalLoading<T>({
         } catch (err) {
             if (request !== latestRequest) return;
 
-            error.value = toError(err);
+            error.value = reported(toError(err));
             status.value = ApiStatus.Failed;
         }
     };
@@ -79,7 +100,7 @@ export function useIncrementalLoading<T>({
         } catch (err) {
             if (request !== latestRequest) return;
 
-            error.value = toError(err);
+            error.value = reported(toError(err));
             status.value = ApiStatus.Failed;
         }
     };

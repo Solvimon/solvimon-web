@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { defineComponent, h, ref, type Ref } from 'vue';
+import { Comment, defineComponent, Fragment, h, ref, type Ref, type VNode } from 'vue';
 import type { Customer, PaymentMethodOptionsResponse } from '@solvimon/solvimon-types';
 import AddPaymentMethodModal from './AddPaymentMethodModal.vue';
 
@@ -64,10 +64,19 @@ vi.mock('@solvimon/solvimon-ui', async () => {
             },
             emits: ['confirm', 'close'],
             setup(props, { slots, emit }) {
-                // The real modal draws its own two buttons only for a caller that fills no footer.
+                // Vue's own rule, which recurses: a footer slot that renders no element is not an
+                // empty footer — the modal draws its own pair in its place.
+                const hasContent = (nodes: VNode[]): boolean =>
+                    nodes.some((node) => {
+                        if (node.type === Comment) return false;
+                        if (node.type === Fragment) return hasContent(node.children as VNode[]);
+
+                        return true;
+                    });
+
                 const footer = () =>
-                    slots.footer
-                        ? [h('div', { class: 'modal__footer' }, slots.footer())]
+                    hasContent(slots.footer?.() ?? [])
+                        ? [h('div', { class: 'modal__footer' }, slots.footer!())]
                         : [
                               h(
                                   'button',
@@ -240,16 +249,20 @@ describe('AddPaymentMethodModal', () => {
             expect(await cover(wrapper)).toBe(true);
         });
 
-        // Save and Cancel are both refused until the challenge is answered, and the X does nothing.
-        it('offers nothing of its own while the gateway waits on the customer', async () => {
+        // A Save would be refused until the challenge is answered, and the X is gone — so the one
+        // action left is the way out, which a footer rendering nothing would not have given.
+        it('offers one way out while the gateway waits on the customer', async () => {
             const wrapper = mountComponent();
             paneState.isSaving.value = true;
             paneState.isAwaitingCustomer.value = true;
             await wrapper.setProps({ subTitle: 'refresh' });
 
-            const modal = wrapper.findComponent({ name: 'ModalStub' });
-            expect(modal.props('noCloseButton')).toBe(true);
-            expect(wrapper.find('.modal__footer').text()).toBe('');
+            expect(wrapper.findComponent({ name: 'ModalStub' }).props('noCloseButton')).toBe(true);
+            expect(wrapper.find('.modal__confirm').exists()).toBe(false);
+
+            await wrapper.find('.sv-add-payment-method-modal__abandon').trigger('click');
+
+            expect(wrapper.emitted('close')).toHaveLength(1);
         });
     });
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Modal } from '@solvimon/solvimon-ui';
+import { Button, Modal } from '@solvimon/solvimon-ui';
 import { computed, ref } from 'vue';
 import type {
     OnDemandPaymentModalShellEmits,
@@ -7,6 +7,7 @@ import type {
 } from './OnDemandPaymentModalShell.types';
 import AddPaymentMethodPane from '@/components/payments/AddPaymentMethodPane/AddPaymentMethodPane.vue';
 import SlidingPanes from '@/components/shared/SlidingPanes/SlidingPanes.vue';
+import { useAddPaymentMethodPaneChrome } from '@/composables/useAddPaymentMethodPaneChrome';
 
 defineOptions({ inheritAttrs: false });
 
@@ -18,12 +19,7 @@ const paneRef = ref<InstanceType<typeof AddPaymentMethodPane>>();
 /** The panes the host fills. The add-payment-method one is drawn here, so it is not among them. */
 const hostPanes = computed(() => props.panes.filter((pane) => pane !== props.addPaymentMethodPane));
 
-/**
- * The gateway has handed the customer something to do inside the pane — a 3-D Secure challenge, a
- * QR code. The dialog stands back for it: its cover would take the challenge out of reach, and
- * every action it offers is refused until the challenge is answered.
- */
-const isAwaitingCustomer = computed(() => !!paneRef.value?.isAwaitingCustomer);
+const { isAwaitingCustomer, isCovered } = useAddPaymentMethodPaneChrome(paneRef);
 
 defineExpose({
     submit: () => paneRef.value?.submit(),
@@ -41,7 +37,7 @@ defineExpose({
         :sub-title="subTitle"
         :cancel-button-text="cancelButtonText"
         :confirm-button-text="confirmButtonText"
-        :is-loading="isPending && !isAwaitingCustomer"
+        :is-loading="isAwaitingCustomer ? false : isPending || isCovered"
         :no-close-button="isAwaitingCustomer"
         @confirm="$emit('confirm')"
         @close="$emit('cancel')"
@@ -73,12 +69,21 @@ defineExpose({
         </template>
 
         <!--
-            Filled but empty while the gateway waits on the customer, so the dialog draws neither
-            the host's actions nor its own: each would be refused until the challenge is answered,
-            and a dead button says less than none.
+            One real action while the gateway waits: a confirm would be refused until the challenge
+            is answered, and a footer that renders nothing is not an empty footer — the modal draws
+            its own pair in its place. This is also the only way out of a challenge the gateway
+            never answers for.
         -->
         <template v-if="$slots.footer || isAwaitingCustomer" #footer>
-            <slot v-if="!isAwaitingCustomer" name="footer" />
+            <Button
+                v-if="isAwaitingCustomer"
+                size="md"
+                intent="secondary"
+                class="sv-action sv-action--secondary sv-on-demand-modal__abandon w-full"
+                @click="$emit('cancel')"
+                >{{ cancelButtonText }}</Button
+            >
+            <slot v-else name="footer" />
         </template>
     </Modal>
 </template>

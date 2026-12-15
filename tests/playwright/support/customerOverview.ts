@@ -77,4 +77,4 @@ export function customerOverview(page: Page) {
     };
 }
 
-export { hostEvents, logsReported } from './screen';
+export { hostEvents, logsReported, codesReported } from './screen';

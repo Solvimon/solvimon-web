@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import type { ApiMock, MockResponse } from '../support/api-mock';
-import { checkout, hostEvents, mountCheckout } from '../support/checkout';
+import { checkout, logsReported, mountCheckout } from '../support/checkout';
 import {
     aFailedAuthorization,
     anInvoicePreview,
@@ -255,9 +255,7 @@ test.describe('Checkout following the latest preview, promotion code and saved f
         await api.waitForCall('authorizePayment');
         await expect(checkout(page).paid).toBeVisible();
         expect(errors).toEqual([]);
-        expect((await hostEvents(page)).logs.map(({ code }) => code)).toContain(
-            'CHECKOUT_FORM_STATE_NOT_SAVED',
-        );
+        expect(await logsReported(page)).toContain('warn:CHECKOUT_FORM_STATE_NOT_SAVED');
     });
 
     test('keeps nothing in storage after an inline payment fails', async ({ page }) => {

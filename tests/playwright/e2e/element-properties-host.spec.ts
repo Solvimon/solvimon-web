@@ -1,6 +1,7 @@
 import { test, expect, type Page, type Request } from '@playwright/test';
 import {
     hostEvents,
+    logsReported,
     mountSubscriptionDetails,
     subscriptionDetails,
 } from '../support/subscriptionDetails';
@@ -331,9 +332,7 @@ test.describe('Portal checks before the token exchange', () => {
             portalObject: aCustomerPortalObject({ type: 'INIT_PRICING_PLAN_SUBSCRIPTION' }),
         });
 
-        await expect
-            .poll(async () => (await hostEvents(page)).logs.map(({ code }) => code))
-            .toContain('PORTAL_TYPE_NOT_ALLOWED');
+        await expect.poll(() => logsReported(page)).toContain('error:PORTAL_TYPE_NOT_ALLOWED');
         await page.waitForTimeout(1000);
         expect(api.calls('accessToken')).toHaveLength(0);
         (['customer', 'subscription', 'paymentMethods', 'walletBalances'] as const).forEach(

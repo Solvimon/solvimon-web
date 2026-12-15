@@ -3,6 +3,7 @@ import type { ApiMock } from '../support/api-mock';
 import {
     customerOverview,
     hostEvents,
+    codesReported,
     logsReported,
     mountCustomerOverview,
     type MountOptions,
@@ -392,9 +393,7 @@ test.describe('Customer overview', () => {
             await expect(customerOverview(page).invoices).toBeVisible();
             await expect(customerOverview(page).billingInformation).toBeVisible();
             // The screen handled it, so the host is not told its initial load failed.
-            expect((await hostEvents(page)).logs.map(({ code }) => code)).not.toContain(
-                'INITIAL_DATA_LOAD_FAILED',
-            );
+            expect(await codesReported(page)).not.toContain('INITIAL_DATA_LOAD_FAILED');
         });
 
         test('says so when the subscriptions cannot be loaded', async ({ page }) => {

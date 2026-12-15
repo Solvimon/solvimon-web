@@ -102,4 +102,4 @@ export function subscriptionManagement(page: Page) {
 }
 
 export { aPricingPlanGroup } from './fixtures';
-export { hostEvents, logsReported } from './screen';
+export { hostEvents, logsReported, codesReported } from './screen';

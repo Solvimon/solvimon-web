@@ -75,7 +75,12 @@ const configuration = testConfig?.configuration ?? {
 };
 
 const handleLog = (entry: LogEntry) => {
-    events.logs.push({ level: entry.level, code: entry.code, message: entry.message });
+    events.logs.push({
+        level: entry.level,
+        code: entry.code,
+        message: entry.message,
+        context: entry.context,
+    });
 
     if (entry.level === 'error') {
         console.error(entry.code, entry.message);

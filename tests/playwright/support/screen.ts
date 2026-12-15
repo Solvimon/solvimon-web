@@ -121,13 +121,29 @@ export function stripeElementsUpdates(page: Page): Promise<Record<string, unknow
 }
 
 export interface HostEvents {
-    logs: { level: string; code: string; message: string }[];
+    logs: {
+        level: string;
+        code: string;
+        message: string;
+        /** What the SDK said about the failure — the path a request failed on, and the like. */
+        context?: Record<string, unknown>;
+    }[];
     errors: string[];
     ready: number;
     /** The actions a screen handed back to the host, in order. */
     actions: { action: string; detail: Record<string, unknown> }[];
     /** The events the host cancelled, in order. */
     cancelled: string[];
+}
+
+/**
+ * Every code the host received, whatever level it came at. What a test asserting an *absence*
+ * reads: a code that must not be reported must not be reported as a warning either.
+ */
+export async function codesReported(page: Page): Promise<string[]> {
+    const { logs } = await hostEvents(page);
+
+    return logs.map(({ code }) => code);
 }
 
 /** The cancellation modal belongs to no one screen: both the details and management screens open it. */

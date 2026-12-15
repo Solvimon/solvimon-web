@@ -210,7 +210,9 @@ const handlePaymentMethodStored = () => {
 };
 
 const handleWalletBalancesChanged = () => {
-    void customerWalletBalances.fetch();
+    // The failure is kept in `apiStatus` for the block to show, and reported by the request
+    // service; nothing awaits the call, so without this its rejection reaches the host's page.
+    void customerWalletBalances.fetch().catch(() => {});
 };
 
 useActiveScheduleWarning(subscriptions.items);

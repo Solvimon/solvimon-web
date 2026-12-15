@@ -1,29 +1,8 @@
-import {
-    ApiStatus,
-    type ApiCollectionResponse,
-    type ApiSuccessCollectionResponse,
-} from '@solvimon/solvimon-types';
+import { ApiStatus, type ApiSuccessCollectionResponse } from '@solvimon/solvimon-types';
 import { getPaginatedFullList } from '@solvimon/solvimon-ui';
 import { computed, ref, shallowRef } from 'vue';
 import { isReported, toError } from '@/utils/error';
 import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
-
-/**
- * What a page has to carry to be usable: the rows this assigns to `items`. `links` is not asked
- * for — the type says it is always sent, the success path reads it as `links?.next` anyway, and a
- * page without it is still a page of rows. A `data` that is absent or not an array is not.
- */
-function assertCollection<T>(
-    response: ApiCollectionResponse<T>,
-): asserts response is ApiSuccessCollectionResponse<T> {
-    if ('data' in response && Array.isArray(response.data)) return;
-
-    throw new Error(
-        'message' in response && typeof response.message === 'string'
-            ? response.message
-            : 'The API answered a list with something that is not one',
-    );
-}
 
 export function useIncrementalLoading<T>({
     initialData = [],
@@ -31,7 +10,7 @@ export function useIncrementalLoading<T>({
     reportsFailuresItself = false,
 }: {
     initialData?: T[];
-    service: (page: number) => Promise<ApiCollectionResponse<T>>;
+    service: (page: number) => Promise<ApiSuccessCollectionResponse<T>>;
     /**
      * For a caller that reports a failed load under a code of its own. Without it the host would
      * hear twice about one failure: once named for the list, once not.
@@ -84,11 +63,6 @@ export function useIncrementalLoading<T>({
 
             if (request !== latestRequest) return;
 
-            // A 200 that is not a collection is a failed load, not an empty one: taking it for
-            // the latter leaves the customer told they have none of whatever this lists.
-            // `fetchAll` has always thrown here; this is the same answer on the paged path.
-            assertCollection(response);
-
             // Check if there is a next batch
             hasNextBatch.value = !!response.links?.next;
 
@@ -110,12 +84,7 @@ export function useIncrementalLoading<T>({
         status.value = ApiStatus.Loading;
 
         try {
-            const response = await getPaginatedFullList(async (pageNum: number) => {
-                const response = await service(pageNum);
-                assertCollection(response);
-
-                return response;
-            });
+            const response = await getPaginatedFullList(service);
 
             if (request !== latestRequest) return;
 

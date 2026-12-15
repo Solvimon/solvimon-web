@@ -674,6 +674,96 @@ describe('createRequestService', () => {
         });
     });
 
+    describe('collection responses', () => {
+        const okResponse = (body: unknown, contentType = 'application/json') => ({
+            ok: true,
+            status: 200,
+            json: () => Promise.resolve(body),
+            text: () => Promise.resolve('<html>Gateway</html>'),
+            headers: new Headers({
+                'Content-Type': contentType,
+                [HeadersConst.X_REQUEST_ID]: 'req_789',
+            }),
+        });
+
+        it('hands back the page when the body carries rows', async () => {
+            const request = createRequestService();
+            const page = { data: [{ id: 'inv_1' }], page: 1, limit: 10, links: { current: '/x' } };
+            mockFetch.mockResolvedValueOnce(okResponse(page));
+
+            await expect(request({ url: CALLED_URL, isCollection: true })).resolves.toEqual(page);
+            expect(loggerError).not.toHaveBeenCalled();
+        });
+
+        // A customer who simply has some invoices must not be told the load failed.
+        it('takes a page of rows that carries no links, which is still a page of rows', async () => {
+            const request = createRequestService();
+            const page = { data: [{ id: 'inv_1' }], page: 1, limit: 10 };
+            mockFetch.mockResolvedValueOnce(okResponse(page));
+
+            await expect(request({ url: CALLED_URL, isCollection: true })).resolves.toEqual(page);
+        });
+
+        it('rejects a 200 whose body is not a page of rows, under the status the API sent', async () => {
+            const request = createRequestService();
+            mockFetch.mockResolvedValueOnce(okResponse({ message: 'Something else entirely' }));
+
+            await expect(request({ url: CALLED_URL, isCollection: true })).rejects.toMatchObject({
+                name: 'ApiError',
+                hasError: true,
+                statusCode: 200,
+                requestId: 'req_789',
+                message: 'Something else entirely',
+            });
+            expect(loggerError).toHaveBeenCalledWith(
+                'REQUEST_FAILED',
+                'Request failed',
+                expect.objectContaining({
+                    path: '/test',
+                    requestId: 'req_789',
+                    fingerprint: ['REQUEST_FAILED', 'GET', '/test', '200'],
+                }),
+                expect.any(ApiError),
+            );
+        });
+
+        it('rejects rows that are not rows', async () => {
+            const request = createRequestService();
+            mockFetch.mockResolvedValueOnce(okResponse({ data: null, links: {} }));
+
+            await expect(request({ url: CALLED_URL, isCollection: true })).rejects.toMatchObject({
+                name: 'ApiError',
+                message: 'The API answered a list with something that is not one',
+            });
+        });
+
+        it('rejects a list that did not come back as JSON at all', async () => {
+            const request = createRequestService();
+            mockFetch.mockResolvedValueOnce(okResponse(undefined, 'text/html'));
+
+            await expect(request({ url: CALLED_URL, isCollection: true })).rejects.toMatchObject({
+                name: 'ApiError',
+                statusCode: 200,
+            });
+        });
+
+        it('reports the failure itself, so the list above it does not report it twice', async () => {
+            const request = createRequestService();
+            mockFetch.mockResolvedValueOnce(okResponse({ message: 'Gateway' }));
+
+            await expect(
+                request({ url: CALLED_URL, isCollection: true }).catch(isReported),
+            ).resolves.toBe(true);
+        });
+
+        it('leaves a single resource alone, which is not asked to be a page of rows', async () => {
+            const request = createRequestService();
+            mockFetch.mockResolvedValueOnce(okResponse({ id: 'cus_1' }));
+
+            await expect(request({ url: CALLED_URL })).resolves.toEqual({ id: 'cus_1' });
+        });
+    });
+
     describe('content types', () => {
         const jsonResponse = (body: unknown, contentType: string) => ({
             ok: true,

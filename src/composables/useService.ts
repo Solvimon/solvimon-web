@@ -22,26 +22,16 @@ type UseServiceState<TData, TArgs extends unknown[], TFetchResult = TData> = {
     settle: (value: TFetchResult) => void;
 };
 
-function isCollectionResponse<TData>(
-    response: TData | CollectionResponse<TData>,
-): response is CollectionResponse<TData> {
-    return typeof response === 'object' && response !== null && 'data' in response;
-}
-
-function getCollectionResponseData<TData>(response: TData | CollectionResponse<TData>): TData {
-    if (!isCollectionResponse(response)) {
-        throw new Error('Expected collection response.');
-    }
-
-    return response.data;
-}
-
 function mapServiceResponse<TResponse>(
     response: TResponse,
     isCollection: boolean,
 ): ServiceResponseData<TResponse>;
-function mapServiceResponse<TResponse>(response: TResponse, isCollection: boolean): unknown {
-    return isCollection ? getCollectionResponseData(response) : response;
+function mapServiceResponse(response: unknown, isCollection: boolean): unknown {
+    // Read rather than checked: a collection service reaches the API through the request service,
+    // which rejects a body that is not a page of rows before it ever gets here.
+    return isCollection && typeof response === 'object' && response !== null && 'data' in response
+        ? response.data
+        : response;
 }
 
 export function useService<TArgs extends unknown[], TData>({

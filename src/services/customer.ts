@@ -47,11 +47,14 @@ export function createCustomerService(): CustomerService {
         });
     }
 
-    function checkTaxID(payload: CheckTaxIDPayload) {
-        return request<TaxIdValidationResponse>({
+    function checkTaxID(payload: CheckTaxIDPayload): Promise<TaxIdValidationResponse> {
+        // A body of rows, so the request service is the one to say whether they arrived — the
+        // outcome of the check is read off `data[0]`.
+        return request<TaxIdValidationResult>({
             url: buildUrl(config.apiUrls.config, 'portal', 'customers', 'validate-tax-id'),
             options: { method: 'POST' },
             data: payload,
+            isCollection: true,
         });
     }
 

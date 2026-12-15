@@ -2,6 +2,7 @@ import { defineComponent, h, nextTick } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
 import { recoverable, useLoadInitialData } from './useLoadInitialData';
 import { providerMockLogger } from '@/test-utils/providerMock';
+import { ApiError } from '@/services/apiError';
 
 vi.mock('@/components/providers/LoggerProvider/composables/useLogger', async () => {
     const { providerMockLogger } = await import('@/test-utils/providerMock');
@@ -98,12 +99,29 @@ describe('useLoadInitialData', () => {
         );
     });
 
-    it('says nothing to the host when a recoverable service fails', async () => {
-        const wrapper = mountWith(recoverable(Promise.reject(new Error('Boom'))));
+    it('says nothing to the host when a recoverable call fails', async () => {
+        const wrapper = mountWith(
+            recoverable(Promise.reject(new ApiError({ statusCode: 500, message: 'Boom' }))),
+        );
         await flushPromises();
 
         expect(wrapper.vm.isLoading).toBe(false);
         expect(providerMockLogger.error).not.toHaveBeenCalled();
+    });
+
+    it('reports a recoverable service that fails for a reason no call reported', async () => {
+        const failure = new Error('Expected collection response.');
+
+        const wrapper = mountWith(recoverable(Promise.reject(failure)));
+        await flushPromises();
+
+        expect(wrapper.vm.isLoading).toBe(false);
+        expect(providerMockLogger.error).toHaveBeenCalledWith(
+            'INITIAL_DATA_LOAD_FAILED',
+            'Failed to load initial data',
+            {},
+            failure,
+        );
     });
 
     it('still waits for a recoverable service before it stops loading', async () => {
@@ -116,7 +134,7 @@ describe('useLoadInitialData', () => {
         await flushPromises();
         expect(wrapper.vm.isLoading).toBe(true);
 
-        fail!(new Error('Boom'));
+        fail!(new ApiError({ statusCode: 500, message: 'Boom' }));
         await flushPromises();
 
         expect(wrapper.vm.isLoading).toBe(false);

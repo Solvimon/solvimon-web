@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import type { ApiMock } from '../support/api-mock';
+import { ENDPOINTS, type ApiMock } from '../support/api-mock';
 import {
     logsReported,
     pathsReported,
@@ -299,10 +299,13 @@ test.describe('Payment methods management', () => {
                 mocks: { paymentMethods: { status: 500, body: { message: 'Boom' } } },
             });
 
-            // By the endpoint rather than the code: this one reaches the host as `UNHANDLED_ERROR`
-            // while a failing customer reaches it as `INITIAL_DATA_LOAD_FAILED`, so the code says
-            // nothing about which call failed. The context does.
-            await expect.poll(() => pathsReported(page)).toContain('/v1/portal/payment-methods');
+            // By the endpoint rather than the code: this failure reaches the host as
+            // `UNHANDLED_ERROR` and a failing customer as `INITIAL_DATA_LOAD_FAILED`, so the code
+            // says nothing about which call failed. The report that names it is the request
+            // service's own, and its level is what a host alerts on.
+            await expect
+                .poll(() => pathsReported(page))
+                .toContain(`error:${ENDPOINTS.paymentMethods.path}`);
         });
 
         test('refuses a portal object meant for another screen', async ({ page }) => {

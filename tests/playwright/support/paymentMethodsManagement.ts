@@ -62,4 +62,4 @@ export function paymentMethodsManagement(page: Page) {
     };
 }
 
-export { logsReported, pathsReported } from './screen';
+export { logsReported, pathsReported, contextReported } from './screen';

@@ -5,10 +5,16 @@ import { isReported, toError } from '@/utils/error';
 import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
 
 export function useIncrementalLoading<T>({
+    id,
     initialData = [],
     service,
     reportsFailuresItself = false,
 }: {
+    /**
+     * Names the list in the report, as `id` names the entry a host mounted. A screen reads several
+     * at once, and the composable is handed a service and nothing else, so only a caller knows.
+     */
+    id: string;
     initialData?: T[];
     service: (page: number) => Promise<ApiSuccessCollectionResponse<T>>;
     /**
@@ -36,12 +42,20 @@ export function useIncrementalLoading<T>({
      * will not map, a mapper that throws. Those reach here unreported, and the list going quietly
      * empty is all a host would ever learn of them.
      */
-    const reported = (raw: unknown) => {
+    const reported = (raw: unknown, pageNumber?: number) => {
         const failure = toError(raw);
         // Asked of what was thrown, not of what it was turned into: `toError` builds a fresh
         // error for a rejection that is not one, and the mark would not survive that.
         if (!reportsFailuresItself && !isReported(raw)) {
-            logger.error('COLLECTION_LOAD_FAILED', 'Failed to load a list', {}, failure);
+            logger.error(
+                'COLLECTION_LOAD_FAILED',
+                'Failed to load a list',
+                // A later page is a different failure to triage: the first rows are on screen and
+                // the customer asked for more. `fetchAll` pages inside the UI library, so a
+                // failure there names no page rather than guessing one.
+                { id, ...(pageNumber === undefined ? {} : { page: pageNumber }) },
+                failure,
+            );
         }
 
         return failure;
@@ -72,7 +86,7 @@ export function useIncrementalLoading<T>({
         } catch (err) {
             if (request !== latestRequest) return;
 
-            error.value = reported(err);
+            error.value = reported(err, pageNumber);
             status.value = ApiStatus.Failed;
         }
     };

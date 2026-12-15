@@ -176,6 +176,19 @@ export async function pathsReported(page: Page): Promise<string[]> {
 }
 
 /**
+ * The context of the first entry reported under `code`, or `undefined` when there is none. What a
+ * test reads when the code says what failed and the context says which screen or list it was on.
+ */
+export async function contextReported(
+    page: Page,
+    code: string,
+): Promise<Record<string, unknown> | undefined> {
+    const { logs } = await hostEvents(page);
+
+    return logs.find((log) => log.code === code)?.context;
+}
+
+/**
  * What the test app records of each entry the host's `onLog` was handed. The app derives its own
  * copy from `LogEntry`; this one is written out, because the SDK's export map does not resolve
  * from this project's tsconfig. Keep the two in step by hand until it does.

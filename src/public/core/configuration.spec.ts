@@ -389,7 +389,7 @@ describe('createSolvimonCore', () => {
         expect(onLog).toHaveBeenCalledWith(
             expect.objectContaining({
                 level: 'error',
-                code: 'INITIAL_DATA_LOAD_FAILED',
+                code: 'ENTRY_LOAD_FAILED',
                 error: failure,
                 context: { id: 'invoices-list', type: 'component' },
             }),

@@ -113,6 +113,7 @@ const { items: paymentMethods, fetchAll: fetchPaymentMethods } = usePaymentMetho
 const { paymentMethodOptions, get: fetchPaymentMethodOptions } = usePaymentMethodOptions();
 
 const { isLoading } = useLoadInitialData(
+    'subscription-management',
     fetchSubscription(),
     fetchPaymentMethods(),
     fetchPaymentMethodOptions({ customerId: portal.value.customer_id }),

@@ -357,9 +357,8 @@ test.describe('Pay invoice', () => {
                 mocks: { invoice: { status: 404, body: { message: 'Not found' } } },
             });
 
-            // The screen says so first: the same code reaches a host when the entry chunk itself
-            // fails to load, and then there would be no screen to say anything. Matched exactly,
-            // because a payment that fails says "Something went wrong while saving your…" too.
+            // Matched exactly, because a payment that fails says "Something went wrong while
+            // saving your…" too.
             await expect(page.getByText('Something went wrong', { exact: true })).toBeVisible();
             await expect.poll(() => logsReported(page)).toContain('error:INITIAL_DATA_LOAD_FAILED');
             await expect(payInvoice(page).payButton).toHaveCount(0);

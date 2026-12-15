@@ -106,6 +106,7 @@ const isSelfBilling = computed(
 );
 
 const { isLoading } = useLoadInitialData(
+    'customer-overview',
     customer.get.execute(),
     invoices.fetchInitial(),
     // The active subscriptions answer it for most customers whose order ships. Reading the others

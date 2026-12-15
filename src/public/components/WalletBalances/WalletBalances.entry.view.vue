@@ -11,7 +11,10 @@ const customerWalletBalances = useCustomerWalletBalances({ customerId });
 
 const { walletBalances } = customerWalletBalances;
 
-const { isLoading } = useLoadInitialData(recoverable(customerWalletBalances.fetch()));
+const { isLoading } = useLoadInitialData(
+    'wallet-balances',
+    recoverable(customerWalletBalances.fetch()),
+);
 </script>
 
 <template>

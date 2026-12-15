@@ -27,6 +27,7 @@ describe('useIncrementalLoading', () => {
     it('reports a failure no call reported, which would otherwise be a quietly empty list', async () => {
         const failure = new Error('Expected a collection response.');
         const { fetchInitial, error } = useIncrementalLoading({
+            id: 'invoices',
             service: vi.fn().mockRejectedValue(failure),
         });
 
@@ -36,7 +37,7 @@ describe('useIncrementalLoading', () => {
         expect(providerMockLogger.error).toHaveBeenCalledWith(
             'COLLECTION_LOAD_FAILED',
             'Failed to load a list',
-            {},
+            { id: 'invoices', page: 1 },
             failure,
         );
     });
@@ -50,6 +51,7 @@ describe('useIncrementalLoading', () => {
         'says nothing of its own about %s, which the request service reported',
         async (_, reject) => {
             const { fetchInitial, error } = useIncrementalLoading({
+                id: 'invoices',
                 service: vi.fn().mockRejectedValue(reject()),
             });
 
@@ -64,6 +66,7 @@ describe('useIncrementalLoading', () => {
     it('reports an unreported failure on the path that loads every page', async () => {
         const failure = new Error('A mapper threw');
         const { fetchAll, error } = useIncrementalLoading({
+            id: 'invoices',
             service: vi.fn().mockRejectedValue(failure),
         });
 
@@ -73,13 +76,36 @@ describe('useIncrementalLoading', () => {
         expect(providerMockLogger.error).toHaveBeenCalledWith(
             'COLLECTION_LOAD_FAILED',
             'Failed to load a list',
-            {},
+            { id: 'invoices' },
+            failure,
+        );
+    });
+
+    it('names the page a failed batch was asked for, not only the list', async () => {
+        const failure = new Error('A mapper threw');
+        const service = vi
+            .fn()
+            .mockResolvedValueOnce(createSuccessResponse([{ id: 'one' }], 1, true))
+            .mockRejectedValueOnce(failure);
+        const { fetchInitial, fetchMore } = useIncrementalLoading<{ id: string }>({
+            id: 'invoices',
+            service,
+        });
+
+        await fetchInitial();
+        await fetchMore();
+
+        expect(providerMockLogger.error).toHaveBeenCalledWith(
+            'COLLECTION_LOAD_FAILED',
+            'Failed to load a list',
+            { id: 'invoices', page: 2 },
             failure,
         );
     });
 
     it('loads a page whose body carries no links, which is still a page of rows', async () => {
         const { fetchInitial, items, error } = useIncrementalLoading({
+            id: 'invoices',
             service: vi.fn().mockResolvedValue({ data: [{ id: 'one' }], page: 1, limit: 10 }),
         });
 
@@ -92,6 +118,7 @@ describe('useIncrementalLoading', () => {
 
     it('says nothing when the caller names the failure itself', async () => {
         const { fetchInitial } = useIncrementalLoading({
+            id: 'invoices',
             service: vi.fn().mockRejectedValue(new Error('Boom')),
             reportsFailuresItself: true,
         });
@@ -104,6 +131,7 @@ describe('useIncrementalLoading', () => {
     it('returns initial state with empty items when no initialData', () => {
         const service = vi.fn().mockResolvedValue(createSuccessResponse([], 1));
         const { items, error, isPending, hasNextBatch, fetchMore } = useIncrementalLoading({
+            id: 'invoices',
             service,
         });
 
@@ -117,7 +145,11 @@ describe('useIncrementalLoading', () => {
     it('returns initial state with initialData when provided', () => {
         const service = vi.fn().mockResolvedValue(createSuccessResponse([], 1));
         const initial = [{ id: 'a' }];
-        const { items } = useIncrementalLoading<{ id: string }>({ initialData: initial, service });
+        const { items } = useIncrementalLoading<{ id: string }>({
+            id: 'invoices',
+            initialData: initial,
+            service,
+        });
 
         expect(items.value).toStrictEqual([{ id: 'a' }]);
     });
@@ -127,7 +159,7 @@ describe('useIncrementalLoading', () => {
         const service = vi.fn().mockResolvedValueOnce(createSuccessResponse(page1Data, 1, true));
         const { items, fetchInitial, isPending, hasNextBatch } = useIncrementalLoading<{
             id: string;
-        }>({ service });
+        }>({ id: 'invoices', service });
 
         expect(isPending.value).toBe(false);
 
@@ -150,6 +182,7 @@ describe('useIncrementalLoading', () => {
             .mockResolvedValueOnce(createSuccessResponse(page2Data, 2, false));
 
         const { items, fetchInitial, fetchMore } = useIncrementalLoading<{ id: string }>({
+            id: 'invoices',
             service,
         });
 
@@ -164,7 +197,10 @@ describe('useIncrementalLoading', () => {
 
     it('sets error and Failed status when service throws', async () => {
         const service = vi.fn().mockRejectedValue(new Error('Network error'));
-        const { error, fetchInitial, isPending } = useIncrementalLoading({ service });
+        const { error, fetchInitial, isPending } = useIncrementalLoading({
+            id: 'invoices',
+            service,
+        });
 
         await fetchInitial();
 
@@ -178,6 +214,7 @@ describe('useIncrementalLoading', () => {
             .mockResolvedValueOnce(createSuccessResponse([{ id: '1' }], 1, true))
             .mockResolvedValueOnce(createSuccessResponse([{ id: '2' }], 2));
         const { items, fetchInitial, fetchMore } = useIncrementalLoading<{ id: string }>({
+            id: 'invoices',
             service,
         });
 
@@ -193,6 +230,7 @@ describe('useIncrementalLoading', () => {
         const fullData = [{ id: 'a' }, { id: 'b' }];
         const service = vi.fn().mockResolvedValue(createSuccessResponse(fullData, 1, false));
         const { items, fetchAll, isPending } = useIncrementalLoading<{ id: string }>({
+            id: 'invoices',
             initialData: [{ id: 'initial' }],
             service,
         });
@@ -215,6 +253,7 @@ describe('useIncrementalLoading', () => {
             .mockReturnValueOnce(secondPage);
 
         const { items, fetchInitial, fetchMore } = useIncrementalLoading<{ id: string }>({
+            id: 'invoices',
             service,
         });
 
@@ -243,7 +282,7 @@ describe('useIncrementalLoading', () => {
 
         const { items, fetchInitial, fetchMore, hasNextBatch, isPending } = useIncrementalLoading<{
             id: string;
-        }>({ service });
+        }>({ id: 'invoices', service });
 
         await fetchInitial();
 
@@ -267,7 +306,7 @@ describe('useIncrementalLoading', () => {
 
         const { items, error, fetchAll, fetchInitial, isPending } = useIncrementalLoading<{
             id: string;
-        }>({ service });
+        }>({ id: 'invoices', service });
 
         await expect(fetchAll()).resolves.toBeUndefined();
 
@@ -284,7 +323,7 @@ describe('useIncrementalLoading', () => {
     it('fetchAll records a rejected call as a failure', async () => {
         const service = vi.fn().mockRejectedValue(new Error('Forbidden'));
 
-        const { error, fetchAll, isPending } = useIncrementalLoading({ service });
+        const { error, fetchAll, isPending } = useIncrementalLoading({ id: 'invoices', service });
 
         await fetchAll();
 
@@ -315,7 +354,7 @@ describe('useIncrementalLoading across pages, races and failures', () => {
 
     it('loads every page after the first, without duplicates, and stops on the last', async () => {
         const service = vi.fn((page: number) => Promise.resolve(pageOf(page, page < 3)));
-        const list = useIncrementalLoading<Item>({ service: service as never });
+        const list = useIncrementalLoading<Item>({ id: 'invoices', service: service as never });
 
         await list.fetchInitial();
         expect(list.hasNextBatch.value).toBe(true);
@@ -335,7 +374,7 @@ describe('useIncrementalLoading across pages, races and failures', () => {
             .fn()
             .mockResolvedValueOnce(pageOf(1, true))
             .mockReturnValueOnce(second.promise);
-        const list = useIncrementalLoading<Item>({ service });
+        const list = useIncrementalLoading<Item>({ id: 'invoices', service });
 
         await list.fetchInitial();
         const a = list.fetchMore();
@@ -356,7 +395,7 @@ describe('useIncrementalLoading across pages, races and failures', () => {
                 .mockResolvedValueOnce(pageOf(1, true))
                 .mockReturnValueOnce(more.promise)
                 .mockReturnValueOnce(refresh.promise);
-            const list = useIncrementalLoading<Item>({ service });
+            const list = useIncrementalLoading<Item>({ id: 'invoices', service });
 
             await list.fetchInitial();
             const pendingMore = list.fetchMore();
@@ -391,7 +430,7 @@ describe('useIncrementalLoading across pages, races and failures', () => {
             .mockResolvedValueOnce(pageOf(1, true))
             .mockRejectedValueOnce(new Error('Boom'))
             .mockResolvedValueOnce(pageOf(2, false));
-        const list = useIncrementalLoading<Item>({ service });
+        const list = useIncrementalLoading<Item>({ id: 'invoices', service });
 
         await list.fetchInitial();
         await list.fetchMore();
@@ -413,7 +452,7 @@ describe('useIncrementalLoading across pages, races and failures', () => {
             .fn()
             .mockRejectedValueOnce(new Error('Boom'))
             .mockResolvedValueOnce(pageOf(1, false, 2));
-        const list = useIncrementalLoading<Item>({ service });
+        const list = useIncrementalLoading<Item>({ id: 'invoices', service });
 
         await expect(list.fetchAll()).resolves.toBeUndefined();
         expect(list.error.value?.message).toBe('Boom');

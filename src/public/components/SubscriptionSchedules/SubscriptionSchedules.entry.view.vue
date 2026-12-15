@@ -10,7 +10,7 @@ const { subscription, get } = useSubscription({
     subscriptionId: props.configuration.subscriptionId,
 });
 
-useLoadInitialData(get());
+useLoadInitialData('subscription-schedules', get());
 </script>
 
 <template>

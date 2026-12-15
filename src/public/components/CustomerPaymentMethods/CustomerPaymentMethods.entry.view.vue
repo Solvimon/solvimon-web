@@ -12,7 +12,7 @@ const paymentMethods = usePaymentMethods({
     customerId,
     pageSize: props.configuration?.maxItems || DEFAULT_MAX_ITEMS,
 });
-const { isLoading } = useLoadInitialData(paymentMethods.fetchInitial());
+const { isLoading } = useLoadInitialData('customer-payment-methods', paymentMethods.fetchInitial());
 </script>
 
 <template>

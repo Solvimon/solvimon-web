@@ -25,5 +25,5 @@ export function useInvoicesList({
             pagination: { page, pageSize },
         });
 
-    return useIncrementalLoading<Invoice>({ service });
+    return useIncrementalLoading<Invoice>({ id: 'invoices', service });
 }

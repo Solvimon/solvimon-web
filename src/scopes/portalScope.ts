@@ -126,22 +126,15 @@ function isActionCheckGranted(scope: CustomerPortalScope, check: PortalScopeActi
     }
 }
 
-function isCheckGranted(scope: CustomerPortalScope, check: PortalScopeCheck): boolean {
-    if ('all' in check) {
-        return check.all.every((entry) => isCheckGranted(scope, entry));
-    }
-    if ('any' in check) {
-        return check.any.some((entry) => isCheckGranted(scope, entry));
-    }
-    return isActionCheckGranted(scope, check);
-}
-
 /**
  * Whether the scope passes a check. Without a scope, everything is granted. The API enforces
  * the scope on every request: this only decides what an element loads, renders and offers.
  */
 export function isGranted(scope: PortalScope | undefined, check: PortalScopeCheck): boolean {
-    return !scope || isCheckGranted(scope, check);
+    if (!scope) return true;
+    if ('all' in check) return check.all.every((entry) => isGranted(scope, entry));
+    if ('any' in check) return check.any.some((entry) => isGranted(scope, entry));
+    return isActionCheckGranted(scope, check);
 }
 
 /**

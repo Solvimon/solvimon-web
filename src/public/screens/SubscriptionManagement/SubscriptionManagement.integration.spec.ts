@@ -77,8 +77,7 @@ vi.mock('@/composables/usePortalScopes', async () => {
     };
     return {
         usePortalScopes: () => ({
-            isGranted: (requirement: Parameters<typeof isGranted>[1]) =>
-                isGranted(policy(), requirement),
+            isGranted: (check: Parameters<typeof isGranted>[1]) => isGranted(policy(), check),
         }),
     };
 });

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import SubscriptionManagement from './SubscriptionManagement.vue';
 import type { SolvimonSubscriptionManagementEntryProps } from './SubscriptionManagement.entry.types';
-import { ACTION_REQUEST_REQUIREMENTS } from '@/scopes/portalScopeRequirements';
+import { ACTION_REQUEST_SCOPE_CHECKS } from '@/scopes/portalScopeChecks';
 import { EntryProvider } from '@/components/providers';
 import { getComponentName } from '@/utils/component';
 
@@ -9,7 +9,7 @@ const componentName = getComponentName('subscription-management');
 
 defineProps<SolvimonSubscriptionManagementEntryProps>();
 
-const manageSubscriptionScope = ACTION_REQUEST_REQUIREMENTS['manage-subscription'];
+const manageSubscriptionScope = ACTION_REQUEST_SCOPE_CHECKS['manage-subscription'];
 </script>
 
 <template>

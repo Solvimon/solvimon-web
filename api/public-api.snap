@@ -335,12 +335,12 @@ import { AuthStatus } from '../AuthProvider/AuthProvider.lib';
 import { ConfigProviderProps } from '../ConfigProvider/ConfigProvider.types';
 import { TranslationProviderProps } from '../TranslationProvider/TranslationProvider.types';
 import { CssOverridesProviderProps } from '../CssOverridesProvider/CssOverridesProvider.types';
-import { PortalScopeRequirement } from '../../../scopes/portalScope.types';
+import { PortalScopeCheck } from '../../../scopes/portalScope.types';
 export interface RequiredProviderProps extends Omit<AuthProviderProps, 'token' | 'authentication'>, ConfigProviderProps, TranslationProviderProps, BrandProviderProps, ExperimentalFeatureProviderProps, LoggerProviderProps, Pick<PortalProviderProps, 'allowedPortalTypes' | 'portalObject'>, HostElementProviderProps, CssOverridesProviderProps {
 }
 export interface ProviderProps extends RequiredProviderProps {
     /** What the element's main content needs from the portal_url's scope. */
-    requiredScope?: PortalScopeRequirement;
+    requiredScope?: PortalScopeCheck;
 }
 export interface ProviderSlots {
     default?: () => unknown;
@@ -406,8 +406,8 @@ export type PublicEnvironment = Extract<Environment, 'TEST' | 'LIVE'>;
 export type InternalEnvironment = Exclude<Environment, PublicEnvironment>;
 
 // types/index.d.ts
-export { createSolvimonCore, getRegisteredScreenIds, getRegisteredComponentIds, SolvimonTagConflictError, ACTION_REQUEST_REQUIREMENTS, grantedFields, grantedStatuses, isGranted, resolveScope, } from './public/core';
-export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, PortalScope, PortalScopeAction, PortalScopeCheck, PortalScopeEditAction, PortalScopeField, PortalScopeRequirement, PortalScopeResource, SolvimonMountConfig, CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, ActionRequestDetail, ActionRequestEvent, } from './public/core';
+export { createSolvimonCore, getRegisteredScreenIds, getRegisteredComponentIds, SolvimonTagConflictError, ACTION_REQUEST_SCOPE_CHECKS, grantedFields, grantedStatuses, isGranted, resolveScope, } from './public/core';
+export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, PortalScope, PortalScopeAction, PortalScopeActionCheck, PortalScopeEditAction, PortalScopeField, PortalScopeCheck, PortalScopeResource, SolvimonMountConfig, CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, ActionRequestDetail, ActionRequestEvent, } from './public/core';
 export type { Amount, CheckoutPagePortalUrl, CheckoutPagePortalUrlPayload, CountryCode, CustomerPortalUrl, CustomerPortalUrlPayload, PlatformBranding, PortalUrl, } from './vendor/@solvimon/solvimon-types/index';
 export type { IntlMessages, Environment } from './public/types';
 export type { SolvimonBranding } from './types/branding';
@@ -1084,8 +1084,8 @@ declare global {
 export { createSolvimonCore } from './configuration';
 export { SolvimonTagConflictError } from './tagConflict';
 export { getRegisteredScreenIds, getRegisteredComponentIds } from './registry';
-export { ACTION_REQUEST_REQUIREMENTS, grantedFields, grantedStatuses, isGranted, resolveScope, } from '../../scopes';
-export type { PortalScopeCheck, PortalScopeEditAction, PortalScopeField, PortalScopeRequirement, } from '../../scopes';
+export { ACTION_REQUEST_SCOPE_CHECKS, grantedFields, grantedStatuses, isGranted, resolveScope, } from '../../scopes';
+export type { PortalScopeActionCheck, PortalScopeEditAction, PortalScopeField, PortalScopeCheck, } from '../../scopes';
 export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, PortalScope, PortalScopeAction, PortalScopeResource, } from '../../vendor/@solvimon/solvimon-types/index';
 export type { CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountConfig, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, } from './types';
 export type { ActionRequestDetail, ActionRequestDetailAddPaymentMethod, ActionRequestDetailEditBillingInformation, ActionRequestDetailManageSubscription, ActionRequestDetailPayInvoice, ActionRequestDetailViewAllPaymentMethods, ActionRequestDetailViewCustomerOverview, ActionRequestDetailViewAllSubscriptions, ActionRequestDetailViewInvoice, ActionRequestDetailViewSubscriptionDetails, ActionRequestEvent, } from './action-request.types';
@@ -1541,12 +1541,12 @@ export type PaymentAcceptorAssignment = {
 
 // types/scopes/index.d.ts
 export { grantedFields, grantedStatuses, isGranted, pickGrantedFields, resolveScope, } from './portalScope';
-export type { PortalScopeCheck, PortalScopeEditAction, PortalScopeField, PortalScopeRequirement, } from './portalScope.types';
-export { ACTION_REQUEST_REQUIREMENTS, CHANGE_PLAN_REQUIREMENT, CHOOSE_PRICINGS_REQUIREMENT, } from './portalScopeRequirements';
+export type { PortalScopeActionCheck, PortalScopeEditAction, PortalScopeField, PortalScopeCheck, } from './portalScope.types';
+export { ACTION_REQUEST_SCOPE_CHECKS, CHANGE_PLAN_SCOPE_CHECK, CHOOSE_PRICINGS_SCOPE_CHECK, } from './portalScopeChecks';
 
 // types/scopes/portalScope.d.ts
 import { PortalScope, PortalScopeAction, PricingPlanSubscription } from '../vendor/@solvimon/solvimon-types/index';
-import { PortalScopeEditAction, PortalScopeRequest, PortalScopeRequirement } from './portalScope.types';
+import { PortalScopeEditAction, PortalScopeRequest, PortalScopeCheck } from './portalScope.types';
 import { PortalObject } from '../types/checkoutSession';
 /**
  * The scope of the portal object an element was given, or `undefined` when it carries none: a
@@ -1555,10 +1555,10 @@ import { PortalObject } from '../types/checkoutSession';
  */
 export declare function resolveScope(portalObject: PortalObject | undefined): PortalScope | undefined;
 /**
- * Whether the scope meets a requirement. Without a scope, everything is granted. The API enforces
+ * Whether the scope passes a check. Without a scope, everything is granted. The API enforces
  * the scope on every request: this only decides what an element loads, renders and offers.
  */
-export declare function isGranted(scope: PortalScope | undefined, requirement: PortalScopeRequirement): boolean;
+export declare function isGranted(scope: PortalScope | undefined, check: PortalScopeCheck): boolean;
 /**
  * The allowlist of subscription statuses a list may select, or `undefined` when there is none and a
  * list may select any status, as without a scope. The API only stores a non-empty allowlist, so an
@@ -1644,13 +1644,16 @@ type RestrictedScopeAction = SubscriptionListScopeCheck['action'] | PaymentScope
 interface PlainScopeCheck {
     readonly action: Exclude<PortalScopeAction, RestrictedScopeAction>;
 }
-/** One question to a scope: whether it grants an action, and for one with an allowlist, how. */
-export type PortalScopeCheck = PlainScopeCheck | SubscriptionListScopeCheck | PaymentScopeCheck | EditScopeCheck;
-/** What something needs from a scope: one check, all of a list, or any of a list. */
-export type PortalScopeRequirement = PortalScopeCheck | {
-    readonly all: readonly PortalScopeRequirement[];
+/** A check of one action: whether the scope grants it, and for one with an allowlist, how. */
+export type PortalScopeActionCheck = PlainScopeCheck | SubscriptionListScopeCheck | PaymentScopeCheck | EditScopeCheck;
+/**
+ * What `isGranted` checks a scope for: one action, every check of a list (`all`), or at least one
+ * (`any`).
+ */
+export type PortalScopeCheck = PortalScopeActionCheck | {
+    readonly all: readonly PortalScopeCheck[];
 } | {
-    readonly any: readonly PortalScopeRequirement[];
+    readonly any: readonly PortalScopeCheck[];
 };
 /** The parts of a request the API reads an action's allowlist against. */
 export interface PortalScopeRequest {
@@ -1659,11 +1662,11 @@ export interface PortalScopeRequest {
 }
 export {};
 
-// types/scopes/portalScopeRequirements.d.ts
-import { PortalScopeRequirement } from './portalScope.types';
+// types/scopes/portalScopeChecks.d.ts
+import { PortalScopeCheck } from './portalScope.types';
 import { ActionRequestDetail } from '../public/core/action-request.types';
 /** Changing a subscription to another plan of its group, with a preview of what it costs. */
-export declare const CHANGE_PLAN_REQUIREMENT: {
+export declare const CHANGE_PLAN_SCOPE_CHECK: {
     readonly all: readonly [{
         readonly action: "pricing_plan_subscription.view_pricing_plan_group";
     }, {
@@ -1673,7 +1676,7 @@ export declare const CHANGE_PLAN_REQUIREMENT: {
     }];
 };
 /** Choosing the pricings of a subscription for its next period, with a preview of what it costs. */
-export declare const CHOOSE_PRICINGS_REQUIREMENT: {
+export declare const CHOOSE_PRICINGS_SCOPE_CHECK: {
     readonly all: readonly [{
         readonly action: "invoice.preview";
     }, {
@@ -1682,10 +1685,10 @@ export declare const CHOOSE_PRICINGS_REQUIREMENT: {
 };
 /**
  * What each action an element can request of its host needs from the scope. An element offers an
- * action only when its scope meets this; a host routing the request applies the same check on
+ * action only when its scope passes this check; a host routing the request applies the same check on
  * arrival.
  */
-export declare const ACTION_REQUEST_REQUIREMENTS: Record<ActionRequestDetail['action'], PortalScopeRequirement>;
+export declare const ACTION_REQUEST_SCOPE_CHECKS: Record<ActionRequestDetail['action'], PortalScopeCheck>;
 
 // types/translations/supported.d.ts
 export const SUPPORTED_LOCALES: readonly ["en-US", "nl-NL", "de-DE", "it-IT", "fr-FR"];

@@ -8,7 +8,7 @@ import {
     pickGrantedFields,
     resolveScope,
 } from './portalScope';
-import { ACTION_REQUEST_REQUIREMENTS } from './portalScopeRequirements';
+import { ACTION_REQUEST_SCOPE_CHECKS } from './portalScopeChecks';
 import { createTestPortalObject } from '@/test-utils/portalObjectFixture';
 import type { PortalObject } from '@/types/checkoutSession';
 
@@ -99,7 +99,7 @@ describe('isGranted', () => {
         expect(isGranted(scope, { action: 'customer.edit', field: 'locale' })).toBe(false);
     });
 
-    it('meets all of a list, or any of one', () => {
+    it('passes all of a list, or any of one', () => {
         const scope: CustomerPortalScope = { invoice: { view: {} } };
         const view = { action: 'invoice.view' } as const;
         const download = { action: 'invoice.download' } as const;
@@ -110,7 +110,7 @@ describe('isGranted', () => {
     });
 
     it('lets an invoice be paid only with both the invoice and the payment granted', () => {
-        const pay = ACTION_REQUEST_REQUIREMENTS['pay-invoice'];
+        const pay = ACTION_REQUEST_SCOPE_CHECKS['pay-invoice'];
         expect(isGranted({ invoice: { view: {} } }, pay)).toBe(false);
         expect(
             isGranted(

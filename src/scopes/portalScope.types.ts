@@ -78,18 +78,21 @@ interface PlainScopeCheck {
     readonly action: Exclude<PortalScopeAction, RestrictedScopeAction>;
 }
 
-/** One question to a scope: whether it grants an action, and for one with an allowlist, how. */
-export type PortalScopeCheck =
+/** A check of one action: whether the scope grants it, and for one with an allowlist, how. */
+export type PortalScopeActionCheck =
     | PlainScopeCheck
     | SubscriptionListScopeCheck
     | PaymentScopeCheck
     | EditScopeCheck;
 
-/** What something needs from a scope: one check, all of a list, or any of a list. */
-export type PortalScopeRequirement =
-    | PortalScopeCheck
-    | { readonly all: readonly PortalScopeRequirement[] }
-    | { readonly any: readonly PortalScopeRequirement[] };
+/**
+ * What `isGranted` checks a scope for: one action, every check of a list (`all`), or at least one
+ * (`any`).
+ */
+export type PortalScopeCheck =
+    | PortalScopeActionCheck
+    | { readonly all: readonly PortalScopeCheck[] }
+    | { readonly any: readonly PortalScopeCheck[] };
 
 /** The parts of a request the API reads an action's allowlist against. */
 export interface PortalScopeRequest {

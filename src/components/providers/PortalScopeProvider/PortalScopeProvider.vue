@@ -2,24 +2,24 @@
 import { computed, watch } from 'vue';
 import { PORTAL_INJECTION_KEY } from '@/components/providers/PortalProvider/PortalProvider.lib';
 import { isGranted, resolveScope } from '@/scopes/portalScope';
-import type { PortalScopeRequirement } from '@/scopes/portalScope.types';
+import type { PortalScopeCheck } from '@/scopes/portalScope.types';
 import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
 import { injectOrThrow } from '@/utils/component';
 
 const props = defineProps<{
     /** What the element's main content needs; unmet, the element shows the portal as unavailable. */
-    requiredScope?: PortalScopeRequirement;
+    requiredScope?: PortalScopeCheck;
 }>();
 
 const portal = injectOrThrow(PORTAL_INJECTION_KEY, 'PortalProvider');
 const logger = useLogger();
 
-const isRequirementMet = computed(
+const isRequiredScopeGranted = computed(
     () => !props.requiredScope || isGranted(resolveScope(portal.value), props.requiredScope),
 );
 
 watch(
-    isRequirementMet,
+    isRequiredScopeGranted,
     (isMet) => {
         if (isMet) return;
         logger.warn('PORTAL_SCOPE_DENIED', 'The portal_url scope does not allow this element', {
@@ -32,7 +32,7 @@ watch(
 </script>
 
 <template>
-    <slot v-if="isRequirementMet" />
+    <slot v-if="isRequiredScopeGranted" />
     <!-- Shown as a portal_url that cannot be used: no part of the element is open to it. -->
     <slot v-else name="unavailable" />
 </template>

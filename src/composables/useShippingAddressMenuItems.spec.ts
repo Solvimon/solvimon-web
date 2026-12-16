@@ -12,7 +12,7 @@ vi.mock('@/composables/usePortalScopes', async () => {
     const { isGranted } = await import('@/scopes');
     return {
         usePortalScopes: () => ({
-            isGranted: (requirement: Parameters<typeof isGranted>[1]) =>
+            isGranted: (check: Parameters<typeof isGranted>[1]) =>
                 isGranted(
                     {
                         shipping_address: {
@@ -20,7 +20,7 @@ vi.mock('@/composables/usePortalScopes', async () => {
                             deprecate: granted.has('shipping_address.deprecate') ? {} : null,
                         },
                     },
-                    requirement,
+                    check,
                 ),
         }),
     };

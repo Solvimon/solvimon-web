@@ -7,10 +7,10 @@ import type {
     PricingPlanSubscription,
 } from '@solvimon/solvimon-types';
 import type {
-    PortalScopeCheck,
+    PortalScopeActionCheck,
     PortalScopeEditAction,
     PortalScopeRequest,
-    PortalScopeRequirement,
+    PortalScopeCheck,
 } from './portalScope.types';
 import type { PortalObject } from '@/types/checkoutSession';
 
@@ -45,7 +45,7 @@ function hasGrant(scope: CustomerPortalScope, action: PortalScopeAction): boolea
     return Object.entries(group).some(([key, grant]) => key === name && grant != null);
 }
 
-function editGrant(
+function getEditGrant(
     scope: CustomerPortalScope,
     action: PortalScopeEditAction,
 ): PortalScopeEditGrant | undefined {
@@ -64,12 +64,12 @@ function editGrant(
 }
 
 // A stored grant may still list the deprecated INVOICE, which the API reads as PAY_INVOICE.
-const grantsContext = (
+const isContextTypeAllowed = (
     grantedTypes: readonly PaymentContextType[],
     context: Exclude<PaymentContextType, 'INVOICE'>,
 ): boolean => grantedTypes.some((type) => (type === 'INVOICE' ? 'PAY_INVOICE' : type) === context);
 
-function meetsCheck(scope: CustomerPortalScope, check: PortalScopeCheck): boolean {
+function isActionCheckGranted(scope: CustomerPortalScope, check: PortalScopeActionCheck): boolean {
     switch (check.action) {
         case 'pricing_plan_subscription.view_list': {
             const allowed = grantedStatuses(scope);
@@ -79,14 +79,14 @@ function meetsCheck(scope: CustomerPortalScope, check: PortalScopeCheck): boolea
         }
         case 'payment.authorize': {
             const grant = scope.payment?.authorize;
-            return !!grant && grantsContext(grant.context_types, check.contextType);
+            return !!grant && isContextTypeAllowed(grant.context_types, check.contextType);
         }
         case 'customer.edit':
         case 'shipping_address.edit':
         case 'payment_method.edit':
         case 'payment_acceptor.edit':
         case 'pricing_plan_schedule.edit': {
-            const grant = editGrant(scope, check.action);
+            const grant = getEditGrant(scope, check.action);
             if (!grant) return false;
             const { field } = check;
             return field === undefined || grant.fields.some((granted) => granted === field);
@@ -96,28 +96,22 @@ function meetsCheck(scope: CustomerPortalScope, check: PortalScopeCheck): boolea
     }
 }
 
-function meetsRequirement(
-    scope: CustomerPortalScope,
-    requirement: PortalScopeRequirement,
-): boolean {
-    if ('all' in requirement) {
-        return requirement.all.every((entry) => meetsRequirement(scope, entry));
+function isCheckGranted(scope: CustomerPortalScope, check: PortalScopeCheck): boolean {
+    if ('all' in check) {
+        return check.all.every((entry) => isCheckGranted(scope, entry));
     }
-    if ('any' in requirement) {
-        return requirement.any.some((entry) => meetsRequirement(scope, entry));
+    if ('any' in check) {
+        return check.any.some((entry) => isCheckGranted(scope, entry));
     }
-    return meetsCheck(scope, requirement);
+    return isActionCheckGranted(scope, check);
 }
 
 /**
- * Whether the scope meets a requirement. Without a scope, everything is granted. The API enforces
+ * Whether the scope passes a check. Without a scope, everything is granted. The API enforces
  * the scope on every request: this only decides what an element loads, renders and offers.
  */
-export function isGranted(
-    scope: PortalScope | undefined,
-    requirement: PortalScopeRequirement,
-): boolean {
-    return !scope || meetsRequirement(scope, requirement);
+export function isGranted(scope: PortalScope | undefined, check: PortalScopeCheck): boolean {
+    return !scope || isCheckGranted(scope, check);
 }
 
 /**
@@ -146,7 +140,7 @@ export function grantedFields(
     action: PortalScopeEditAction,
 ): ReadonlySet<string> | undefined {
     if (!scope) return undefined;
-    return new Set(editGrant(scope, action)?.fields ?? []);
+    return new Set(getEditGrant(scope, action)?.fields ?? []);
 }
 
 function queryValues(query: Record<string, unknown> | undefined, key: string): string[] {

@@ -2,7 +2,7 @@ import { ACTION_DISPATCHER_PROVIDER_INJECTION_KEY } from '@/components/providers
 import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
 import { usePortalScopes } from '@/composables/usePortalScopes';
 import type { ActionRequestDetail } from '@/public/core/action-request.types';
-import { ACTION_REQUEST_REQUIREMENTS } from '@/scopes/portalScopeRequirements';
+import { ACTION_REQUEST_SCOPE_CHECKS } from '@/scopes/portalScopeChecks';
 import { injectOrThrow } from '@/utils/component';
 
 export function useActionDispatchProvider() {
@@ -12,7 +12,7 @@ export function useActionDispatchProvider() {
 
     /** Whether the portal_url's scope lets the host open the action's destination. */
     const canRequestAction = (action: ActionRequestDetail['action']): boolean =>
-        isGranted(ACTION_REQUEST_REQUIREMENTS[action]);
+        isGranted(ACTION_REQUEST_SCOPE_CHECKS[action]);
 
     /**
      * Asks the host to handle the action. A control for an action the scope does not allow is not

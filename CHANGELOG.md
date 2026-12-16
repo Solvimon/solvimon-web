@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
     A portal object without a scope, and every portal type but `CUSTOMER`, keeps working as before: the API alone decides.
 
-- `@solvimon/solvimon-web/core` and the root export the checks the SDK makes, so a host can apply the same ones: `resolveScope` (the scope of a portal object), `isGranted` (whether a scope meets a requirement: an action with the statuses, payment context or field it needs, or `all` or `any` of a list), `grantedStatuses`, `grantedFields`, `ACTION_REQUEST_REQUIREMENTS` (what the destination of each action request needs, for a host routing it), and their types.
+- `@solvimon/solvimon-web/core` and the root export the checks the SDK makes, so a host can apply the same ones: `resolveScope` (the scope of a portal object), `isGranted` (whether a scope passes a check: an action with the statuses, payment context or field it needs, or `all` or `any` of a list), `grantedStatuses`, `grantedFields`, `ACTION_REQUEST_SCOPE_CHECKS` (what the destination of each action request needs, for a host routing it), and their types.
 
 ### Changed
 

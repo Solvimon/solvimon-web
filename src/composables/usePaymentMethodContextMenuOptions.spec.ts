@@ -21,11 +21,8 @@ vi.mock('@/composables/usePortalScopes', async () => {
     const { isGranted } = await import('@/scopes');
     return {
         usePortalScopes: () => ({
-            isGranted: (requirement: Parameters<typeof isGranted>[1]) =>
-                isGranted(
-                    { payment_method: { edit: { fields: editableFields.value } } },
-                    requirement,
-                ),
+            isGranted: (check: Parameters<typeof isGranted>[1]) =>
+                isGranted({ payment_method: { edit: { fields: editableFields.value } } }, check),
         }),
     };
 });

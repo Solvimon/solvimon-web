@@ -11,17 +11,17 @@ export { SolvimonTagConflictError } from './tagConflict';
 export { getRegisteredScreenIds, getRegisteredComponentIds } from './registry';
 // Pure checks of a portal_url's scope, for a host deciding what to route to or offer.
 export {
-    ACTION_REQUEST_REQUIREMENTS,
+    ACTION_REQUEST_SCOPE_CHECKS,
     grantedFields,
     grantedStatuses,
     isGranted,
     resolveScope,
 } from '@/scopes';
 export type {
-    PortalScopeCheck,
+    PortalScopeActionCheck,
     PortalScopeEditAction,
     PortalScopeField,
-    PortalScopeRequirement,
+    PortalScopeCheck,
 } from '@/scopes';
 export type {
     CustomerPortalScope,

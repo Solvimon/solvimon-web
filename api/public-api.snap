@@ -1572,9 +1572,10 @@ export declare function grantedStatuses(scope: PortalScope | undefined): readonl
  */
 export declare function grantedFields(scope: PortalScope | undefined, action: PortalScopeEditAction): ReadonlySet<string> | undefined;
 /**
- * Whether the scope lets one request through, read the way the API reads it. A subscription list
- * must select only granted statuses, and at least one when the grant restricts them; a payment
- * must be for a granted context. The fields of an edit body are left to the API.
+ * Whether the scope lets one request through, read the way the API reads it. Most actions only need
+ * their grant. Two carry an allowlist the API checks against the request itself: a subscription
+ * list against the statuses its query selects, and a payment authorization against the context
+ * type in its body. An edit body's fields are left to the API.
  */
 export declare function isRequestGranted(scope: PortalScope | undefined, action: PortalScopeAction, { query, body }: PortalScopeRequest): boolean;
 /**

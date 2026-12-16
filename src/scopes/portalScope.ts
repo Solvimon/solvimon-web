@@ -63,34 +63,59 @@ function getEditGrant(
     }
 }
 
-// A stored grant may still list the deprecated INVOICE, which the API reads as PAY_INVOICE.
-const isContextTypeAllowed = (
-    grantedTypes: readonly PaymentContextType[],
-    context: Exclude<PaymentContextType, 'INVOICE'>,
-): boolean => grantedTypes.some((type) => (type === 'INVOICE' ? 'PAY_INVOICE' : type) === context);
+/**
+ * Whether a subscription list may select these statuses. Without an allowlist, any selection may.
+ * Under one, the list must select at least one status, and only allowed ones. Without `statuses`,
+ * whether listing is granted at all: an empty allowlist denies it.
+ */
+function isSubscriptionListGranted(
+    scope: CustomerPortalScope,
+    statuses: readonly string[] | undefined,
+): boolean {
+    const allowlist = grantedStatuses(scope);
+    if (!allowlist) return true;
+    if (statuses === undefined) return allowlist.length > 0;
+    return (
+        statuses.length > 0 &&
+        statuses.every((status) => allowlist.some((allowed) => allowed === status))
+    );
+}
+
+// The API reads the deprecated INVOICE as PAY_INVOICE, in a stored grant and in a request alike.
+const toCurrentContextType = (type: string): string => (type === 'INVOICE' ? 'PAY_INVOICE' : type);
+
+const isContextTypeAllowed = (allowlist: readonly PaymentContextType[], type: string): boolean =>
+    allowlist.some((allowed) => toCurrentContextType(allowed) === toCurrentContextType(type));
+
+/** Whether a payment may be authorized in a context: its type is in the `context_types` allowlist. */
+function isPaymentGranted(scope: CustomerPortalScope, contextType: string): boolean {
+    const grant = scope.payment?.authorize;
+    return !!grant && isContextTypeAllowed(grant.context_types, contextType);
+}
+
+/** Whether an edit is granted, and with `field`, whether its `fields` allowlist holds that field. */
+function isEditGranted(
+    scope: CustomerPortalScope,
+    action: PortalScopeEditAction,
+    field: string | undefined,
+): boolean {
+    const grant = getEditGrant(scope, action);
+    if (!grant) return false;
+    return field === undefined || grant.fields.some((allowed) => allowed === field);
+}
 
 function isActionCheckGranted(scope: CustomerPortalScope, check: PortalScopeActionCheck): boolean {
     switch (check.action) {
-        case 'pricing_plan_subscription.view_list': {
-            const allowed = grantedStatuses(scope);
-            if (!allowed) return true;
-            if (allowed.length === 0) return false;
-            return (check.statuses ?? []).every((status) => allowed.includes(status));
-        }
-        case 'payment.authorize': {
-            const grant = scope.payment?.authorize;
-            return !!grant && isContextTypeAllowed(grant.context_types, check.contextType);
-        }
+        case 'pricing_plan_subscription.view_list':
+            return isSubscriptionListGranted(scope, check.statuses);
+        case 'payment.authorize':
+            return isPaymentGranted(scope, check.contextType);
         case 'customer.edit':
         case 'shipping_address.edit':
         case 'payment_method.edit':
         case 'payment_acceptor.edit':
-        case 'pricing_plan_schedule.edit': {
-            const grant = getEditGrant(scope, check.action);
-            if (!grant) return false;
-            const { field } = check;
-            return field === undefined || grant.fields.some((granted) => granted === field);
-        }
+        case 'pricing_plan_schedule.edit':
+            return isEditGranted(scope, check.action, check.field);
         default:
             return hasGrant(scope, check.action);
     }
@@ -143,22 +168,30 @@ export function grantedFields(
     return new Set(getEditGrant(scope, action)?.fields ?? []);
 }
 
-function queryValues(query: Record<string, unknown> | undefined, key: string): string[] {
-    const value = query?.[key];
-    if (value === undefined || value === null) return [];
-    return (Array.isArray(value) ? value : [value]).map(String);
+/**
+ * The statuses a subscription list request selects. The API reads `status` and `statuses[]`; the
+ * SDK's query builder sends an array as `statuses[]`.
+ */
+function requestedStatuses(query: Record<string, unknown> | undefined): string[] {
+    return ['status', 'statuses', 'statuses[]'].flatMap((key) => {
+        const value = query?.[key];
+        if (value === undefined || value === null) return [];
+        return (Array.isArray(value) ? value : [value]).map(String);
+    });
 }
 
-function bodyContextType(body: unknown): string | undefined {
+/** The context type a payment authorization request is for, from its body. */
+function requestedContextType(body: unknown): string | undefined {
     if (!isPlainObject(body) || !isPlainObject(body.context)) return undefined;
     const { type } = body.context;
     return typeof type === 'string' ? type : undefined;
 }
 
 /**
- * Whether the scope lets one request through, read the way the API reads it. A subscription list
- * must select only granted statuses, and at least one when the grant restricts them; a payment
- * must be for a granted context. The fields of an edit body are left to the API.
+ * Whether the scope lets one request through, read the way the API reads it. Most actions only need
+ * their grant. Two carry an allowlist the API checks against the request itself: a subscription
+ * list against the statuses its query selects, and a payment authorization against the context
+ * type in its body. An edit body's fields are left to the API.
  */
 export function isRequestGranted(
     scope: PortalScope | undefined,
@@ -166,28 +199,16 @@ export function isRequestGranted(
     { query, body }: PortalScopeRequest,
 ): boolean {
     if (!scope) return true;
-    if (action === 'pricing_plan_subscription.view_list') {
-        const allowed = grantedStatuses(scope);
-        if (!allowed) return true;
-        // The API reads `status` and `statuses[]`; the SDK's query builder sends an array as `statuses[]`.
-        const requested = ['status', 'statuses', 'statuses[]'].flatMap((key) =>
-            queryValues(query, key),
-        );
-        return (
-            requested.length > 0 &&
-            requested.every((status) => allowed.some((granted) => granted === status))
-        );
+    switch (action) {
+        case 'pricing_plan_subscription.view_list':
+            return isSubscriptionListGranted(scope, requestedStatuses(query));
+        case 'payment.authorize': {
+            const contextType = requestedContextType(body);
+            return contextType !== undefined && isPaymentGranted(scope, contextType);
+        }
+        default:
+            return hasGrant(scope, action);
     }
-    if (action === 'payment.authorize') {
-        const grant = scope.payment?.authorize;
-        const requested = bodyContextType(body);
-        if (!grant || requested === undefined) return false;
-        const canonical = requested === 'INVOICE' ? 'PAY_INVOICE' : requested;
-        return grant.context_types.some(
-            (type) => (type === 'INVOICE' ? 'PAY_INVOICE' : type) === canonical,
-        );
-    }
-    return hasGrant(scope, action);
 }
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>

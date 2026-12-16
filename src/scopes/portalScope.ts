@@ -73,9 +73,9 @@ function meetsCheck(scope: CustomerPortalScope, check: PortalScopeCheck): boolea
     switch (check.action) {
         case 'pricing_plan_subscription.view_list': {
             const allowed = grantedStatuses(scope);
-            if (allowed === null) return false;
-            if (allowed === 'any' || !check.statuses) return true;
-            return check.statuses.every((status) => allowed.includes(status));
+            if (!allowed) return true;
+            if (allowed.length === 0) return false;
+            return (check.statuses ?? []).every((status) => allowed.includes(status));
         }
         case 'payment.authorize': {
             const grant = scope.payment?.authorize;
@@ -121,29 +121,31 @@ export function isGranted(
 }
 
 /**
- * The subscription statuses a list may select: `'any'` when unrestricted, the allowlist when
- * restricted, `null` when listing is not granted. A restricted list must select at least one status.
+ * The allowlist of subscription statuses a list may select, or `undefined` when there is none and a
+ * list may select any status, as without a scope. The API only stores a non-empty allowlist, so an
+ * empty one means listing is not granted. A list under an allowlist must select at least one status.
  */
 export function grantedStatuses(
     scope: PortalScope | undefined,
-): 'any' | readonly PricingPlanSubscription['status'][] | null {
-    if (!scope) return 'any';
+): readonly PricingPlanSubscription['status'][] | undefined {
+    if (!scope) return undefined;
     // An invoice scope has no subscription resource; read as a customer scope, its grant is absent.
     const resources: CustomerPortalScope = scope;
     const grant = resources.pricing_plan_subscription?.view_list;
-    if (!grant) return null;
-    return grant.statuses ?? 'any';
+    if (!grant) return [];
+    return grant.statuses ?? undefined;
 }
 
 /**
- * The fields an edit action may change: `'any'` without a scope, none when editing is not granted.
- * The API stores concrete field paths only, so each names one field of the request body.
+ * The fields an edit action may change, or `undefined` without a scope, when no field is limited.
+ * None when editing is not granted. The API stores concrete field paths only, so each names one
+ * field of the request body.
  */
 export function grantedFields(
     scope: PortalScope | undefined,
     action: PortalScopeEditAction,
-): ReadonlySet<string> | 'any' {
-    if (!scope) return 'any';
+): ReadonlySet<string> | undefined {
+    if (!scope) return undefined;
     return new Set(editGrant(scope, action)?.fields ?? []);
 }
 
@@ -172,8 +174,7 @@ export function isRequestGranted(
     if (!scope) return true;
     if (action === 'pricing_plan_subscription.view_list') {
         const allowed = grantedStatuses(scope);
-        if (allowed === null) return false;
-        if (allowed === 'any') return true;
+        if (!allowed) return true;
         // The API reads `status` and `statuses[]`; the SDK's query builder sends an array as `statuses[]`.
         const requested = ['status', 'statuses', 'statuses[]'].flatMap((key) =>
             queryValues(query, key),
@@ -200,13 +201,14 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 
 /**
  * The part of an edit body whose fields are granted: every granted field the body sets, at its
- * dotted path, and nothing else. An array is one field, as the API treats it.
+ * dotted path, and nothing else. An array is one field, as the API treats it. Without granted fields
+ * (no scope), the whole body.
  */
 export function pickGrantedFields<T extends Record<string, unknown>>(
     body: T,
-    granted: ReadonlySet<string> | 'any',
+    granted: ReadonlySet<string> | undefined,
 ): Partial<T> {
-    if (granted === 'any') return body;
+    if (!granted) return body;
     return pickGranted(body, '', granted);
 }
 

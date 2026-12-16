@@ -56,7 +56,7 @@ type ValidatedField =
 
 const isCompanyPurchase = computed<boolean>(() => form.value.type === 'ORGANIZATION');
 
-const isGranted = (field: string): boolean => grantedFields === 'any' || grantedFields.has(field);
+const isGranted = (field: string): boolean => !grantedFields || grantedFields.has(field);
 
 /**
  * A customer without a billing address yet says whether it is for a person or a company. Once

@@ -125,11 +125,11 @@ describe('isGranted', () => {
 });
 
 describe('grantedStatuses', () => {
-    it('is any without a scope or without a restriction, the list when restricted, null when denied', () => {
-        expect(grantedStatuses(undefined)).toBe('any');
-        expect(grantedStatuses({ pricing_plan_subscription: { view_list: {} } })).toBe('any');
+    it('has no allowlist without a scope or a restriction, and an empty one when listing is denied', () => {
+        expect(grantedStatuses(undefined)).toBeUndefined();
+        expect(grantedStatuses({ pricing_plan_subscription: { view_list: {} } })).toBeUndefined();
         expect(grantedStatuses(readOnlyDrafts)).toEqual(['DRAFT']);
-        expect(grantedStatuses({ customer: { view: {} } })).toBeNull();
+        expect(grantedStatuses({ customer: { view: {} } })).toEqual([]);
     });
 });
 
@@ -179,7 +179,7 @@ describe('grantedFields and pickGrantedFields', () => {
             new Set(['email', 'organization.registered_address.city']),
         );
         expect(grantedFields(scope, 'shipping_address.edit')).toEqual(new Set());
-        expect(grantedFields(undefined, 'customer.edit')).toBe('any');
+        expect(grantedFields(undefined, 'customer.edit')).toBeUndefined();
     });
 
     it('keeps only the granted fields of a body, nested ones by their path', () => {
@@ -196,6 +196,6 @@ describe('grantedFields and pickGrantedFields', () => {
             email: 'a@b.c',
             organization: { registered_address: { city: 'Utrecht' } },
         });
-        expect(pickGrantedFields(body, 'any')).toBe(body);
+        expect(pickGrantedFields(body, undefined)).toBe(body);
     });
 });

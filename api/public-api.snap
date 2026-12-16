@@ -1560,15 +1560,17 @@ export declare function resolveScope(portalObject: PortalObject | undefined): Po
  */
 export declare function isGranted(scope: PortalScope | undefined, requirement: PortalScopeRequirement): boolean;
 /**
- * The subscription statuses a list may select: `'any'` when unrestricted, the allowlist when
- * restricted, `null` when listing is not granted. A restricted list must select at least one status.
+ * The allowlist of subscription statuses a list may select, or `undefined` when there is none and a
+ * list may select any status, as without a scope. The API only stores a non-empty allowlist, so an
+ * empty one means listing is not granted. A list under an allowlist must select at least one status.
  */
-export declare function grantedStatuses(scope: PortalScope | undefined): 'any' | readonly PricingPlanSubscription['status'][] | null;
+export declare function grantedStatuses(scope: PortalScope | undefined): readonly PricingPlanSubscription['status'][] | undefined;
 /**
- * The fields an edit action may change: `'any'` without a scope, none when editing is not granted.
- * The API stores concrete field paths only, so each names one field of the request body.
+ * The fields an edit action may change, or `undefined` without a scope, when no field is limited.
+ * None when editing is not granted. The API stores concrete field paths only, so each names one
+ * field of the request body.
  */
-export declare function grantedFields(scope: PortalScope | undefined, action: PortalScopeEditAction): ReadonlySet<string> | 'any';
+export declare function grantedFields(scope: PortalScope | undefined, action: PortalScopeEditAction): ReadonlySet<string> | undefined;
 /**
  * Whether the scope lets one request through, read the way the API reads it. A subscription list
  * must select only granted statuses, and at least one when the grant restricts them; a payment
@@ -1577,9 +1579,10 @@ export declare function grantedFields(scope: PortalScope | undefined, action: Po
 export declare function isRequestGranted(scope: PortalScope | undefined, action: PortalScopeAction, { query, body }: PortalScopeRequest): boolean;
 /**
  * The part of an edit body whose fields are granted: every granted field the body sets, at its
- * dotted path, and nothing else. An array is one field, as the API treats it.
+ * dotted path, and nothing else. An array is one field, as the API treats it. Without granted fields
+ * (no scope), the whole body.
  */
-export declare function pickGrantedFields<T extends Record<string, unknown>>(body: T, granted: ReadonlySet<string> | 'any'): Partial<T>;
+export declare function pickGrantedFields<T extends Record<string, unknown>>(body: T, granted: ReadonlySet<string> | undefined): Partial<T>;
 
 // types/scopes/portalScope.types.d.ts
 import { CustomerEditableField, PaymentAcceptorEditableField, PaymentContextType, PaymentMethodEditableField, PortalScopeAction, PricingPlanScheduleEditableField, PricingPlanSubscription, ShippingAddressEditableField } from '../vendor/@solvimon/solvimon-types/index';

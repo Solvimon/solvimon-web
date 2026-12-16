@@ -29,15 +29,16 @@ import { pickGrantedFields } from '@/scopes/portalScope';
 
 export function useBillingInformationForm<TResult>({
     initialState = {},
-    grantedFields = 'any',
+    grantedFields,
     onSubmit,
 }: {
     initialState?: Partial<CheckoutFormState>;
     /**
      * The customer fields the portal_url's scope lets the form change. Only those are validated and
-     * sent: the API refuses a body that sets any other, even to the value it already has.
+     * sent: the API refuses a body that sets any other, even to the value it already has. Without
+     * it, every field is validated and sent.
      */
-    grantedFields?: ReadonlySet<string> | 'any';
+    grantedFields?: ReadonlySet<string>;
     onSubmit: ({
         customerId,
         payload,
@@ -49,7 +50,7 @@ export function useBillingInformationForm<TResult>({
     const isOrganizationForm = (): boolean => form.value.type === 'ORGANIZATION';
     // A control whose field the scope does not grant cannot be changed, so it is not held to a rule.
     const isGranted = (field: BillingInformationFormField): boolean =>
-        grantedFields === 'any' || grantedFields.has(getCustomerField(field, form.value.type));
+        !grantedFields || grantedFields.has(getCustomerField(field, form.value.type));
     // What the checkout asks of a billing address that is not also shipped to, so a customer is
     // never held to more here than when they bought.
     const isRequired = (field: keyof CheckoutFormState): boolean =>

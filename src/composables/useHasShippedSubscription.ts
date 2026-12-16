@@ -20,9 +20,8 @@ export function useHasShippedSubscription({ customerId }: { customerId: string |
 } {
     const service = createSubscriptionsService();
     const logger = useLogger();
-    // Every status the portal_url's scope lets a list select; none when it may not list at all.
-    const granted = usePortalScopes().grantedStatuses();
-    const statuses = granted === 'any' || granted === null ? undefined : granted;
+    // The statuses the portal_url's scope lets a list select: all when undefined, none when empty.
+    const statuses = usePortalScopes().grantedStatuses();
 
     const hasShippedSubscription = ref(false);
 
@@ -37,7 +36,7 @@ export function useHasShippedSubscription({ customerId }: { customerId: string |
             return;
         }
 
-        if (!customerId || granted === null) return;
+        if (!customerId || statuses?.length === 0) return;
 
         try {
             for (let page = 1; ; page += 1) {

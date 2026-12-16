@@ -21,7 +21,7 @@ const organization = organizationWith([{ id: 'NL123456789B01', type: 'GENERIC_TA
 
 const mountForm = (
     onSubmit = vi.fn().mockResolvedValue(organization),
-    grantedFields: ReadonlySet<string> | 'any' = 'any',
+    grantedFields?: ReadonlySet<string>,
 ) => {
     let result: ReturnType<typeof useBillingInformationForm<Customer>> | undefined;
 

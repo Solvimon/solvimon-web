@@ -356,7 +356,8 @@ An element follows the properties you change after it has mounted:
   the customer had typed is lost. Set it before the element mounts where you can.
 
 The checkout reads `email`, `countryCode` and `enabledPricingIds` from its `configuration` when it
-loads, as the values its form starts with, and applies `couponCode` once the subscription is in.
+loads, as the values its form starts with, and applies `couponCode` once the subscription is in. Its
+`managementUrl` is read when an express sheet is opened; see [The origin a payment form runs on](#the-origin-a-payment-form-runs-on).
 
 A few more are read once, when the element loads, and a later change does not reach it; to change
 one, mount a new element:
@@ -487,6 +488,15 @@ registered.
 Apple Pay's two absences are told apart in the log: a buyer whose device simply has no Apple Pay is
 `APPLE_PAY_UNAVAILABLE`, a warning, while a page that is not on `https` and a domain Apple refused
 at merchant validation are both `APPLE_PAY_ERROR`.
+
+A subscription bought with Apple Pay is listed in the buyer's Wallet with a link to manage it, which
+Apple asks the checkout for on every recurring payment. It defaults to the origin of the page the
+element is on — your own site, or your portal's domain. Point it at the page that actually manages a
+subscription with the checkout's `configuration.managementUrl`:
+
+```js
+checkout.configuration = { managementUrl: 'https://acme.com/account/billing' };
+```
 
 ### Content Security Policy
 

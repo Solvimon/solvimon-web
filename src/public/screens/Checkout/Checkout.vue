@@ -700,7 +700,9 @@ const expressPaymentMethodBillingInformation = computed(() => {
 
     return {
         description: subscriptionName,
-        managementURL: 'https://www.solvimon.com/account/billing',
+        // Apple asks for a page of the merchant's; the origin the element is on is theirs, where
+        // Solvimon's own is not, and a host that has a billing page names it.
+        managementURL: props.configuration?.managementUrl || window.location.origin,
         agreement: agreement.value,
         ...(trialInvoicePreview.value &&
             trialPeriod.value && {

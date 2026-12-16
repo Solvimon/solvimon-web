@@ -19,7 +19,8 @@ describe('wallets service', () => {
         expect(mockRequest).toHaveBeenCalledWith({
             url: 'https://config.test/portal/customers/cus_1/wallets/balance',
             query: { expand: ['ALL'] },
-            options: { method: 'POST' },
+            // Every screen draws the block's own failure, so a host hears this one as a warning.
+            options: { method: 'POST', isExpectedFailure: true },
             data: {},
         });
     });

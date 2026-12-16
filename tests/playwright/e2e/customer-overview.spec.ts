@@ -396,6 +396,10 @@ test.describe('Customer overview', () => {
             // enough: the notice above only renders once the load has settled, which is after the
             // report a failed load would have made.
             expect(await codesReported(page)).not.toContain('INITIAL_DATA_LOAD_FAILED');
+            // And the one entry it does get is a warning, not something to be paged for: the
+            // customer has already been told, by the block that asked for the balances.
+            expect(await logsReported(page)).toContain('warn:REQUEST_FAILED');
+            expect(await logsReported(page)).not.toContain('error:REQUEST_FAILED');
         });
 
         test('says so when the subscriptions cannot be loaded', async ({ page }) => {

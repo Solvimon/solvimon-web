@@ -478,6 +478,42 @@ describe('createRequestService', () => {
             );
         });
 
+        it('drops to a warning for a block that answers every failure of its own call', async () => {
+            const request = createRequestService();
+            mockFetch.mockResolvedValueOnce(jsonErrorResponse(500, {}));
+
+            await expect(
+                request({ url: CALLED_URL, options: { isExpectedFailure: true } }),
+            ).rejects.toThrow();
+
+            expect(loggerError).not.toHaveBeenCalled();
+            expect(loggerWarn).toHaveBeenCalledWith(
+                'REQUEST_FAILED',
+                'Request failed, and the block that asked for it says so',
+                expect.objectContaining({ statusCode: 500 }),
+                expect.any(ApiError),
+            );
+        });
+
+        // The block says the same thing whether the API refused or never answered, so the status
+        // the other two options key on is not there to read.
+        it('drops to a warning for such a block even when the call never reached the API', async () => {
+            const request = createRequestService();
+            mockFetch.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+            await expect(
+                request({ url: CALLED_URL, options: { isExpectedFailure: true } }),
+            ).rejects.toThrow();
+
+            expect(loggerError).not.toHaveBeenCalled();
+            expect(loggerWarn).toHaveBeenCalledWith(
+                'REQUEST_FAILED',
+                'Request failed, and the block that asked for it says so',
+                expect.objectContaining({ path: '/test' }),
+                expect.any(TypeError),
+            );
+        });
+
         it('drops to a warning for an error the caller said it expects', async () => {
             const request = createRequestService();
             mockFetch.mockResolvedValueOnce(

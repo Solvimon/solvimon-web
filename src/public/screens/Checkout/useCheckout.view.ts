@@ -40,7 +40,7 @@ import {
 } from '@/utils/pricingPlanSchedule';
 import { withPreselectedEnabledPricings } from '@/utils/enabledPricings';
 import { getAddonConfigIds, getQuantityAddons } from '@/utils/addonQuantity';
-import { splitInvoiceByRecurrence } from '@/utils/invoice';
+import { useInvoiceRecurrence } from '@/composables/useInvoiceRecurrence';
 import { getInitialMeterValues } from '@/utils/meterValues';
 import { hasPaymentRedirectReturn } from '@/utils/paymentRedirect';
 import { createRedirectState } from '@/utils/redirectState';
@@ -506,34 +506,11 @@ export function useCheckoutView({
         );
     });
 
-    const invoiceRecurrence = computed(() =>
-        invoicePreview.invoicePreview.value
-            ? splitInvoiceByRecurrence(invoicePreview.invoicePreview.value)
-            : undefined,
-    );
-
-    const hasOneOffCharges = computed(() => invoiceRecurrence.value?.hasOneOff ?? false);
-
-    /**
-     * The only place a screen or a payment sheet should ask what the subscription renews at: should
-     * the API come to return the recurring invoice itself, this is what changes.
-     *
-     * `undefined` where the split cannot account for part of the invoice, rather than a number the
-     * customer would be told — and asked to authorize — as the price of every period to come.
-     */
-    const recurringAmount = computed<Amount | undefined>(() => {
-        const split = invoiceRecurrence.value;
-
-        if (!split) {
-            return undefined;
-        }
-
-        if (!split.hasOneOff) {
-            return invoicePreview.invoicePreview.value?.invoice_amount_including_tax;
-        }
-
-        return split.hasUnattributed ? undefined : split.recurring.includingTax;
-    });
+    const {
+        recurrence: invoiceRecurrence,
+        hasOneOffCharges,
+        recurringAmount,
+    } = useInvoiceRecurrence(invoicePreview.invoicePreview);
 
     /**
      * Reload the payment method options whenever the country or amount changes.
@@ -772,6 +749,7 @@ export function useCheckoutView({
         amount,
         recurringAmount,
         hasOneOffCharges,
+        invoiceRecurrence,
         saveFormStateForRedirect,
         clearSavedFormState,
     };

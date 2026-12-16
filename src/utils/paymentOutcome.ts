@@ -1,5 +1,6 @@
 import type { AuthorizePaymentResponse, PaymentDetailsResponse } from '@solvimon/solvimon-types';
 import { isApiError } from '@/services/apiError';
+import type { Logger } from '@/components/providers/LoggerProvider/LoggerProvider.types';
 
 /**
  * `UNCONFIRMED` is an outcome the customer must not act on yet: the payment may still go through,
@@ -56,4 +57,24 @@ export function isInvoiceNoLongerPayable(error: unknown): boolean {
         error.errorCode === 'INVALID_OPERATION' &&
         error.resourceType === 'INVOICE'
     );
+}
+
+/**
+ * Reports a payment call that threw where the API turned down the invoice rather than the payment,
+ * and answers whether it did.
+ *
+ * Every gateway and every stored-method charge ends here, so this refusal is recognised and logged
+ * the same way wherever it happens: as a warning the screen answers itself, never as a payment that
+ * failed. The caller logs its own error, under its own code, when this answers `false`.
+ */
+export function warnIfInvoiceNoLongerPayable(
+    logger: Logger,
+    error: unknown,
+    context: Record<string, unknown>,
+): boolean {
+    if (!isInvoiceNoLongerPayable(error)) return false;
+
+    // Nothing was charged: the invoice itself can no longer be paid.
+    logger.warn('INVOICE_NO_LONGER_PAYABLE', 'The invoice can no longer be paid', context, error);
+    return true;
 }

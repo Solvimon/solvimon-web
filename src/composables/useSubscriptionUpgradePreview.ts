@@ -4,11 +4,10 @@ import type {
     PricingPlanScheduleInfoExpanded,
     PricingPlanSubscriptionExpanded,
 } from '@solvimon/solvimon-types';
-import { ref, type Ref } from 'vue';
+import type { Ref } from 'vue';
 import { createInvoicesService } from '@/services/invoices';
-import { useLogger } from '@/components/providers';
 import { getScheduleCustomizations } from '@/utils/pricingPlanSchedule';
-import { createLatestGuard } from '@/utils/async';
+import { useLatestInvoicePreview } from '@/composables/useLatestInvoicePreview';
 
 /**
  * What the customer would be invoiced if the subscription's enabled pricings were changed to the
@@ -30,13 +29,30 @@ export function useSubscriptionUpgradePreview(): {
     }) => Promise<void>;
 } {
     const { getInvoicePreview } = createInvoicesService();
-    const logger = useLogger();
 
-    const invoice = ref<Invoice>();
-    const isPending = ref(false);
-    const error = ref<unknown>();
-
-    const latestGuard = createLatestGuard();
+    const {
+        invoice,
+        isPending,
+        error,
+        load: run,
+        reset,
+    } = useLatestInvoicePreview({
+        preview: 'SUBSCRIPTION_UPGRADE',
+        request: ({
+            subscription,
+            customizations,
+        }: {
+            subscription: PricingPlanSubscriptionExpanded;
+            customizations: NonNullable<ReturnType<typeof getScheduleCustomizations>>;
+        }) =>
+            getInvoicePreview({
+                // The subscription is running already, so it is priced as itself rather than as the
+                // template for a new one — and the customer it is invoiced to is known.
+                forExistingSubscription: true,
+                pricingPlanSubscriptionId: subscription.id,
+                customizations,
+            }).then((response) => response.invoice),
+    });
 
     const load = async ({
         subscription,
@@ -54,46 +70,11 @@ export function useSubscriptionUpgradePreview(): {
 
         // No DEFAULT schedule means there is nothing to bill the change on.
         if (!customizations) {
-            latestGuard();
-            invoice.value = undefined;
-            error.value = undefined;
-            isPending.value = false;
+            reset();
             return;
         }
 
-        const isLatest = latestGuard();
-
-        isPending.value = true;
-        error.value = undefined;
-
-        try {
-            const response = await getInvoicePreview({
-                // The subscription is running already, so it is priced as itself rather than as the
-                // template for a new one — and the customer it is invoiced to is known.
-                forExistingSubscription: true,
-                pricingPlanSubscriptionId: subscription.id,
-                customizations,
-            });
-
-            if (!isLatest()) return;
-
-            invoice.value = response.invoice;
-        } catch (previewError) {
-            if (!isLatest()) return;
-
-            logger.error(
-                'INVOICE_PREVIEW_FAILED',
-                'Failed to load the invoice preview',
-                { preview: 'SUBSCRIPTION_UPGRADE' },
-                previewError,
-            );
-            error.value = previewError;
-            invoice.value = undefined;
-        } finally {
-            if (isLatest()) {
-                isPending.value = false;
-            }
-        }
+        await run({ subscription, customizations });
     };
 
     return { invoice, isPending, error, load };

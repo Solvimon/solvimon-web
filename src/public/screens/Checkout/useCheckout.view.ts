@@ -340,6 +340,7 @@ export function useCheckoutView({
     );
 
     const authorizationContext = computed<CheckoutAuthorizationContext>(() => {
+        const customerType = checkoutForm.form.value.type ?? 'INDIVIDUAL';
         const name: Name =
             checkoutForm.form.value.firstName ||
             checkoutForm.form.value.infix ||
@@ -466,8 +467,9 @@ export function useCheckoutView({
                 }),
                 customer_details: {
                     email: checkoutForm.form.value.email ?? '',
-                    type: checkoutForm.form.value.type,
-                    ...(checkoutForm.form.value.type === 'INDIVIDUAL'
+                    // This checkout always has a type; only a session lets the buyer leave it unpicked.
+                    type: customerType,
+                    ...(customerType === 'INDIVIDUAL'
                         ? {
                               individual: {
                                   residential_address: billingAddress,

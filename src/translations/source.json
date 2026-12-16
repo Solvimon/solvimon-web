@@ -395,6 +395,18 @@
     "defaultMessage": "Billing country",
     "description": "Placeholder of the billing country select while no country is chosen"
   },
+  "checkout.customer_type.individual": {
+    "defaultMessage": "An individual",
+    "description": "Option for a customer buying for themselves rather than for a company"
+  },
+  "checkout.customer_type.label": {
+    "defaultMessage": "I am buying as",
+    "description": "Label above the choice between buying as a person and buying for a company"
+  },
+  "checkout.customer_type.organization": {
+    "defaultMessage": "A company",
+    "description": "Option for a customer buying on behalf of a company"
+  },
   "checkout.customize_plan_block.title": {
     "defaultMessage": "Customize plan",
     "description": "The title of the customize plan block in the checkout form"

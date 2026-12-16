@@ -99,6 +99,7 @@ export const COMPLETION_POLL_MAX_DELAY_MS = 15_000;
 export const COMPLETION_POLL_LIMIT_MS = 60_000;
 
 const REFILLED_FIELDS: (keyof CheckoutFormState)[] = [
+    'type',
     'email',
     'companyLegalName',
     'companyRegistrationNumber',
@@ -139,6 +140,7 @@ type CheckoutForm = ReturnType<typeof useCheckoutForm>;
 
 /** A customer that already exists cannot be edited, so its form asks for nothing. */
 const NOTHING_SHOWN: CheckoutSessionEffectiveDisplay = {
+    customer_type: 'HIDDEN',
     customer_details: 'HIDDEN',
     shipping_addresses: 'HIDDEN',
     address: 'HIDDEN',
@@ -1582,6 +1584,7 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
                         key: `${index}`,
                         form,
                         display: customer.effective_display ?? undefined,
+                        // `customer_type` rules the switch here; without it the type stays put.
                         isTypeLocked: true,
                         ...(shown.length > 1 && { title: titleOf(customer.customer) }),
                         ...(shipping &&

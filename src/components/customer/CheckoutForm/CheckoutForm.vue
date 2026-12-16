@@ -7,6 +7,7 @@ import {
     getCountryNameByCode,
     Input,
     Label,
+    RadioGroupExtended,
     Section,
     Typography,
     useIntl,
@@ -40,6 +41,19 @@ const companyPurchaseModel = computed({
 
 const isCompanyPurchase = computed(() => model.value.type === 'ORGANIZATION');
 
+/**
+ * Only a checkout session carries this group, and only it leaves the type for the buyer to pick;
+ * everywhere else the type is set and `isTypeLocked` says whether the switch shows.
+ */
+const customerTypeDisplay = computed(() => props.display?.customer_type);
+const showsCustomerTypeChoice = computed(() => customerTypeDisplay.value === 'EDITABLE');
+const customerType = computed<string | boolean | undefined>({
+    get: () => model.value.type,
+    set: (value) => {
+        model.value.type = value === 'ORGANIZATION' ? 'ORGANIZATION' : 'INDIVIDUAL';
+    },
+});
+
 const fields = reactive({
     email: formControlModel(model, 'email', asOptionalText),
     addressLine1: formControlModel(model, 'addressLine1', asOptionalText),
@@ -70,7 +84,9 @@ const showsOrganizationField = (field: keyof CheckoutFormState, mode: 'EDITABLE'
 /** Only a form told how to show the customer's details asks an individual for their name. */
 const showsIndividualName = computed(
     () =>
-        !isCompanyPurchase.value &&
+        (showsCustomerTypeChoice.value
+            ? model.value.type === 'INDIVIDUAL'
+            : !isCompanyPurchase.value) &&
         !!props.display?.customer_details &&
         displayOf('firstName') !== 'HIDDEN',
 );
@@ -151,8 +167,43 @@ const taxExemptLabel = computed(() =>
     }),
 );
 
+const customerTypeLabel = computed(() =>
+    $t({
+        defaultMessage: 'I am buying as',
+        id: 'checkout.customer_type.label',
+        description: 'Label above the choice between buying as a person and buying for a company',
+    }),
+);
+
+const customerTypeOptions = computed(() => [
+    {
+        label: $t({
+            defaultMessage: 'An individual',
+            id: 'checkout.customer_type.individual',
+            description: 'Option for a customer buying for themselves rather than for a company',
+        }),
+        value: 'INDIVIDUAL',
+    },
+    {
+        label: $t({
+            defaultMessage: 'A company',
+            id: 'checkout.customer_type.organization',
+            description: 'Option for a customer buying on behalf of a company',
+        }),
+        value: 'ORGANIZATION',
+    },
+]);
+
+const customerTypeName = computed(
+    () => customerTypeOptions.value.find(({ value }) => value === model.value.type)?.label,
+);
+
 const readOnlyDetails = computed(() =>
     [
+        customerTypeDisplay.value === 'READ_ONLY' && {
+            label: customerTypeLabel.value,
+            value: customerTypeName.value,
+        },
         isCompanyPurchase.value &&
             displayOf('companyLegalName') === 'READ_ONLY' && {
                 label: labels.legalNameLabel,
@@ -192,6 +243,7 @@ const readOnlyDetails = computed(() =>
 const hasTypeSection = computed(
     () =>
         !props.isTypeLocked ||
+        showsCustomerTypeChoice.value ||
         showsIndividualName.value ||
         (isCompanyPurchase.value &&
             (displayOf('companyLegalName') !== 'HIDDEN' ||
@@ -544,8 +596,17 @@ const shippingCountryPlaceholder = computed(() =>
             </template>
 
             <Section v-if="!readOnly && hasTypeSection">
+                <RadioGroupExtended
+                    v-if="showsCustomerTypeChoice"
+                    v-model="customerType"
+                    :name="`customer_type-${formId}`"
+                    :label="customerTypeLabel"
+                    :options="customerTypeOptions"
+                    required
+                    direction="row"
+                />
                 <CompanyPurchaseToggle
-                    v-if="!isTypeLocked"
+                    v-else-if="!isTypeLocked"
                     v-model="companyPurchaseModel"
                     no-spacing
                     class="!flex"

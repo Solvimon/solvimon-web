@@ -9,17 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Every screen and component keeps to its portal_url's scope: the permissions a `CUSTOMER` portal_url was created with (`customer.scope`). It reads the policy from the portal object a host passes, or once per portal_url from `GET /portal/portal-urls/{id}` when the portal object has none, and renders nothing scoped until it has it. Then:
-    - a request the scope does not allow is not sent: it fails as a `403 USER_NOT_ALLOWED`, as the API would answer it, and `onLog` gets the new warning `PORTAL_SCOPE_DENIED`;
+- Every screen and component keeps to its portal_url's scope: the permissions a `CUSTOMER` portal_url was created with (`customer.scope`). It reads the scope from the portal object the host passes, and makes no request for it. Then:
+    - a request the scope does not allow is not sent: it fails as a `403 USER_NOT_ALLOWED`, as the API would answer it, and `onLog` gets the new warning `PORTAL_SCOPE_DENIED`. A subscription list must select only statuses the scope allows, and a payment must be in a context it allows; which fields an edit may change is left to the API;
     - an element whose main content the scope does not allow shows its `portal-unavailable` slot (by default the portal-not-available notice), and logs `PORTAL_SCOPE_DENIED`;
     - data the scope does not let it read is not loaded, and the block that shows it is left out — subscriptions, invoices, payment methods, wallet balances, payment acceptors and shipping addresses on the customer overview, for example;
-    - a subscription list asks only for the statuses the scope allows;
+    - the subscriptions list shows active subscriptions only when the scope lets a list select them;
     - an action the scope does not allow is not offered, and no `solvimon-action-request` is sent for it: pay, view, manage, cancel and renew, change plan, choosing pricings, a payment method's default and delete, and adding, editing and deleting shipping addresses and payment acceptors;
-    - the billing information form disables the fields the scope does not let it change, and sends only those it may.
+    - the billing information form disables the fields the scope does not let it change, holds only the others to their rules, and sends only those.
 
-    A portal object without a policy, and every portal type but `CUSTOMER`, keeps working as before.
+    A portal object without a scope, and every portal type but `CUSTOMER`, keeps working as before: the API alone decides.
 
-- `@solvimon/solvimon-web/core` and the root export the checks the SDK makes, so a host can apply the same ones: `getPortalUrlScope`, `isPortalScopeOperationAllowed`, `isPortalScopeRequirementMet`, `isPaymentContextAllowed`, `getAllowedSubscriptionStatuses`, `getPortalScopeEditableFields`, `isEditAllowed`, `ACTION_REQUEST_REQUIREMENTS` (what the destination of each action request needs, for a host routing it), and their types.
+- `@solvimon/solvimon-web/core` and the root export the checks the SDK makes, so a host can apply the same ones: `resolveScope` (the scope of a portal object), `isGranted` (whether a scope meets a requirement: an action with the statuses, payment context or field it needs, or `all` or `any` of a list), `grantedStatuses`, `grantedFields`, `ACTION_REQUEST_REQUIREMENTS` (what the destination of each action request needs, for a host routing it), and their types.
+
+### Changed
+
+- Paying an invoice authorizes the payment in the `PAY_INVOICE` context, `{ type: 'PAY_INVOICE', pay_invoice: { invoice_id } }`, on the pay invoice screen, the payment method form in payment mode and a charge to a stored payment method. It was sent as `INVOICE` with the invoice in `related_resource_ids`, a deprecated context the API already saves as `PAY_INVOICE`, so the payment a host reads back is unchanged.
 
 ### Fixed
 

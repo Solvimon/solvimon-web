@@ -335,7 +335,7 @@ import { AuthStatus } from '../AuthProvider/AuthProvider.lib';
 import { ConfigProviderProps } from '../ConfigProvider/ConfigProvider.types';
 import { TranslationProviderProps } from '../TranslationProvider/TranslationProvider.types';
 import { CssOverridesProviderProps } from '../CssOverridesProvider/CssOverridesProvider.types';
-import { PortalScopeRequirement } from '../../../scopes/portalScopeGrants';
+import { PortalScopeRequirement } from '../../../scopes/portalScope';
 export interface RequiredProviderProps extends Omit<AuthProviderProps, 'token' | 'authentication'>, ConfigProviderProps, TranslationProviderProps, BrandProviderProps, ExperimentalFeatureProviderProps, LoggerProviderProps, Pick<PortalProviderProps, 'allowedPortalTypes' | 'portalObject'>, HostElementProviderProps, CssOverridesProviderProps {
 }
 export interface ProviderProps extends RequiredProviderProps {
@@ -406,8 +406,8 @@ export type PublicEnvironment = Extract<Environment, 'TEST' | 'LIVE'>;
 export type InternalEnvironment = Exclude<Environment, PublicEnvironment>;
 
 // types/index.d.ts
-export { createSolvimonCore, getRegisteredScreenIds, getRegisteredComponentIds, SolvimonTagConflictError, ACTION_REQUEST_REQUIREMENTS, getAllowedSubscriptionStatuses, getPortalScopeEditableFields, getPortalScopeGrant, getPortalUrlScope, isPaymentContextAllowed, isPortalScopeOperationAllowed, isPortalScopeRequirementMet, } from './public/core';
-export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, PortalScopeEditableResource, PortalScopeOperation, PortalScopePolicy, PortalScopeRequest, PortalScopeRequirement, PortalScopeResource, SolvimonMountConfig, CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, ActionRequestDetail, ActionRequestEvent, } from './public/core';
+export { createSolvimonCore, getRegisteredScreenIds, getRegisteredComponentIds, SolvimonTagConflictError, ACTION_REQUEST_REQUIREMENTS, grantedFields, grantedStatuses, isGranted, resolveScope, } from './public/core';
+export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, PortalScope, PortalScopeAction, PortalScopeCheck, PortalScopeEditAction, PortalScopeField, PortalScopePaymentContext, PortalScopeRequirement, PortalScopeResource, PortalScopeSubscriptionStatus, SolvimonMountConfig, CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, ActionRequestDetail, ActionRequestEvent, } from './public/core';
 export type { Amount, CheckoutPagePortalUrl, CheckoutPagePortalUrlPayload, CountryCode, CustomerPortalUrl, CustomerPortalUrlPayload, PlatformBranding, PortalUrl, } from './vendor/@solvimon/solvimon-types/index';
 export type { IntlMessages, Environment } from './public/types';
 export type { SolvimonBranding } from './types/branding';
@@ -1084,8 +1084,8 @@ declare global {
 export { createSolvimonCore } from './configuration';
 export { SolvimonTagConflictError } from './tagConflict';
 export { getRegisteredScreenIds, getRegisteredComponentIds } from './registry';
-export { ACTION_REQUEST_REQUIREMENTS, getAllowedSubscriptionStatuses, getPortalScopeEditableFields, getPortalScopeGrant, getPortalUrlScope, isPaymentContextAllowed, isPortalScopeOperationAllowed, isPortalScopeRequirementMet, } from '../../scopes';
-export type { PortalScopeEditableResource, PortalScopeOperation, PortalScopePolicy, PortalScopeRequest, PortalScopeRequirement, PortalScopeResource, } from '../../scopes';
+export { ACTION_REQUEST_REQUIREMENTS, grantedFields, grantedStatuses, isGranted, resolveScope, } from '../../scopes';
+export type { PortalScope, PortalScopeAction, PortalScopeCheck, PortalScopeEditAction, PortalScopeField, PortalScopePaymentContext, PortalScopeRequirement, PortalScopeResource, PortalScopeSubscriptionStatus, } from '../../scopes';
 export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, } from '../../vendor/@solvimon/solvimon-types/index';
 export type { CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountConfig, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, } from './types';
 export type { ActionRequestDetail, ActionRequestDetailAddPaymentMethod, ActionRequestDetailEditBillingInformation, ActionRequestDetailManageSubscription, ActionRequestDetailPayInvoice, ActionRequestDetailViewAllPaymentMethods, ActionRequestDetailViewCustomerOverview, ActionRequestDetailViewAllSubscriptions, ActionRequestDetailViewInvoice, ActionRequestDetailViewSubscriptionDetails, ActionRequestEvent, } from './action-request.types';
@@ -1540,127 +1540,125 @@ export type PaymentAcceptorAssignment = {
 };
 
 // types/scopes/index.d.ts
-export { getAllowedSubscriptionStatuses, getPortalScopeEditableFields, getPortalScopeGrant, getPortalUrlScope, isPaymentContextAllowed, isPortalScopeOperationAllowed, isPortalScopeRequirementMet, } from './portalScope';
-export type { PortalScopeOperation, PortalScopePolicy, PortalScopeRequest, PortalScopeRequirement, PortalScopeResource, } from './portalScope';
-export { isEditAllowed, getEditableFields, isEditableField, pickEditableFields, } from './portalScopeFields';
-export type { PortalScopeEditableResource } from './portalScopeFields';
+export { grantedFields, grantedStatuses, isGranted, pickGrantedFields, resolveScope, } from './portalScope';
+export type { PortalScope, PortalScopeAction, PortalScopeCheck, PortalScopeEditAction, PortalScopeField, PortalScopePaymentContext, PortalScopeRequirement, PortalScopeResource, PortalScopeSubscriptionStatus, } from './portalScope';
 export { ACTION_REQUEST_REQUIREMENTS, CHANGE_PLAN_REQUIREMENT, CHOOSE_PRICINGS_REQUIREMENT, } from './portalScopeRequirements';
 
 // types/scopes/portalScope.d.ts
-import { PortalScopeOperation, PortalScopePolicy, PortalScopeRequest, PortalScopeRequirement } from './portalScopeGrants';
-import { PortalScopeEditableResource } from './portalScopeFields';
-export { getAllowedSubscriptionStatuses, getPortalScopeGrant, getPortalUrlScope, isPaymentContextAllowed, } from './portalScopeGrants';
-export type { PortalScopeOperation, PortalScopePolicy, PortalScopeRequest, PortalScopeRequirement, PortalScopeResource, } from './portalScopeGrants';
+import { CustomerPortalScope, InvoicePortalScope, PaymentContextType, PortalScopeEditGrant, PricingPlanSubscription } from '../vendor/@solvimon/solvimon-types/index';
+import { PortalObject } from '../types/checkoutSession';
 /**
- * Whether the policy allows an operation, and, given the request, whether it meets the action's
- * constraints, an edit's fields included. A policy allowing it does not mean the API will:
- * ownership and business rules are checked there too.
+ * The scope of a portal_url: which portal API actions its token may call, and with which
+ * constraints. `customer.scope` of a CUSTOMER portal_url, `invoice.scope` of a PAY_INVOICE one.
+ *
+ * A resource or action that is absent or `null` is not granted; `{}` grants it without constraints.
+ * The API enforces the scope on every request: the checks here only decide what an element loads,
+ * renders and offers.
  */
-export declare function isPortalScopeOperationAllowed(policy: PortalScopePolicy, operation: PortalScopeOperation, request?: PortalScopeRequest): boolean;
-/** Whether the policy meets a requirement: every entry of a list, any of an `anyOf`. */
-export declare function isPortalScopeRequirementMet(policy: PortalScopePolicy, requirement: PortalScopeRequirement): boolean;
-/** The concrete fields the policy lets an edit of the resource change; empty when editing is denied. */
-export declare function getPortalScopeEditableFields(policy: PortalScopePolicy, resource: PortalScopeEditableResource): Set<string>;
-
-// types/scopes/portalScopeFields.d.ts
-/** A resource whose edit grant lists the fields it may change. */
-export type PortalScopeEditableResource = 'customer' | 'shipping_address' | 'payment_method' | 'payment_acceptor' | 'pricing_plan_schedule';
-/**
- * Whether an edit grant's `fields` allow a PATCH body, as the API checks it: every field the body
- * sets or clears, nested ones by their dotted path, must be granted.
- */
-export declare function isEditAllowed(resource: PortalScopeEditableResource, grantedFields: readonly unknown[], body: unknown): boolean;
-/** The concrete fields an edit grant allows, for deciding which inputs to offer. */
-export declare function getEditableFields(resource: PortalScopeEditableResource, grantedFields: readonly unknown[] | undefined): Set<string>;
-/**
- * The part of a PATCH body that `editable` allows: every granted leaf the body sets, at its path,
- * and nothing else. Arrays are leaves, as the API treats them. `'any'` keeps the body whole.
- */
-export declare function pickEditableFields<T extends Record<string, unknown>>(body: T, editable: ReadonlySet<string> | 'any'): Partial<T>;
-/**
- * Whether a form control for `path` can be offered: the catalogue field itself, or every one under
- * it, is editable.
- */
-export declare function isEditableField(resource: PortalScopeEditableResource, editable: ReadonlySet<string> | 'any', path: string): boolean;
-
-// types/scopes/portalScopeGrants.d.ts
-import { CustomerPortalScope, InvoicePortalScope, PortalScopePaymentContextType } from '../vendor/@solvimon/solvimon-types/index';
-import { PortalScopeEditableResource } from './portalScopeFields';
-/** The permission policy of a portal_url: `customer.scope` or `invoice.scope`. */
-export type PortalScopePolicy = CustomerPortalScope | InvoicePortalScope;
+export type PortalScope = CustomerPortalScope | InvoicePortalScope;
 type Resources = Required<CustomerPortalScope>;
-/** A resource group of a policy, such as `pricing_plan_subscription`. */
 export type PortalScopeResource = keyof Resources;
-/**
- * One portal API action, `<resource>.<action>` as the policy names it, such as
- * `pricing_plan_subscription.view_list`. Each portal API route checks exactly one.
- */
-export type PortalScopeOperation = {
+/** One portal API action, `<resource>.<action>`, such as `pricing_plan_subscription.view_list`. */
+export type PortalScopeAction = {
     [R in PortalScopeResource]: `${R}.${keyof NonNullable<Resources[R]> & string}`;
 }[PortalScopeResource];
+type GrantOf<A extends PortalScopeAction> = A extends `${infer R extends PortalScopeResource}.${infer X}` ? NonNullable<NonNullable<Resources[R]>[X & keyof NonNullable<Resources[R]>]> : never;
+/** An `edit` action, whose grant lists the fields it may change. */
+export type PortalScopeEditAction = {
+    [A in PortalScopeAction]: GrantOf<A> extends PortalScopeEditGrant ? A : never;
+}[PortalScopeAction];
+/** A field an edit action's grant can list, such as `email` for `customer.edit`. */
+export type PortalScopeField<A extends PortalScopeEditAction> = GrantOf<A> extends PortalScopeEditGrant<infer Field> ? Field : never;
+export type PortalScopeSubscriptionStatus = PricingPlanSubscription['status'];
+/** A payment context an element pays in. `INVOICE` is the deprecated name of `PAY_INVOICE`. */
+export type PortalScopePaymentContext = Exclude<PaymentContextType, 'INVOICE'>;
+type ConstrainedAction = 'pricing_plan_subscription.view_list' | 'payment.authorize' | PortalScopeEditAction | 'signature_request.recipient_action';
+/** One question to a scope: whether it grants an action, and for a constrained one, how. */
+export type PortalScopeCheck = {
+    readonly action: Exclude<PortalScopeAction, ConstrainedAction>;
+}
+/** Without `statuses`: whether listing is granted at all. With: whether all of them may be listed. */
+ | {
+    readonly action: 'pricing_plan_subscription.view_list';
+    readonly statuses?: readonly PortalScopeSubscriptionStatus[];
+} | {
+    readonly action: 'payment.authorize';
+    readonly contextType: PortalScopePaymentContext;
+}
+/** Without `field`: whether editing is granted at all. With: whether that field may change. */
+ | {
+    [A in PortalScopeEditAction]: {
+        readonly action: A;
+        readonly field?: PortalScopeField<A>;
+    };
+}[PortalScopeEditAction];
+/** What something needs from a scope: one check, all of a list, or any of a list. */
+export type PortalScopeRequirement = PortalScopeCheck | {
+    readonly all: readonly PortalScopeRequirement[];
+} | {
+    readonly any: readonly PortalScopeRequirement[];
+};
 /**
- * The parts of a request an action's constraints read, the way the API reads them: the query
- * parameters and the JSON body.
+ * The scope of the portal object an element was given, or `undefined` when it carries none: a
+ * portal object kept from before portal_urls had scopes, or a type whose scope the SDK does not
+ * check. Without a scope the SDK checks nothing, and the API alone decides.
  */
+export declare function resolveScope(portalObject: PortalObject | undefined): PortalScope | undefined;
+/** Whether the scope meets a requirement. Without a scope, everything is granted. */
+export declare function isGranted(scope: PortalScope | undefined, requirement: PortalScopeRequirement): boolean;
+/**
+ * The subscription statuses a list may select: `'any'` when unrestricted, the allowlist when
+ * restricted, `null` when listing is not granted. A restricted list must select at least one status.
+ */
+export declare function grantedStatuses(scope: PortalScope | undefined): 'any' | readonly PortalScopeSubscriptionStatus[] | null;
+/**
+ * The fields an edit action may change: `'any'` without a scope, none when editing is not granted.
+ * The API stores concrete field paths only, so each names one field of the request body.
+ */
+export declare function grantedFields(scope: PortalScope | undefined, action: PortalScopeEditAction): ReadonlySet<string> | 'any';
+/** The parts of a request the API reads a constrained action's grant against. */
 export interface PortalScopeRequest {
     query?: Record<string, unknown>;
     body?: unknown;
 }
 /**
- * What something needs from a policy. An operation; a list, which needs every entry; or `anyOf`,
- * which needs at least one.
+ * Whether the scope lets one request through, read the way the API reads it. A subscription list
+ * must select only granted statuses, and at least one when the grant restricts them; a payment
+ * must be for a granted context. The fields of an edit body are left to the API.
  */
-export type PortalScopeRequirement = PortalScopeOperation
-/** An operation for one kind of request, such as `payment.authorize` for an invoice. */
- | {
-    readonly operation: PortalScopeOperation;
-    readonly request: PortalScopeRequest;
-} | readonly PortalScopeRequirement[] | {
-    readonly anyOf: readonly PortalScopeRequirement[];
-};
+export declare function isRequestGranted(scope: PortalScope | undefined, action: PortalScopeAction, { query, body }: PortalScopeRequest): boolean;
 /**
- * The policy of a portal_url, or `undefined` when it carries none: a portal object read before
- * portal_urls had scopes, or a type without a policy. `undefined` is not a grant; read the
- * portal_url from the API for its effective policy.
+ * The part of an edit body whose fields are granted: every granted field the body sets, at its
+ * dotted path, and nothing else. An array is one field, as the API treats it.
  */
-export declare function getPortalUrlScope(portalUrl: unknown): PortalScopePolicy | undefined;
-/** The grant for one operation, or `undefined` when the policy denies it. */
-export declare function getPortalScopeGrant(policy: PortalScopePolicy, operation: PortalScopeOperation): object | undefined;
-/**
- * Checks an edit's body against its grant's `fields`. Kept out of this module, which every element
- * loads: the field catalogues it needs are only loaded where something edits.
- */
-export type PortalScopeEditCheck = (resource: PortalScopeEditableResource, grantedFields: readonly unknown[], body: unknown) => boolean;
-/** The resource an edit operation changes, or `undefined` for any other operation. */
-export declare const getEditedResource: (operation: PortalScopeOperation) => PortalScopeEditableResource | undefined;
-/**
- * Whether the policy allows an operation, and, given the request, whether it meets the action's
- * constraints. A policy allowing it does not mean the API will: ownership and business rules are
- * checked there too.
- */
-export declare function checkPortalScopeOperation(policy: PortalScopePolicy, operation: PortalScopeOperation, request?: PortalScopeRequest, checkEdit?: PortalScopeEditCheck): boolean;
-/** Whether the policy meets a requirement: every entry of a list, any of an `anyOf`. */
-export declare function checkPortalScopeRequirement(policy: PortalScopePolicy, requirement: PortalScopeRequirement, checkEdit?: PortalScopeEditCheck): boolean;
-/**
- * The subscription statuses a list may select: `'any'` when unrestricted, the allowlist when
- * restricted, and `undefined` when listing is denied. A restricted list must select at least one.
- */
-export declare function getAllowedSubscriptionStatuses(policy: PortalScopePolicy): 'any' | string[] | undefined;
-/** Whether the policy allows authorizing a payment in this context, such as `PAY_INVOICE`. */
-export declare function isPaymentContextAllowed(policy: PortalScopePolicy, contextType: PortalScopePaymentContextType): boolean;
+export declare function pickGrantedFields<T extends Record<string, unknown>>(body: T, granted: ReadonlySet<string> | 'any'): Partial<T>;
 export {};
 
 // types/scopes/portalScopeRequirements.d.ts
-import { PortalScopeRequirement } from './portalScopeGrants';
+import { PortalScopeRequirement } from './portalScope';
 import { ActionRequestDetail } from '../public/core/action-request.types';
-/** Moving a subscription to another plan in its group: reading the group, pricing the move, making it. */
-export declare const CHANGE_PLAN_REQUIREMENT: readonly ["pricing_plan_subscription.view_pricing_plan_group", "invoice.preview_change_plan", "pricing_plan_subscription.change_plan"];
-/** Choosing other pricings on a subscription's plan: pricing the choice and starting a schedule on it. */
-export declare const CHOOSE_PRICINGS_REQUIREMENT: readonly ["invoice.preview", "pricing_plan_schedule.create"];
+/** Changing a subscription to another plan of its group, with a preview of what it costs. */
+export declare const CHANGE_PLAN_REQUIREMENT: {
+    readonly all: readonly [{
+        readonly action: "pricing_plan_subscription.view_pricing_plan_group";
+    }, {
+        readonly action: "invoice.preview_change_plan";
+    }, {
+        readonly action: "pricing_plan_subscription.change_plan";
+    }];
+};
+/** Choosing the pricings of a subscription for its next period, with a preview of what it costs. */
+export declare const CHOOSE_PRICINGS_REQUIREMENT: {
+    readonly all: readonly [{
+        readonly action: "invoice.preview";
+    }, {
+        readonly action: "pricing_plan_schedule.create";
+    }];
+};
 /**
- * What the destination of each `solvimon-action-request` needs from the policy for its main
- * content. An element does not offer an action whose destination the portal_url cannot use; a host
- * routing the request applies the same check on arrival.
+ * What each action an element can request of its host needs from the scope. An element offers an
+ * action only when its scope meets this; a host routing the request applies the same check on
+ * arrival.
  */
 export declare const ACTION_REQUEST_REQUIREMENTS: Record<ActionRequestDetail['action'], PortalScopeRequirement>;
 
@@ -4799,8 +4797,15 @@ export interface AuthorizePaymentPayload {
     };
     amount?: Amount;
     reference?: string;
-    context?: AuthorizePaymentResourceContext | AuthorizePaymentInitPricingPlanSubscriptionContext;
+    context?: AuthorizePaymentResourceContext | AuthorizePaymentPayInvoiceContext | AuthorizePaymentInitPricingPlanSubscriptionContext;
     return_url: string;
+}
+/** Pays one invoice. `INVOICE` is its deprecated name, which the API saves as `PAY_INVOICE`. */
+export interface AuthorizePaymentPayInvoiceContext {
+    type: 'PAY_INVOICE';
+    pay_invoice: {
+        invoice_id: string;
+    };
 }
 export interface AuthorizePaymentResourceContext {
     type: ResourceType;
@@ -5839,6 +5844,8 @@ export interface CreatedCheckoutSessionPortalUrl {
 export {};
 
 // types/vendor/@solvimon/solvimon-types/types/PortalScope.d.ts
+import type { PaymentContextType } from './Payment';
+import type { PricingPlanSubscription } from './PricingPlanSubscription';
 /**
  * The permission policy of a portal_url: which portal API actions its token may call, and with which
  * request constraints. Read from `customer.scope` (CUSTOMER) or `invoice.scope` (INVOICE,
@@ -5852,18 +5859,16 @@ export type PortalScopeGrant = Record<string, never>;
 /** A field-restricted edit: only the listed API field paths may be changed or cleared. */
 export interface PortalScopeEditGrant<Field extends string = string> {
     /**
-     * API JSON paths, e.g. `email` or `organization.registered_address.city`. On create, `*` grants
-     * every catalogued field and `a.*` a subtree; the API stores and returns them expanded.
+     * API JSON paths, e.g. `email` or `organization.registered_address.city`. The API stores and
+     * returns concrete paths only: a `*` or `a.*` sent on create is expanded before it is stored.
      */
-    fields: (Field | '*' | `${string}.*`)[];
+    fields: Field[];
 }
 export type CustomerEditableField = 'type' | 'email' | 'locale' | 'timezone' | 'notification_preferences' | 'custom_fields' | 'individual.name.first_name' | 'individual.name.last_name' | 'individual.name.infix' | 'individual.residential_address.line1' | 'individual.residential_address.line2' | 'individual.residential_address.city' | 'individual.residential_address.postal_code' | 'individual.residential_address.state' | 'individual.residential_address.country' | 'organization.legal_name' | 'organization.registration_number' | 'organization.tax_id' | 'organization.tax_ids' | 'organization.tax_exempt' | 'organization.tax_exempt_note' | 'organization.tax_registrations' | 'organization.registered_address.line1' | 'organization.registered_address.line2' | 'organization.registered_address.city' | 'organization.registered_address.postal_code' | 'organization.registered_address.state' | 'organization.registered_address.country';
 export type ShippingAddressEditableField = 'reference' | 'description' | 'recipient.type' | 'recipient.phone_number' | 'recipient.email' | 'recipient.organization.company_name' | 'recipient.organization.attention_name' | 'recipient.individual.name.first_name' | 'recipient.individual.name.last_name' | 'recipient.individual.name.infix' | 'address.line1' | 'address.line2' | 'address.city' | 'address.postal_code' | 'address.state' | 'address.country';
 export type PaymentMethodEditableField = 'is_default' | 'status' | 'billing_address';
 export type PaymentAcceptorEditableField = 'type' | 'reference' | 'name' | 'description' | 'beneficiary_name' | 'status' | 'bank_account' | 'payment_gateway' | 'custom_redirect';
 export type PricingPlanScheduleEditableField = 'seats_values' | 'enabled_pricings' | 'promotion_codes' | 'pricing_currency' | 'billing_period';
-/** `INVOICE` is a deprecated alias of `PAY_INVOICE`, in grants and in requests. */
-export type PortalScopePaymentContextType = 'PAY_INVOICE' | 'INVOICE' | 'CREATE_PAYMENT_METHOD' | 'CHARGE_ON_DEMAND' | 'CREATE_PRICING_PLAN_SCHEDULE' | (string & {});
 export interface PlatformScope {
     view_branding?: PortalScopeGrant | null;
 }
@@ -5893,7 +5898,7 @@ export interface PricingPlanSubscriptionScope {
          * Absent or `null`: any status. Otherwise every list request must select at least one
          * status through `status` or `statuses[]`, and only these.
          */
-        statuses?: string[] | null;
+        statuses?: PricingPlanSubscription['status'][] | null;
     } | null;
     /** Cancelling, and undoing a cancellation with the `UNDO` type. */
     cancel?: PortalScopeGrant | null;
@@ -5917,8 +5922,9 @@ export interface InvoiceScope {
 export interface PaymentScope {
     /** Listing the payment attempts of an invoice. */
     view_list?: PortalScopeGrant | null;
+    /** `INVOICE` is the deprecated name of `PAY_INVOICE`; a stored grant may still list it. */
     authorize?: {
-        context_types: PortalScopePaymentContextType[];
+        context_types: PaymentContextType[];
     } | null;
     verify_details?: PortalScopeGrant | null;
     view_method_options?: PortalScopeGrant | null;
@@ -5951,7 +5957,7 @@ export interface QuoteVersionScope {
 }
 export interface SignatureRequestScope {
     recipient_action?: {
-        actions: string[];
+        actions: ('VIEW' | 'SIGN')[];
     } | null;
 }
 export interface AttachmentScope {

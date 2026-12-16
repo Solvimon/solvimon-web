@@ -2,7 +2,7 @@
     "components/BillingInformation": 53400,
     "components/BillingInformationForm": 94100,
     "components/CustomerPaymentAcceptors": 63300,
-    "components/CustomerPaymentMethods": 71500,
+    "components/CustomerPaymentMethods": 68000,
     "components/Invoice": 84400,
     "components/InvoiceDetails": 48000,
     "components/InvoiceHeader": 54800,
@@ -16,9 +16,9 @@
     "components/WalletBalances": 111900,
     "screens/Checkout": 146600,
     "screens/CheckoutSession": 144700,
-    "screens/CustomerOverview": 133000,
+    "screens/CustomerOverview": 127000,
     "screens/PayInvoice": 87800,
-    "screens/PaymentMethodsManagement": 76700,
+    "screens/PaymentMethodsManagement": 72500,
     "screens/SubscriptionDetails": 126300,
     "screens/SubscriptionManagement": 105700
 }

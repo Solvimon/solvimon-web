@@ -70,15 +70,16 @@ function getEditGrant(
 /**
  * Whether a subscription list may select these statuses. Without an allowlist, any selection may.
  * Under one, the list must select at least one status, and only allowed ones. Without `statuses`,
- * whether listing is granted at all: an empty allowlist denies it.
+ * whether listing is granted at all.
  */
 function isSubscriptionListGranted(
     scope: CustomerPortalScope,
     statuses: readonly string[] | undefined,
 ): boolean {
-    const allowlist = getGrantedStatuses(scope);
-    if (!allowlist) return true;
-    if (statuses === undefined) return allowlist.length > 0;
+    const grant = scope.pricing_plan_subscription?.view_list;
+    if (!grant) return false;
+    const allowlist = grant.statuses;
+    if (!allowlist || statuses === undefined) return true;
     return (
         statuses.length > 0 &&
         statuses.every((status) => allowlist.some((allowed) => allowed === status))
@@ -144,19 +145,15 @@ export function isGranted(scope: PortalScope | undefined, check: PortalScopeChec
 }
 
 /**
- * The allowlist of subscription statuses a list may select, or `undefined` when there is none and a
- * list may select any status, as without a scope. The API only stores a non-empty allowlist, so an
- * empty one means listing is not granted. A list under an allowlist must select at least one status.
+ * The statuses a subscription list may select, or `undefined` when it may select any. Whether it
+ * may list at all is `isGranted(scope, { action: 'pricing_plan_subscription.view_list' })`.
  */
-export function getGrantedStatuses(
+export function getListableSubscriptionStatuses(
     scope: PortalScope | undefined,
 ): readonly PricingPlanSubscription['status'][] | undefined {
-    if (!scope) return undefined;
-    // An invoice scope has no subscription resource; read as a customer scope, its grant is absent.
-    const resources: CustomerPortalScope = scope;
-    const grant = resources.pricing_plan_subscription?.view_list;
-    if (!grant) return [];
-    return grant.statuses ?? undefined;
+    // An invoice scope has no subscriptions to list.
+    if (!scope || !('pricing_plan_subscription' in scope)) return undefined;
+    return scope.pricing_plan_subscription?.view_list?.statuses ?? undefined;
 }
 
 /**

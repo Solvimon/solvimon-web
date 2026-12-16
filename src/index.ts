@@ -5,7 +5,7 @@ export {
     SolvimonTagConflictError,
     ACTION_REQUEST_SCOPE_CHECKS,
     getGrantedFields,
-    getGrantedStatuses,
+    getListableSubscriptionStatuses,
     isGranted,
     getPortalObjectScope,
 } from './public/core';

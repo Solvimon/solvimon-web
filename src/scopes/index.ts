@@ -1,6 +1,6 @@
 export {
     getGrantedFields,
-    getGrantedStatuses,
+    getListableSubscriptionStatuses,
     isGranted,
     pickGrantedFields,
     getPortalObjectScope,

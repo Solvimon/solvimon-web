@@ -13,7 +13,7 @@ export { getRegisteredScreenIds, getRegisteredComponentIds } from './registry';
 export {
     ACTION_REQUEST_SCOPE_CHECKS,
     getGrantedFields,
-    getGrantedStatuses,
+    getListableSubscriptionStatuses,
     isGranted,
     getPortalObjectScope,
 } from '@/scopes';

@@ -406,7 +406,7 @@ export type PublicEnvironment = Extract<Environment, 'TEST' | 'LIVE'>;
 export type InternalEnvironment = Exclude<Environment, PublicEnvironment>;
 
 // types/index.d.ts
-export { createSolvimonCore, getRegisteredScreenIds, getRegisteredComponentIds, SolvimonTagConflictError, ACTION_REQUEST_SCOPE_CHECKS, getGrantedFields, getGrantedStatuses, isGranted, getPortalObjectScope, } from './public/core';
+export { createSolvimonCore, getRegisteredScreenIds, getRegisteredComponentIds, SolvimonTagConflictError, ACTION_REQUEST_SCOPE_CHECKS, getGrantedFields, getListableSubscriptionStatuses, isGranted, getPortalObjectScope, } from './public/core';
 export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, PortalScope, PortalScopeAction, PortalScopeActionCheck, PortalScopeEditAction, PortalScopeField, PortalScopeCheck, PortalScopeResource, SolvimonMountConfig, CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, ActionRequestDetail, ActionRequestEvent, } from './public/core';
 export type { Amount, CheckoutPagePortalUrl, CheckoutPagePortalUrlPayload, CountryCode, CustomerPortalUrl, CustomerPortalUrlPayload, PlatformBranding, PortalUrl, } from './vendor/@solvimon/solvimon-types/index';
 export type { IntlMessages, Environment } from './public/types';
@@ -1084,7 +1084,7 @@ declare global {
 export { createSolvimonCore } from './configuration';
 export { SolvimonTagConflictError } from './tagConflict';
 export { getRegisteredScreenIds, getRegisteredComponentIds } from './registry';
-export { ACTION_REQUEST_SCOPE_CHECKS, getGrantedFields, getGrantedStatuses, isGranted, getPortalObjectScope, } from '../../scopes';
+export { ACTION_REQUEST_SCOPE_CHECKS, getGrantedFields, getListableSubscriptionStatuses, isGranted, getPortalObjectScope, } from '../../scopes';
 export type { PortalScopeActionCheck, PortalScopeEditAction, PortalScopeField, PortalScopeCheck, } from '../../scopes';
 export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, PortalScope, PortalScopeAction, PortalScopeResource, } from '../../vendor/@solvimon/solvimon-types/index';
 export type { CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountConfig, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, } from './types';
@@ -1540,7 +1540,7 @@ export type PaymentAcceptorAssignment = {
 };
 
 // types/scopes/index.d.ts
-export { getGrantedFields, getGrantedStatuses, isGranted, pickGrantedFields, getPortalObjectScope, } from './portalScope';
+export { getGrantedFields, getListableSubscriptionStatuses, isGranted, pickGrantedFields, getPortalObjectScope, } from './portalScope';
 export type { PortalScopeActionCheck, PortalScopeEditAction, PortalScopeField, PortalScopeCheck, } from './portalScope.types';
 export { ACTION_REQUEST_SCOPE_CHECKS, CHANGE_PLAN_SCOPE_CHECK, CHOOSE_PRICINGS_SCOPE_CHECK, } from './portalScopeChecks';
 
@@ -1560,11 +1560,10 @@ export declare function getPortalObjectScope(portalObject: PortalObject | undefi
  */
 export declare function isGranted(scope: PortalScope | undefined, check: PortalScopeCheck): boolean;
 /**
- * The allowlist of subscription statuses a list may select, or `undefined` when there is none and a
- * list may select any status, as without a scope. The API only stores a non-empty allowlist, so an
- * empty one means listing is not granted. A list under an allowlist must select at least one status.
+ * The statuses a subscription list may select, or `undefined` when it may select any. Whether it
+ * may list at all is `isGranted(scope, { action: 'pricing_plan_subscription.view_list' })`.
  */
-export declare function getGrantedStatuses(scope: PortalScope | undefined): readonly PricingPlanSubscription['status'][] | undefined;
+export declare function getListableSubscriptionStatuses(scope: PortalScope | undefined): readonly PricingPlanSubscription['status'][] | undefined;
 /**
  * The fields an edit action may change, or `undefined` without a scope, when no field is limited.
  * None when editing is not granted. The API stores concrete field paths only, so each names one

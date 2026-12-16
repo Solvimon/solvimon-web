@@ -3,7 +3,7 @@ import type { PortalScope } from '@solvimon/solvimon-types';
 import { PORTAL_INJECTION_KEY } from '@/components/providers/PortalProvider/PortalProvider.lib';
 import {
     getGrantedFields,
-    getGrantedStatuses,
+    getListableSubscriptionStatuses,
     isGranted,
     getPortalObjectScope,
 } from '@/scopes/portalScope';
@@ -25,7 +25,7 @@ export function usePortalScopes() {
 
     return {
         isGranted: (check: PortalScopeCheck) => isGranted(scope(), check),
-        getGrantedStatuses: () => getGrantedStatuses(scope()),
+        getListableSubscriptionStatuses: () => getListableSubscriptionStatuses(scope()),
         getGrantedFields: (action: PortalScopeEditAction) => getGrantedFields(scope(), action),
     };
 }

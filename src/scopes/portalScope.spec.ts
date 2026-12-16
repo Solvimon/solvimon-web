@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CustomerPortalScope, InvoicePortalScope } from '@solvimon/solvimon-types';
 import {
     getGrantedFields,
-    getGrantedStatuses,
+    getListableSubscriptionStatuses,
     isGranted,
     isRequestGranted,
     pickGrantedFields,
@@ -126,14 +126,13 @@ describe('isGranted', () => {
     });
 });
 
-describe('getGrantedStatuses', () => {
-    it('has no allowlist without a scope or a restriction, and an empty one when listing is denied', () => {
-        expect(getGrantedStatuses(undefined)).toBeUndefined();
+describe('getListableSubscriptionStatuses', () => {
+    it('lists the allowed statuses, and none without a scope or a restriction', () => {
+        expect(getListableSubscriptionStatuses(undefined)).toBeUndefined();
         expect(
-            getGrantedStatuses({ pricing_plan_subscription: { view_list: {} } }),
+            getListableSubscriptionStatuses({ pricing_plan_subscription: { view_list: {} } }),
         ).toBeUndefined();
-        expect(getGrantedStatuses(readOnlyDrafts)).toEqual(['DRAFT']);
-        expect(getGrantedStatuses({ customer: { view: {} } })).toEqual([]);
+        expect(getListableSubscriptionStatuses(readOnlyDrafts)).toEqual(['DRAFT']);
     });
 });
 

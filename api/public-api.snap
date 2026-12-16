@@ -1545,38 +1545,68 @@ export type { PortalScopeCheck, PortalScopeEditAction, PortalScopeField, PortalS
 export { ACTION_REQUEST_REQUIREMENTS, CHANGE_PLAN_REQUIREMENT, CHOOSE_PRICINGS_REQUIREMENT, } from './portalScopeRequirements';
 
 // types/scopes/portalScope.d.ts
-import { CustomerPortalScope, PaymentContextType, PortalScope, PortalScopeAction, PortalScopeEditGrant, PortalScopeResource, PricingPlanSubscription } from '../vendor/@solvimon/solvimon-types/index';
+import { CustomerEditableField, PaymentAcceptorEditableField, PaymentContextType, PaymentMethodEditableField, PortalScope, PortalScopeAction, PricingPlanScheduleEditableField, PricingPlanSubscription, ShippingAddressEditableField } from '../vendor/@solvimon/solvimon-types/index';
 import { PortalObject } from '../types/checkoutSession';
-type Resources = Required<CustomerPortalScope>;
-type GrantOf<A extends PortalScopeAction> = A extends `${infer R extends PortalScopeResource}.${infer X}` ? NonNullable<NonNullable<Resources[R]>[X & keyof NonNullable<Resources[R]>]> : never;
-/** An `edit` action, whose grant lists the fields it may change. */
-export type PortalScopeEditAction = {
-    [A in PortalScopeAction]: GrantOf<A> extends PortalScopeEditGrant ? A : never;
-}[PortalScopeAction];
-/** A field an edit action's grant can list, such as `email` for `customer.edit`. */
-export type PortalScopeField<A extends PortalScopeEditAction> = GrantOf<A> extends PortalScopeEditGrant<infer Field> ? Field : never;
-type ConstrainedAction = 'pricing_plan_subscription.view_list' | 'payment.authorize' | PortalScopeEditAction | 'signature_request.recipient_action';
-/** One question to a scope: whether it grants an action, and for a constrained one, how. */
-export type PortalScopeCheck = {
-    readonly action: Exclude<PortalScopeAction, ConstrainedAction>;
+/**
+ * The edit actions, and the fields each one's grant can list. An edit grant names the fields it
+ * may change, such as `{ fields: ['email', 'locale'] }` for `customer.edit`.
+ */
+interface EditScopeFields {
+    'customer.edit': CustomerEditableField;
+    'shipping_address.edit': ShippingAddressEditableField;
+    'payment_method.edit': PaymentMethodEditableField;
+    'payment_acceptor.edit': PaymentAcceptorEditableField;
+    'pricing_plan_schedule.edit': PricingPlanScheduleEditableField;
 }
-/** Without `statuses`: whether listing is granted at all. With: whether all of them may be listed. */
- | {
+/** An `edit` action, whose grant lists the fields it may change. */
+export type PortalScopeEditAction = keyof EditScopeFields;
+/** A field an edit action's grant can list, such as `email` for `customer.edit`. */
+export type PortalScopeField<A extends PortalScopeEditAction> = EditScopeFields[A];
+/**
+ * Whether a subscription list is granted. Without `statuses`: whether listing is granted at all.
+ * With: whether every one of them may be listed.
+ *
+ * @example { action: 'pricing_plan_subscription.view_list', statuses: ['ACTIVE'] }
+ */
+interface SubscriptionListScopeCheck {
     readonly action: 'pricing_plan_subscription.view_list';
     readonly statuses?: readonly PricingPlanSubscription['status'][];
 }
-/** `INVOICE` is the deprecated name of `PAY_INVOICE`; ask for `PAY_INVOICE`. */
- | {
+/**
+ * Whether a payment in a context is granted. `INVOICE` is the deprecated name of `PAY_INVOICE`, so
+ * the check asks for `PAY_INVOICE` and a grant that still lists `INVOICE` passes.
+ *
+ * @example { action: 'payment.authorize', contextType: 'PAY_INVOICE' }
+ */
+interface PaymentScopeCheck {
     readonly action: 'payment.authorize';
     readonly contextType: Exclude<PaymentContextType, 'INVOICE'>;
 }
-/** Without `field`: whether editing is granted at all. With: whether that field may change. */
- | {
+/**
+ * Whether an edit is granted. Without `field`: whether editing is granted at all. With: whether
+ * that field may change. One variant per edit action, so `field` is typed by the action:
+ * `{ action: 'customer.edit'; field?: CustomerEditableField } | { action: 'shipping_address.edit'; … }`.
+ *
+ * @example { action: 'customer.edit', field: 'email' }
+ */
+type EditScopeCheck = {
     [A in PortalScopeEditAction]: {
         readonly action: A;
         readonly field?: PortalScopeField<A>;
     };
 }[PortalScopeEditAction];
+/** The actions whose grant carries a constraint, each checked by its own kind of check above. */
+type ConstrainedScopeAction = SubscriptionListScopeCheck['action'] | PaymentScopeCheck['action'] | PortalScopeEditAction | 'signature_request.recipient_action';
+/**
+ * Whether an action without constraints is granted: its grant is present.
+ *
+ * @example { action: 'invoice.view' }
+ */
+interface PlainScopeCheck {
+    readonly action: Exclude<PortalScopeAction, ConstrainedScopeAction>;
+}
+/** One question to a scope: whether it grants an action, and for a constrained one, how. */
+export type PortalScopeCheck = PlainScopeCheck | SubscriptionListScopeCheck | PaymentScopeCheck | EditScopeCheck;
 /** What something needs from a scope: one check, all of a list, or any of a list. */
 export type PortalScopeRequirement = PortalScopeCheck | {
     readonly all: readonly PortalScopeRequirement[];
@@ -5979,12 +6009,18 @@ export type PortalScope = CustomerPortalScope | InvoicePortalScope;
 type PortalScopeResources = Required<CustomerPortalScope>;
 /** A resource group of a scope, such as `pricing_plan_subscription`. */
 export type PortalScopeResource = keyof PortalScopeResources;
+/** The action names of one resource group, such as `'view' | 'edit' | …` for `customer`. */
+type PortalScopeActionName<R extends PortalScopeResource> = Extract<keyof NonNullable<PortalScopeResources[R]>, string>;
 /**
  * One portal API action, `<resource>.<action>`, such as `pricing_plan_subscription.view_list`: the
  * action a portal API route checks the scope for.
+ *
+ * Built in two steps. The object type maps each resource to its own actions:
+ * `{ customer: 'customer.view' | 'customer.edit' | …; invoice: 'invoice.view' | … }`. Indexing it
+ * with every resource then joins those into one union of every action.
  */
 export type PortalScopeAction = {
-    [R in PortalScopeResource]: `${R}.${keyof NonNullable<PortalScopeResources[R]> & string}`;
+    [R in PortalScopeResource]: `${R}.${PortalScopeActionName<R>}`;
 }[PortalScopeResource];
 export {};
 

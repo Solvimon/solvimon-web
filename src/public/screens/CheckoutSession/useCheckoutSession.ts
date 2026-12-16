@@ -787,6 +787,18 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
             refillForm(index, before, form, fields),
         );
 
+    /**
+     * A refused patch wrote nothing, so a type it carried goes back to what the session holds.
+     * Left standing, it would keep the blocks of the type the customer really has out of every
+     * later edit, and the form would quietly stop saving.
+     */
+    const revertSentTypes = (edit: CheckoutSessionEdit) => {
+        (edit.customers ?? []).forEach((customer, index) => {
+            const form = customer?.type ? forms.value[index]?.form : undefined;
+            if (form) form.value.type = session.value?.customers[index]?.customer?.type;
+        });
+    };
+
     /** Sends what the form changed, against the version last read. Never while the session is closed. */
     const save = async () => {
         if (!session.value || !isOpen.value) return;
@@ -842,7 +854,10 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
                 error.statusCode === 400 &&
                 !isBadRequestOn(error, 'expected_version') &&
                 refusedPromotionCodeIndex(error) === undefined;
-            if (isRefusedEdit) rememberRefused(edit, error.field);
+            if (isRefusedEdit) {
+                rememberRefused(edit, error.field);
+                revertSentTypes(edit);
+            }
             rejectPromotionCodes(error);
             throw error;
         } finally {
@@ -1588,6 +1603,7 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
                         isTypeLocked: true,
                         ...(shown.length > 1 && { title: titleOf(customer.customer) }),
                         ...(shipping &&
+                            customer.customer.type &&
                             shippingDisplayOf(index) !== 'HIDDEN' && {
                                 shippingAddresses: shipping,
                             }),

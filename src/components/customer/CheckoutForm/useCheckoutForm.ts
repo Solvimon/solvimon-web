@@ -135,6 +135,7 @@ export function useCheckoutForm({
                     getIsFieldRequired,
                     'companyRegistrationNumber',
                 ),
+                type: requiredWhenAsked(getIsFieldRequired, 'type'),
                 firstName: requiredWhenAsked(getIsFieldRequired, 'firstName'),
                 lastName: requiredWhenAsked(getIsFieldRequired, 'lastName'),
                 companyVatNumber: isVatNumberShown(form.value) ? { taxId } : {},

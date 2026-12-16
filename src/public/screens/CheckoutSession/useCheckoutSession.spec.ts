@@ -1073,6 +1073,55 @@ describe('useCheckoutSession', () => {
             });
         });
 
+        it('puts a refused type back and keeps saving the rest of the customer', async () => {
+            mockGet.mockResolvedValue(portalUrl({ customers: [unpicked()] }));
+            mockUpdate.mockRejectedValueOnce(
+                new ApiError({
+                    statusCode: 400,
+                    field: 'checkout_session.customers.0.customer.type',
+                }),
+            );
+            const { source } = await loaded();
+
+            source.checkoutForm.form.value.type = 'ORGANIZATION';
+            await settleEdits();
+
+            expect(source.checkoutForm.form.value.type).toBeUndefined();
+
+            mockUpdate.mockReset().mockResolvedValue(portalUrl({ version: 2 }));
+            source.checkoutForm.form.value.email = 'new@acme.test';
+            await settleEdits();
+
+            expect(mockUpdate).toHaveBeenCalledWith(PORTAL_URL_ID, {
+                checkout_session: {
+                    expected_version: 1,
+                    customers: [{ customer: { email: 'new@acme.test' } }],
+                },
+            });
+        });
+
+        it('marks an unpicked type the session is waiting for as invalid, like any other', async () => {
+            mockGet.mockResolvedValue(
+                portalUrl({
+                    customers: [unpicked()],
+                    missing_fields: ['checkout_session.customers.0.customer.type'],
+                }),
+            );
+            const { source } = await loaded();
+
+            expect(source.checkoutForm.getIsFieldRequired('type')).toBe(true);
+            expect(source.checkoutForm.validation.value.type.$invalid).toBe(true);
+        });
+
+        it('asks for no shipping address until the buyer has picked a type', async () => {
+            const shipped = unpicked();
+            shipped.effective_display!.shipping_addresses = 'EDITABLE';
+            mockGet.mockResolvedValue(portalUrl({ customers: [shipped] }));
+            const { source } = await loaded();
+
+            expect(source.customerForms!.value[0].shippingAddresses).toBeUndefined();
+        });
+
         it('keeps a type the session does not let the customer pick', async () => {
             mockGet.mockResolvedValue(portalUrl({ customers: [unpicked('READ_ONLY')] }));
             const { source } = await loaded();

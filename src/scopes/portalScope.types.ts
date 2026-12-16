@@ -60,24 +60,25 @@ type EditScopeCheck = {
     [A in PortalScopeEditAction]: { readonly action: A; readonly field?: PortalScopeField<A> };
 }[PortalScopeEditAction];
 
-/** The actions whose grant carries a constraint, each checked by its own kind of check above. */
-type ConstrainedScopeAction =
+/** The actions whose grant can carry an allowlist, each checked by its own kind of check above. */
+type RestrictedScopeAction =
     | SubscriptionListScopeCheck['action']
     | PaymentScopeCheck['action']
     | PortalScopeEditAction
-    // Signature requests have no element in the SDK; their grant is not checked here.
+    // Kept out of plain checks on purpose: its grant limits it to VIEW or SIGN, which a presence
+    // check would ignore. The SDK has no element that needs it yet.
     | 'signature_request.recipient_action';
 
 /**
- * Whether an action without constraints is granted: its grant is present.
+ * Whether an action without an allowlist is granted: its grant is present.
  *
  * @example { action: 'invoice.view' }
  */
 interface PlainScopeCheck {
-    readonly action: Exclude<PortalScopeAction, ConstrainedScopeAction>;
+    readonly action: Exclude<PortalScopeAction, RestrictedScopeAction>;
 }
 
-/** One question to a scope: whether it grants an action, and for a constrained one, how. */
+/** One question to a scope: whether it grants an action, and for one with an allowlist, how. */
 export type PortalScopeCheck =
     | PlainScopeCheck
     | SubscriptionListScopeCheck
@@ -90,7 +91,7 @@ export type PortalScopeRequirement =
     | { readonly all: readonly PortalScopeRequirement[] }
     | { readonly any: readonly PortalScopeRequirement[] };
 
-/** The parts of a request the API reads a constrained action's grant against. */
+/** The parts of a request the API reads an action's allowlist against. */
 export interface PortalScopeRequest {
     query?: Record<string, unknown>;
     body?: unknown;

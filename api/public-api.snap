@@ -407,7 +407,7 @@ export type InternalEnvironment = Exclude<Environment, PublicEnvironment>;
 
 // types/index.d.ts
 export { createSolvimonCore, getRegisteredScreenIds, getRegisteredComponentIds, SolvimonTagConflictError, ACTION_REQUEST_REQUIREMENTS, grantedFields, grantedStatuses, isGranted, resolveScope, } from './public/core';
-export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, PortalScope, PortalScopeAction, PortalScopeCheck, PortalScopeEditAction, PortalScopeField, PortalScopePaymentContext, PortalScopeRequirement, PortalScopeResource, PortalScopeSubscriptionStatus, SolvimonMountConfig, CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, ActionRequestDetail, ActionRequestEvent, } from './public/core';
+export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, PortalScope, PortalScopeAction, PortalScopeCheck, PortalScopeEditAction, PortalScopeField, PortalScopeRequirement, PortalScopeResource, SolvimonMountConfig, CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, ActionRequestDetail, ActionRequestEvent, } from './public/core';
 export type { Amount, CheckoutPagePortalUrl, CheckoutPagePortalUrlPayload, CountryCode, CustomerPortalUrl, CustomerPortalUrlPayload, PlatformBranding, PortalUrl, } from './vendor/@solvimon/solvimon-types/index';
 export type { IntlMessages, Environment } from './public/types';
 export type { SolvimonBranding } from './types/branding';
@@ -1085,8 +1085,8 @@ export { createSolvimonCore } from './configuration';
 export { SolvimonTagConflictError } from './tagConflict';
 export { getRegisteredScreenIds, getRegisteredComponentIds } from './registry';
 export { ACTION_REQUEST_REQUIREMENTS, grantedFields, grantedStatuses, isGranted, resolveScope, } from '../../scopes';
-export type { PortalScope, PortalScopeAction, PortalScopeCheck, PortalScopeEditAction, PortalScopeField, PortalScopePaymentContext, PortalScopeRequirement, PortalScopeResource, PortalScopeSubscriptionStatus, } from '../../scopes';
-export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, } from '../../vendor/@solvimon/solvimon-types/index';
+export type { PortalScopeCheck, PortalScopeEditAction, PortalScopeField, PortalScopeRequirement, } from '../../scopes';
+export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, PortalScope, PortalScopeAction, PortalScopeResource, } from '../../vendor/@solvimon/solvimon-types/index';
 export type { CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountConfig, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, } from './types';
 export type { ActionRequestDetail, ActionRequestDetailAddPaymentMethod, ActionRequestDetailEditBillingInformation, ActionRequestDetailManageSubscription, ActionRequestDetailPayInvoice, ActionRequestDetailViewAllPaymentMethods, ActionRequestDetailViewCustomerOverview, ActionRequestDetailViewAllSubscriptions, ActionRequestDetailViewInvoice, ActionRequestDetailViewSubscriptionDetails, ActionRequestEvent, } from './action-request.types';
 export type { Amount, CheckoutPagePortalUrl, CheckoutPagePortalUrlPayload, CountryCode, CustomerPortalUrl, CustomerPortalUrlPayload, PlatformBranding, PortalUrl, } from '../../vendor/@solvimon/solvimon-types/index';
@@ -1541,27 +1541,13 @@ export type PaymentAcceptorAssignment = {
 
 // types/scopes/index.d.ts
 export { grantedFields, grantedStatuses, isGranted, pickGrantedFields, resolveScope, } from './portalScope';
-export type { PortalScope, PortalScopeAction, PortalScopeCheck, PortalScopeEditAction, PortalScopeField, PortalScopePaymentContext, PortalScopeRequirement, PortalScopeResource, PortalScopeSubscriptionStatus, } from './portalScope';
+export type { PortalScopeCheck, PortalScopeEditAction, PortalScopeField, PortalScopeRequirement, } from './portalScope';
 export { ACTION_REQUEST_REQUIREMENTS, CHANGE_PLAN_REQUIREMENT, CHOOSE_PRICINGS_REQUIREMENT, } from './portalScopeRequirements';
 
 // types/scopes/portalScope.d.ts
-import { CustomerPortalScope, InvoicePortalScope, PaymentContextType, PortalScopeEditGrant, PricingPlanSubscription } from '../vendor/@solvimon/solvimon-types/index';
+import { CustomerPortalScope, PaymentContextType, PortalScope, PortalScopeAction, PortalScopeEditGrant, PortalScopeResource, PricingPlanSubscription } from '../vendor/@solvimon/solvimon-types/index';
 import { PortalObject } from '../types/checkoutSession';
-/**
- * The scope of a portal_url: which portal API actions its token may call, and with which
- * constraints. `customer.scope` of a CUSTOMER portal_url, `invoice.scope` of a PAY_INVOICE one.
- *
- * A resource or action that is absent or `null` is not granted; `{}` grants it without constraints.
- * The API enforces the scope on every request: the checks here only decide what an element loads,
- * renders and offers.
- */
-export type PortalScope = CustomerPortalScope | InvoicePortalScope;
 type Resources = Required<CustomerPortalScope>;
-export type PortalScopeResource = keyof Resources;
-/** One portal API action, `<resource>.<action>`, such as `pricing_plan_subscription.view_list`. */
-export type PortalScopeAction = {
-    [R in PortalScopeResource]: `${R}.${keyof NonNullable<Resources[R]> & string}`;
-}[PortalScopeResource];
 type GrantOf<A extends PortalScopeAction> = A extends `${infer R extends PortalScopeResource}.${infer X}` ? NonNullable<NonNullable<Resources[R]>[X & keyof NonNullable<Resources[R]>]> : never;
 /** An `edit` action, whose grant lists the fields it may change. */
 export type PortalScopeEditAction = {
@@ -1569,9 +1555,6 @@ export type PortalScopeEditAction = {
 }[PortalScopeAction];
 /** A field an edit action's grant can list, such as `email` for `customer.edit`. */
 export type PortalScopeField<A extends PortalScopeEditAction> = GrantOf<A> extends PortalScopeEditGrant<infer Field> ? Field : never;
-export type PortalScopeSubscriptionStatus = PricingPlanSubscription['status'];
-/** A payment context an element pays in. `INVOICE` is the deprecated name of `PAY_INVOICE`. */
-export type PortalScopePaymentContext = Exclude<PaymentContextType, 'INVOICE'>;
 type ConstrainedAction = 'pricing_plan_subscription.view_list' | 'payment.authorize' | PortalScopeEditAction | 'signature_request.recipient_action';
 /** One question to a scope: whether it grants an action, and for a constrained one, how. */
 export type PortalScopeCheck = {
@@ -1580,10 +1563,12 @@ export type PortalScopeCheck = {
 /** Without `statuses`: whether listing is granted at all. With: whether all of them may be listed. */
  | {
     readonly action: 'pricing_plan_subscription.view_list';
-    readonly statuses?: readonly PortalScopeSubscriptionStatus[];
-} | {
+    readonly statuses?: readonly PricingPlanSubscription['status'][];
+}
+/** `INVOICE` is the deprecated name of `PAY_INVOICE`; ask for `PAY_INVOICE`. */
+ | {
     readonly action: 'payment.authorize';
-    readonly contextType: PortalScopePaymentContext;
+    readonly contextType: Exclude<PaymentContextType, 'INVOICE'>;
 }
 /** Without `field`: whether editing is granted at all. With: whether that field may change. */
  | {
@@ -1610,7 +1595,7 @@ export declare function isGranted(scope: PortalScope | undefined, requirement: P
  * The subscription statuses a list may select: `'any'` when unrestricted, the allowlist when
  * restricted, `null` when listing is not granted. A restricted list must select at least one status.
  */
-export declare function grantedStatuses(scope: PortalScope | undefined): 'any' | readonly PortalScopeSubscriptionStatus[] | null;
+export declare function grantedStatuses(scope: PortalScope | undefined): 'any' | readonly PricingPlanSubscription['status'][] | null;
 /**
  * The fields an edit action may change: `'any'` without a scope, none when editing is not granted.
  * The API stores concrete field paths only, so each names one field of the request body.
@@ -5989,6 +5974,19 @@ export interface InvoicePortalScope {
     payment?: PaymentScope | null;
     payment_method?: PaymentMethodScope | null;
 }
+/** The scope of a portal_url: `customer.scope` or `invoice.scope`, by its type. */
+export type PortalScope = CustomerPortalScope | InvoicePortalScope;
+type PortalScopeResources = Required<CustomerPortalScope>;
+/** A resource group of a scope, such as `pricing_plan_subscription`. */
+export type PortalScopeResource = keyof PortalScopeResources;
+/**
+ * One portal API action, `<resource>.<action>`, such as `pricing_plan_subscription.view_list`: the
+ * action a portal API route checks the scope for.
+ */
+export type PortalScopeAction = {
+    [R in PortalScopeResource]: `${R}.${keyof NonNullable<PortalScopeResources[R]> & string}`;
+}[PortalScopeResource];
+export {};
 
 // types/vendor/@solvimon/solvimon-types/types/Pricing.d.ts
 import type { Entitlement } from './Entitlement';

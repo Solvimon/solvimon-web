@@ -668,7 +668,14 @@ describe('CheckoutForm', () => {
         it('shows a type it may not change as text, without the choice', () => {
             const { wrapper } = mountForm(
                 { type: 'ORGANIZATION', email: 'jane@example.com', country: 'NL' as CountryCode },
-                { display: { customer_type: 'READ_ONLY' } },
+                {
+                    display: {
+                        customer_type: 'READ_ONLY',
+                        customer_details: 'HIDDEN',
+                        tax_ids: 'HIDDEN',
+                    },
+                    isTypeLocked: true,
+                },
             );
 
             expect(wrapper.text()).toContain('A company');

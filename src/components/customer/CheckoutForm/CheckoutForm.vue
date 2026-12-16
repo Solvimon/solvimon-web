@@ -47,6 +47,9 @@ const isCompanyPurchase = computed(() => model.value.type === 'ORGANIZATION');
  */
 const customerTypeDisplay = computed(() => props.display?.customer_type);
 const showsCustomerTypeChoice = computed(() => customerTypeDisplay.value === 'EDITABLE');
+const showsCustomerTypeText = computed(
+    () => customerTypeDisplay.value === 'READ_ONLY' && !!model.value.type,
+);
 const customerType = computed<string | boolean | undefined>({
     get: () => model.value.type,
     set: (value) => {
@@ -200,7 +203,7 @@ const customerTypeName = computed(
 
 const readOnlyDetails = computed(() =>
     [
-        customerTypeDisplay.value === 'READ_ONLY' && {
+        showsCustomerTypeText.value && {
             label: customerTypeLabel.value,
             value: customerTypeName.value,
         },
@@ -244,6 +247,7 @@ const hasTypeSection = computed(
     () =>
         !props.isTypeLocked ||
         showsCustomerTypeChoice.value ||
+        showsCustomerTypeText.value ||
         showsIndividualName.value ||
         (isCompanyPurchase.value &&
             (displayOf('companyLegalName') !== 'HIDDEN' ||
@@ -604,6 +608,7 @@ const shippingCountryPlaceholder = computed(() =>
                     :options="customerTypeOptions"
                     required
                     direction="row"
+                    :error="validation.value.type.$errors"
                 />
                 <CompanyPurchaseToggle
                     v-else-if="!isTypeLocked"

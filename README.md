@@ -357,7 +357,8 @@ An element follows the properties you change after it has mounted:
 
 The checkout reads `email`, `countryCode` and `enabledPricingIds` from its `configuration` when it
 loads, as the values its form starts with, and applies `couponCode` once the subscription is in. Its
-`managementUrl` is read when an express sheet is opened; see [The origin a payment form runs on](#the-origin-a-payment-form-runs-on).
+`managementUrl` applies in place, rebuilding the express button; see
+[The origin a payment form runs on](#the-origin-a-payment-form-runs-on).
 
 A few more are read once, when the element loads, and a later change does not reach it; to change
 one, mount a new element:

@@ -69,7 +69,7 @@ import {
     toCheckoutSessionPatch,
 } from '@/services/checkoutSessions';
 import { getFirstPricingPlanScheduleOfType } from '@/utils/pricingPlanSchedule';
-import { splitInvoiceByRecurrence } from '@/utils/invoice';
+import { useInvoiceRecurrence } from '@/composables/useInvoiceRecurrence';
 import { getSubscriptionName } from '@/utils/subscription';
 import { safeUrlRedirect, sanitizeUrl } from '@/utils/url';
 import { hasPaymentRedirectReturn } from '@/utils/paymentRedirect';
@@ -1321,15 +1321,11 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
         const total = preview.value?.total;
         return total ? { quantity: total.amount_incl_tax, currency: total.currency } : undefined;
     });
-    const invoiceRecurrence = computed(() =>
-        invoicePreview.value ? splitInvoiceByRecurrence(invoicePreview.value) : undefined,
-    );
-    const recurringAmount = computed<Amount | undefined>(() => {
-        const split = invoiceRecurrence.value;
-        if (!split) return undefined;
-        if (!split.hasOneOff) return invoicePreview.value?.invoice_amount_including_tax;
-        return split.hasUnattributed ? undefined : split.recurring.includingTax;
-    });
+    const {
+        recurrence: invoiceRecurrence,
+        hasOneOffCharges,
+        recurringAmount,
+    } = useInvoiceRecurrence(invoicePreview);
 
     const isInvoicePreviewStale = computed(() => hasUnsavedEdit.value || isPreviewBehind.value);
 
@@ -1624,7 +1620,8 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
         settleInvoicePreview,
         amount,
         recurringAmount,
-        hasOneOffCharges: computed(() => invoiceRecurrence.value?.hasOneOff ?? false),
+        hasOneOffCharges,
+        invoiceRecurrence,
         pricingCurrency: computed(() => preview.value?.total?.currency),
         promotionCode: promotionCodeOf(() => orderPromotionCodeIndex.value),
         payment,

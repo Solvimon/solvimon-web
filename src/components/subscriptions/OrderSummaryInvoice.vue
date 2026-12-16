@@ -3,7 +3,6 @@ import {
     Amount as AmountDisplay,
     Divider,
     InvoicePreview,
-    InvoicePricingClauseChip,
     Section,
     Typography,
     useIntl,
@@ -12,6 +11,7 @@ import type { Amount, InvoiceGroup } from '@solvimon/solvimon-types';
 import { computed } from 'vue';
 import type { OrderSummaryInvoiceProps } from './OrderSummaryInvoice.types';
 import OrderSummaryCollapsible from './OrderSummaryCollapsible.vue';
+import OrderSummaryGroupRow from './OrderSummaryGroupRow.vue';
 import OrderSummaryQuantity from './OrderSummaryQuantity.vue';
 import {
     getGroupsSubtotal,
@@ -138,41 +138,13 @@ const subtotalOf = (groups: InvoiceGroup[]): Amount | undefined =>
                         v-for="(cluster, clusterIndex) in section.clusters"
                         :key="clusterIndex"
                     >
-                        <div
+                        <OrderSummaryGroupRow
                             v-for="(group, index) in cluster"
                             :key="index"
-                            class="flex flex-row items-center gap-2 py-1.5"
-                        >
-                            <div class="flex grow flex-row items-center gap-2">
-                                <OrderSummaryQuantity
-                                    v-if="section.quantityWidth"
-                                    :quantity="quantityOf(group)"
-                                    :width="section.quantityWidth"
-                                />
-                                <Typography
-                                    v-if="!showsDiscountChip(group)"
-                                    tag="span"
-                                    variant="body-xs"
-                                    weight="semibold"
-                                    >{{ getInvoiceGroupName(group) }}</Typography
-                                >
-                                <InvoicePricingClauseChip
-                                    v-else
-                                    class="sv-order-summary__discount"
-                                    clause-type="DISCOUNT"
-                                    :price-details-band="getDiscountBand(group)"
-                                />
-                            </div>
-                            <Typography
-                                tag="span"
-                                variant="body-xs"
-                                weight="medium"
-                                color="subtle"
-                                class="tabular-nums"
-                            >
-                                <AmountDisplay :value="group.amount_excluding_tax" />
-                            </Typography>
-                        </div>
+                            :group="group"
+                            :quantity-width="section.quantityWidth"
+                            :show-discount-chip="showsDiscountChip(group)"
+                        />
                     </template>
                 </div>
             </component>
@@ -206,41 +178,13 @@ const subtotalOf = (groups: InvoiceGroup[]): Amount | undefined =>
             >
                 <Typography variant="caps-heading">{{ section.heading }}</Typography>
                 <Section>
-                    <div
+                    <OrderSummaryGroupRow
                         v-for="(group, index) in section.groups"
                         :key="index"
-                        class="flex flex-row items-center gap-2 py-1.5"
-                    >
-                        <div class="flex grow flex-row items-center gap-2">
-                            <OrderSummaryQuantity
-                                v-if="quantityWidth"
-                                :quantity="quantityOf(group)"
-                                :width="quantityWidth"
-                            />
-                            <Typography
-                                v-if="!showsDiscountChip(group)"
-                                tag="span"
-                                variant="body-xs"
-                                weight="semibold"
-                                >{{ getInvoiceGroupName(group) }}</Typography
-                            >
-                            <InvoicePricingClauseChip
-                                v-else
-                                class="sv-order-summary__discount"
-                                clause-type="DISCOUNT"
-                                :price-details-band="getDiscountBand(group)"
-                            />
-                        </div>
-                        <Typography
-                            tag="span"
-                            variant="body-xs"
-                            weight="medium"
-                            color="subtle"
-                            class="tabular-nums"
-                        >
-                            <AmountDisplay :value="group.amount_excluding_tax" />
-                        </Typography>
-                    </div>
+                        :group="group"
+                        :quantity-width="quantityWidth"
+                        :show-discount-chip="showsDiscountChip(group)"
+                    />
                     <template v-if="subtotalOf(section.groups)">
                         <Divider spacing="xxs" />
                         <div class="flex flex-row gap-2 py-1.5">
@@ -299,41 +243,13 @@ const subtotalOf = (groups: InvoiceGroup[]): Amount | undefined =>
             class="sv-order-summary__lines"
         >
             <template v-for="(cluster, clusterIndex) in groupsWithDiscounts" :key="clusterIndex">
-                <div
+                <OrderSummaryGroupRow
                     v-for="(group, index) in cluster"
                     :key="index"
-                    class="flex flex-row items-center gap-2 py-1.5"
-                >
-                    <div class="flex grow flex-row items-center gap-2">
-                        <OrderSummaryQuantity
-                            v-if="quantityWidth"
-                            :quantity="quantityOf(group)"
-                            :width="quantityWidth"
-                        />
-                        <Typography
-                            v-if="!showsDiscountChip(group)"
-                            tag="span"
-                            variant="body-xs"
-                            weight="semibold"
-                            >{{ getInvoiceGroupName(group) }}</Typography
-                        >
-                        <InvoicePricingClauseChip
-                            v-else
-                            class="sv-order-summary__discount"
-                            clause-type="DISCOUNT"
-                            :price-details-band="getDiscountBand(group)"
-                        />
-                    </div>
-                    <Typography
-                        tag="span"
-                        variant="body-xs"
-                        weight="medium"
-                        color="subtle"
-                        class="tabular-nums"
-                    >
-                        <AmountDisplay :value="group.amount_excluding_tax" />
-                    </Typography>
-                </div>
+                    :group="group"
+                    :quantity-width="quantityWidth"
+                    :show-discount-chip="showsDiscountChip(group)"
+                />
             </template>
         </Section>
     </div>

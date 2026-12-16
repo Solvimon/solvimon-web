@@ -3,7 +3,7 @@ import { useLogger } from '@/components/providers';
 import { createPaymentsService, type ChargeStoredPaymentMethodPayload } from '@/services/payments';
 import {
     getAuthorizeOutcome,
-    isInvoiceNoLongerPayable,
+    warnIfInvoiceNoLongerPayable,
     isOutcomeUnknownAfterError,
     type PaymentOutcome,
 } from '@/utils/paymentOutcome';
@@ -56,14 +56,12 @@ export function useStoredPaymentMethodPayment(): {
 
             return outcome;
         } catch (error) {
-            if (isInvoiceNoLongerPayable(error)) {
-                logger.warn(
-                    'INVOICE_NO_LONGER_PAYABLE',
-                    'The invoice can no longer be paid',
-                    { ...context, reason: 'INVOICE_NO_LONGER_PAYABLE' },
-                    error,
-                );
-
+            if (
+                warnIfInvoiceNoLongerPayable(logger, error, {
+                    ...context,
+                    reason: 'INVOICE_NO_LONGER_PAYABLE',
+                })
+            ) {
                 return 'FAILED';
             }
 

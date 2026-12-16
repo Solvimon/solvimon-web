@@ -17,6 +17,7 @@ import type { CheckoutFormState } from '@/components/customer/CheckoutForm/Check
 import type { CheckoutFormDisplay } from '@/components/customer/CheckoutForm/CheckoutForm.lib';
 import type { useCheckoutForm } from '@/components/customer/CheckoutForm/useCheckoutForm';
 import type { OrderSummaryInvoiceSection } from '@/components/subscriptions/OrderSummaryInvoice.types';
+import type { InvoiceRecurrenceSplit } from '@/utils/invoice';
 import type { PaymentAuthorizationContext } from '@/components/payments/PaymentIntegrationForm/PaymentIntegrationForm.types';
 import type { ShippingAddressFields } from '@/components/customer/ShippingAddressForm/useShippingAddressFields';
 
@@ -189,6 +190,8 @@ export interface CheckoutSource {
     amount: Readonly<Ref<Amount | undefined>>;
     recurringAmount: Readonly<Ref<Amount | undefined>>;
     hasOneOffCharges: Readonly<Ref<boolean>>;
+    /** Why the recurring part could not be told apart, for the screen to report when it cannot. */
+    invoiceRecurrence: Readonly<Ref<InvoiceRecurrenceSplit | undefined>>;
     /** The currency the order is priced in, which follows the country it is priced at. */
     pricingCurrency: Readonly<Ref<string | undefined>>;
 

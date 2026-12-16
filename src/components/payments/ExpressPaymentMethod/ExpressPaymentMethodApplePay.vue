@@ -26,6 +26,7 @@ import { createPaymentFailureContext, type PaymentFailureParams } from '@/utils/
 import {
     getAuthorizeOutcome,
     isInvoiceNoLongerPayable,
+    warnIfInvoiceNoLongerPayable,
     isOutcomeUnknownAfterError,
 } from '@/utils/paymentOutcome';
 import { isCountryCode } from '@/utils/countryCode';
@@ -165,21 +166,14 @@ const handleSubmit = async (state: SubmitData, actions: SubmitActions) => {
         );
         fail(new Error(`Apple Pay payment was not authorized (${paymentResult.status})`));
     } catch (error) {
-        const notPayable = isInvoiceNoLongerPayable(error);
         const context = failureContext({
-            reason: notPayable ? 'INVOICE_NO_LONGER_PAYABLE' : 'APPLE_PAY_AUTHORIZATION_FAILED',
+            reason: isInvoiceNoLongerPayable(error)
+                ? 'INVOICE_NO_LONGER_PAYABLE'
+                : 'APPLE_PAY_AUTHORIZATION_FAILED',
             cause: error,
         });
 
-        // Nothing was charged: the invoice itself can no longer be paid.
-        if (notPayable) {
-            logger.warn(
-                'INVOICE_NO_LONGER_PAYABLE',
-                'The invoice can no longer be paid',
-                context,
-                error,
-            );
-        } else {
+        if (!warnIfInvoiceNoLongerPayable(logger, error, context)) {
             logger.error(
                 'APPLE_PAY_AUTHORIZATION_FAILED',
                 'Apple Pay authorization failed',

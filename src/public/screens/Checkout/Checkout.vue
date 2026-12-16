@@ -17,7 +17,7 @@ import type { PaymentAuthorizationContext } from '@/components/payments/PaymentI
 import CheckoutForm from '@/components/customer/CheckoutForm/CheckoutForm.vue';
 import CheckoutTitle from '@/components/checkout/CheckoutTitle.vue';
 import TaxIDCheckNotice from '@/components/customer/CheckoutForm/TaxIDCheckNotice.vue';
-import { isInvoiceUsageBased, splitInvoiceByRecurrence } from '@/utils/invoice';
+import { isInvoiceUsageBased } from '@/utils/invoice';
 import SubscriptionPaymentCompletedCard from '@/components/payments/SubscriptionPaymentCompletedCard/SubscriptionPaymentCompletedCard.vue';
 import OrderSummary from '@/components/subscriptions/OrderSummary.vue';
 import MarkdownText from '@/components/shared/MarkdownText/MarkdownText.vue';
@@ -109,6 +109,7 @@ const {
     amount,
     recurringAmount,
     hasOneOffCharges,
+    invoiceRecurrence,
     loadInvoicePreview,
     changeBillingPeriod,
     saveFormStateForRedirect,
@@ -443,9 +444,7 @@ watch(
                 'Could not tell the recurring part of the invoice from the one-off part; the mandate states the invoice total',
                 {
                     flow: 'CHECKOUT',
-                    unattributedGroupTypes: invoicePreview.value
-                        ? splitInvoiceByRecurrence(invoicePreview.value).unattributedGroupTypes
-                        : [],
+                    unattributedGroupTypes: invoiceRecurrence.value?.unattributedGroupTypes ?? [],
                 },
             );
         }

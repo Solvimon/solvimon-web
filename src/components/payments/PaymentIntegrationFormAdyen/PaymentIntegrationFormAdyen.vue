@@ -36,6 +36,7 @@ import {
     getAuthorizeOutcome,
     getPaymentDetailsOutcome,
     isInvoiceNoLongerPayable,
+    warnIfInvoiceNoLongerPayable,
     isOutcomeUnknownAfterError,
 } from '@/utils/paymentOutcome';
 import {
@@ -688,24 +689,15 @@ function handleOnSubmit(
                         }),
                     )
                     .catch((error) => {
-                        const notPayable = isInvoiceNoLongerPayable(error);
                         const context = failureContext({
-                            reason: notPayable
+                            reason: isInvoiceNoLongerPayable(error)
                                 ? 'INVOICE_NO_LONGER_PAYABLE'
                                 : 'PAYMENT_AUTHORIZATION_FAILED',
                             paymentMethodType: state.data.paymentMethod.type,
                             cause: error,
                         });
 
-                        // Nothing was charged: the invoice itself can no longer be paid.
-                        if (notPayable) {
-                            logger.warn(
-                                'INVOICE_NO_LONGER_PAYABLE',
-                                'The invoice can no longer be paid',
-                                context,
-                                error,
-                            );
-                        } else {
+                        if (!warnIfInvoiceNoLongerPayable(logger, error, context)) {
                             logger.error(
                                 'PAYMENT_AUTHORIZATION_FAILED',
                                 `Failed payment authorization for payment acceptor with id ${paymentAcceptorId}`,

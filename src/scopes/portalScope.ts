@@ -41,10 +41,9 @@ export function getPortalObjectScope(
 
 /** Whether an action is granted: its grant is present, whatever it holds. */
 function hasGrant(scope: CustomerPortalScope, action: PortalScopeAction): boolean {
-    const [resource, name] = action.split('.');
-    const group: unknown = Object.entries(scope).find(([key]) => key === resource)?.[1];
-    if (typeof group !== 'object' || group === null) return false;
-    return Object.entries(group).some(([key, grant]) => key === name && grant != null);
+    const [resource, actionName] = action.split('.');
+    const resourceScope: unknown = Reflect.get(scope, resource);
+    return isPlainObject(resourceScope) && resourceScope[actionName] != null;
 }
 
 function getEditGrant(

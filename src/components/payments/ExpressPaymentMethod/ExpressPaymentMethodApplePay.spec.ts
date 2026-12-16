@@ -727,6 +727,22 @@ describe('ExpressPaymentMethodApplePay', () => {
             expect(mockApplePay).toHaveBeenCalledTimes(2);
         });
 
+        // Wallet lists the subscription with this link, so a page named later has to reach it.
+        it('rebuilds the button when the management page changes', async () => {
+            const wrapper = await mountAndSettle();
+
+            await wrapper.setProps({
+                billingInformation: {
+                    ...mockProps.billingInformation,
+                    managementURL: 'https://acme.test/account/billing',
+                },
+            });
+            await new Promise((resolve) => setTimeout(resolve, 0));
+
+            expect(mockApplePayInstance.unmount).toHaveBeenCalled();
+            expect(mockApplePay).toHaveBeenCalledTimes(2);
+        });
+
         // `amount` is rebuilt by every invoice preview, and the sheet asks for one as it opens.
         it('leaves the button alone when the amount is rebuilt with the same value', async () => {
             const wrapper = await mountAndSettle();

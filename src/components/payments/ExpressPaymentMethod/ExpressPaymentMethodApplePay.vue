@@ -519,16 +519,21 @@ onMounted(() => {
 });
 
 /**
- * The sheet states the amount and the recurring agreement, both fixed when the button is built, so
- * a promo code or a seat change would otherwise leave the customer authorizing yesterday's total.
+ * The sheet states the amount, the recurring agreement and where the subscription is managed, all
+ * fixed when the button is built, so a promo code or a seat change would otherwise leave the
+ * customer authorizing yesterday's total, and a management page named later would never reach the
+ * buyer's Wallet.
  */
 watch(
     // By value: `amount` is rebuilt by every invoice preview, and `onPaymentMethodSelected` asks
     // for one as the sheet opens — comparing objects would tear down the live session.
     () =>
-        [props.amount.quantity, props.amount.currency, props.billingInformation.agreement].join(
-            '|',
-        ),
+        [
+            props.amount.quantity,
+            props.amount.currency,
+            props.billingInformation.agreement,
+            props.billingInformation.managementURL,
+        ].join('|'),
     () => {
         unmountApplePay();
         void startApplePay();

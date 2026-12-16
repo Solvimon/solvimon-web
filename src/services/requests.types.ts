@@ -13,6 +13,12 @@ export type RequestOptions = {
     expectedStatusCodes?: number[];
     /** Like `expectedStatusCodes`, for failures the status alone does not tell apart. */
     isExpectedError?: (error: ApiError) => boolean;
+    /**
+     * Every failure of this call, for a block that renders its own message and keeps the failure
+     * from the rest of the screen. Unlike the two above it covers a call that never reached the
+     * API, since the block says the same thing either way.
+     */
+    isExpectedFailure?: boolean;
 };
 
 export type QueryParamValue = string | number | boolean | null | undefined | (string | number)[];

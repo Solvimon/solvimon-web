@@ -107,6 +107,7 @@ export function createRequestService({
     ) {
         const statusCode = error instanceof ApiError ? error.statusCode : undefined;
         const isExpected =
+            !!options.isExpectedFailure ||
             (!!statusCode && !!options.expectedStatusCodes?.includes(statusCode)) ||
             (error instanceof ApiError && !!options.isExpectedError?.(error));
 
@@ -154,6 +155,18 @@ export function createRequestService({
                 'Failed to parse JSON response',
                 context,
                 parseError,
+            );
+            return;
+        }
+
+        // Two messages, because the block answering for itself is not the same condition as a
+        // status the caller named, and the one it is cannot be told from the other at a glance.
+        if (options.isExpectedFailure) {
+            logger.warn(
+                'REQUEST_FAILED',
+                'Request failed, and the block that asked for it says so',
+                context,
+                error,
             );
             return;
         }

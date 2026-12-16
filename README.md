@@ -816,7 +816,7 @@ The SDK emits structured log entries via the [`onLog`](#error-logging) callback.
 | `PAYMENT_OUTCOME_UNCONFIRMED`              | The payment outcome could not be confirmed yet                                                               |
 | `PROMOTION_CODE_REJECTED`                  | The promotion code was not accepted                                                                          |
 | `RECURRING_AMOUNT_UNRESOLVED`              | Could not tell the recurring part of the invoice from the one-off part; the mandate states the invoice total |
-| `REQUEST_FAILED`                           | Request failed with an expected status                                                                       |
+| `REQUEST_FAILED`                           | Request failed, and the SDK answered it                                                                      |
 | `TRANSLATION_LOAD_FAILED`                  | Failed to load translations for locale…                                                                      |
 | `UI_COMPONENT_RECOVERED`                   | A UI component recovered from an error and carried on                                                        |
 | `UNSUPPORTED_LOCALE`                       | The locale is not supported, showing en-US instead                                                           |

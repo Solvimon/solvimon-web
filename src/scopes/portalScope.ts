@@ -13,13 +13,6 @@ import type {
 } from '@solvimon/solvimon-types';
 import type { PortalObject } from '@/types/checkoutSession';
 
-/*
- * A portal_url's scope says which portal API actions its token may call, and with which
- * constraints. A resource or action that is absent or `null` is not granted; `{}` grants it without
- * constraints. The API enforces the scope on every request: the checks here only decide what an
- * element loads, renders and offers.
- */
-
 /**
  * The edit actions, and the fields each one's grant can list. An edit grant names the fields it
  * may change, such as `{ fields: ['email', 'locale'] }` for `customer.edit`.
@@ -196,7 +189,10 @@ function meetsRequirement(
     return meetsCheck(scope, requirement);
 }
 
-/** Whether the scope meets a requirement. Without a scope, everything is granted. */
+/**
+ * Whether the scope meets a requirement. Without a scope, everything is granted. The API enforces
+ * the scope on every request: this only decides what an element loads, renders and offers.
+ */
 export function isGranted(
     scope: PortalScope | undefined,
     requirement: PortalScopeRequirement,

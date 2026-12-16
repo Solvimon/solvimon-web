@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
 import { PORTAL_INJECTION_KEY } from '@/components/providers/PortalProvider/PortalProvider.lib';
-import { isGranted, resolveScope } from '@/scopes/portalScope';
+import { isGranted, getPortalObjectScope } from '@/scopes/portalScope';
 import type { PortalScopeCheck } from '@/scopes/portalScope.types';
 import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
 import { injectOrThrow } from '@/utils/component';
@@ -15,7 +15,8 @@ const portal = injectOrThrow(PORTAL_INJECTION_KEY, 'PortalProvider');
 const logger = useLogger();
 
 const isRequiredScopeGranted = computed(
-    () => !props.requiredScope || isGranted(resolveScope(portal.value), props.requiredScope),
+    () =>
+        !props.requiredScope || isGranted(getPortalObjectScope(portal.value), props.requiredScope),
 );
 
 watch(

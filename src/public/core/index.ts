@@ -12,10 +12,10 @@ export { getRegisteredScreenIds, getRegisteredComponentIds } from './registry';
 // Pure checks of a portal_url's scope, for a host deciding what to route to or offer.
 export {
     ACTION_REQUEST_SCOPE_CHECKS,
-    grantedFields,
-    grantedStatuses,
+    getGrantedFields,
+    getGrantedStatuses,
     isGranted,
-    resolveScope,
+    getPortalObjectScope,
 } from '@/scopes';
 export type {
     PortalScopeActionCheck,

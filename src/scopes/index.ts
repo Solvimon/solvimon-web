@@ -1,9 +1,9 @@
 export {
-    grantedFields,
-    grantedStatuses,
+    getGrantedFields,
+    getGrantedStatuses,
     isGranted,
     pickGrantedFields,
-    resolveScope,
+    getPortalObjectScope,
 } from './portalScope';
 export type {
     PortalScopeActionCheck,

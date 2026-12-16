@@ -406,7 +406,7 @@ export type PublicEnvironment = Extract<Environment, 'TEST' | 'LIVE'>;
 export type InternalEnvironment = Exclude<Environment, PublicEnvironment>;
 
 // types/index.d.ts
-export { createSolvimonCore, getRegisteredScreenIds, getRegisteredComponentIds, SolvimonTagConflictError, ACTION_REQUEST_SCOPE_CHECKS, grantedFields, grantedStatuses, isGranted, resolveScope, } from './public/core';
+export { createSolvimonCore, getRegisteredScreenIds, getRegisteredComponentIds, SolvimonTagConflictError, ACTION_REQUEST_SCOPE_CHECKS, getGrantedFields, getGrantedStatuses, isGranted, getPortalObjectScope, } from './public/core';
 export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, PortalScope, PortalScopeAction, PortalScopeActionCheck, PortalScopeEditAction, PortalScopeField, PortalScopeCheck, PortalScopeResource, SolvimonMountConfig, CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, ActionRequestDetail, ActionRequestEvent, } from './public/core';
 export type { Amount, CheckoutPagePortalUrl, CheckoutPagePortalUrlPayload, CountryCode, CustomerPortalUrl, CustomerPortalUrlPayload, PlatformBranding, PortalUrl, } from './vendor/@solvimon/solvimon-types/index';
 export type { IntlMessages, Environment } from './public/types';
@@ -1084,7 +1084,7 @@ declare global {
 export { createSolvimonCore } from './configuration';
 export { SolvimonTagConflictError } from './tagConflict';
 export { getRegisteredScreenIds, getRegisteredComponentIds } from './registry';
-export { ACTION_REQUEST_SCOPE_CHECKS, grantedFields, grantedStatuses, isGranted, resolveScope, } from '../../scopes';
+export { ACTION_REQUEST_SCOPE_CHECKS, getGrantedFields, getGrantedStatuses, isGranted, getPortalObjectScope, } from '../../scopes';
 export type { PortalScopeActionCheck, PortalScopeEditAction, PortalScopeField, PortalScopeCheck, } from '../../scopes';
 export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, PortalScope, PortalScopeAction, PortalScopeResource, } from '../../vendor/@solvimon/solvimon-types/index';
 export type { CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountConfig, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, } from './types';
@@ -1540,7 +1540,7 @@ export type PaymentAcceptorAssignment = {
 };
 
 // types/scopes/index.d.ts
-export { grantedFields, grantedStatuses, isGranted, pickGrantedFields, resolveScope, } from './portalScope';
+export { getGrantedFields, getGrantedStatuses, isGranted, pickGrantedFields, getPortalObjectScope, } from './portalScope';
 export type { PortalScopeActionCheck, PortalScopeEditAction, PortalScopeField, PortalScopeCheck, } from './portalScope.types';
 export { ACTION_REQUEST_SCOPE_CHECKS, CHANGE_PLAN_SCOPE_CHECK, CHOOSE_PRICINGS_SCOPE_CHECK, } from './portalScopeChecks';
 
@@ -1553,7 +1553,7 @@ import { PortalObject } from '../types/checkoutSession';
  * portal object kept from before portal_urls had scopes, or a type whose scope the SDK does not
  * check. Without a scope the SDK checks nothing, and the API alone decides.
  */
-export declare function resolveScope(portalObject: PortalObject | undefined): PortalScope | undefined;
+export declare function getPortalObjectScope(portalObject: PortalObject | undefined): PortalScope | undefined;
 /**
  * Whether the scope passes a check. Without a scope, everything is granted. The API enforces
  * the scope on every request: this only decides what an element loads, renders and offers.
@@ -1564,13 +1564,13 @@ export declare function isGranted(scope: PortalScope | undefined, check: PortalS
  * list may select any status, as without a scope. The API only stores a non-empty allowlist, so an
  * empty one means listing is not granted. A list under an allowlist must select at least one status.
  */
-export declare function grantedStatuses(scope: PortalScope | undefined): readonly PricingPlanSubscription['status'][] | undefined;
+export declare function getGrantedStatuses(scope: PortalScope | undefined): readonly PricingPlanSubscription['status'][] | undefined;
 /**
  * The fields an edit action may change, or `undefined` without a scope, when no field is limited.
  * None when editing is not granted. The API stores concrete field paths only, so each names one
  * field of the request body.
  */
-export declare function grantedFields(scope: PortalScope | undefined, action: PortalScopeEditAction): ReadonlySet<string> | undefined;
+export declare function getGrantedFields(scope: PortalScope | undefined, action: PortalScopeEditAction): ReadonlySet<string> | undefined;
 /**
  * Whether the scope lets one request through, read the way the API reads it. Most actions only need
  * their grant. Two carry an allowlist the API checks against the request itself: a subscription

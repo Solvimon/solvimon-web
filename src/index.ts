@@ -4,10 +4,10 @@ export {
     getRegisteredComponentIds,
     SolvimonTagConflictError,
     ACTION_REQUEST_SCOPE_CHECKS,
-    grantedFields,
-    grantedStatuses,
+    getGrantedFields,
+    getGrantedStatuses,
     isGranted,
-    resolveScope,
+    getPortalObjectScope,
 } from './public/core';
 export type {
     CustomerPortalScope,

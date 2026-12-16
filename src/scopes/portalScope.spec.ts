@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { CustomerPortalScope, InvoicePortalScope } from '@solvimon/solvimon-types';
 import {
-    grantedFields,
-    grantedStatuses,
+    getGrantedFields,
+    getGrantedStatuses,
     isGranted,
     isRequestGranted,
     pickGrantedFields,
-    resolveScope,
+    getPortalObjectScope,
 } from './portalScope';
 import { ACTION_REQUEST_SCOPE_CHECKS } from './portalScopeChecks';
 import { createTestPortalObject } from '@/test-utils/portalObjectFixture';
@@ -18,30 +18,32 @@ const readOnlyDrafts: CustomerPortalScope = {
     pricing_plan_subscription: { view_list: { statuses: ['DRAFT'] } },
 };
 
-describe('resolveScope', () => {
+describe('getPortalObjectScope', () => {
     it('reads customer.scope of a CUSTOMER portal_url', () => {
         const portalObject = createTestPortalObject();
         portalObject.customer.scope = readOnlyDrafts;
-        expect(resolveScope(portalObject)).toBe(readOnlyDrafts);
+        expect(getPortalObjectScope(portalObject)).toBe(readOnlyDrafts);
     });
 
     it('keeps an empty scope, which grants nothing', () => {
         const portalObject = createTestPortalObject();
         portalObject.customer.scope = {};
-        expect(resolveScope(portalObject)).toEqual({});
-        expect(isGranted(resolveScope(portalObject), { action: 'customer.view' })).toBe(false);
+        expect(getPortalObjectScope(portalObject)).toEqual({});
+        expect(isGranted(getPortalObjectScope(portalObject), { action: 'customer.view' })).toBe(
+            false,
+        );
     });
 
     it('has no scope for a portal type the SDK does not know yet', () => {
         const newerType = { ...createTestPortalObject(), type: 'QUOTE_VERSION' };
-        expect(resolveScope(newerType as unknown as PortalObject)).toBeUndefined();
+        expect(getPortalObjectScope(newerType as unknown as PortalObject)).toBeUndefined();
     });
 
     it('has no scope for a portal object without one, or without a portal object', () => {
         const portalObject = createTestPortalObject();
         delete portalObject.customer.scope;
-        expect(resolveScope(portalObject)).toBeUndefined();
-        expect(resolveScope(undefined)).toBeUndefined();
+        expect(getPortalObjectScope(portalObject)).toBeUndefined();
+        expect(getPortalObjectScope(undefined)).toBeUndefined();
     });
 });
 
@@ -124,12 +126,14 @@ describe('isGranted', () => {
     });
 });
 
-describe('grantedStatuses', () => {
+describe('getGrantedStatuses', () => {
     it('has no allowlist without a scope or a restriction, and an empty one when listing is denied', () => {
-        expect(grantedStatuses(undefined)).toBeUndefined();
-        expect(grantedStatuses({ pricing_plan_subscription: { view_list: {} } })).toBeUndefined();
-        expect(grantedStatuses(readOnlyDrafts)).toEqual(['DRAFT']);
-        expect(grantedStatuses({ customer: { view: {} } })).toEqual([]);
+        expect(getGrantedStatuses(undefined)).toBeUndefined();
+        expect(
+            getGrantedStatuses({ pricing_plan_subscription: { view_list: {} } }),
+        ).toBeUndefined();
+        expect(getGrantedStatuses(readOnlyDrafts)).toEqual(['DRAFT']);
+        expect(getGrantedStatuses({ customer: { view: {} } })).toEqual([]);
     });
 });
 
@@ -169,17 +173,17 @@ describe('isRequestGranted', () => {
     });
 });
 
-describe('grantedFields and pickGrantedFields', () => {
+describe('getGrantedFields and pickGrantedFields', () => {
     const scope: CustomerPortalScope = {
         customer: { edit: { fields: ['email', 'organization.registered_address.city'] } },
     };
 
     it('lists the granted fields, none when editing is denied, any without a scope', () => {
-        expect(grantedFields(scope, 'customer.edit')).toEqual(
+        expect(getGrantedFields(scope, 'customer.edit')).toEqual(
             new Set(['email', 'organization.registered_address.city']),
         );
-        expect(grantedFields(scope, 'shipping_address.edit')).toEqual(new Set());
-        expect(grantedFields(undefined, 'customer.edit')).toBeUndefined();
+        expect(getGrantedFields(scope, 'shipping_address.edit')).toEqual(new Set());
+        expect(getGrantedFields(undefined, 'customer.edit')).toBeUndefined();
     });
 
     it('keeps only the granted fields of a body, nested ones by their path', () => {
@@ -192,7 +196,7 @@ describe('grantedFields and pickGrantedFields', () => {
                 registered_address: { city: 'Utrecht', line1: 'Main 1' },
             },
         };
-        expect(pickGrantedFields(body, grantedFields(scope, 'customer.edit'))).toEqual({
+        expect(pickGrantedFields(body, getGrantedFields(scope, 'customer.edit'))).toEqual({
             email: 'a@b.c',
             organization: { registered_address: { city: 'Utrecht' } },
         });

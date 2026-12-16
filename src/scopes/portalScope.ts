@@ -19,7 +19,9 @@ import type { PortalObject } from '@/types/checkoutSession';
  * portal object kept from before portal_urls had scopes, or a type whose scope the SDK does not
  * check. Without a scope the SDK checks nothing, and the API alone decides.
  */
-export function resolveScope(portalObject: PortalObject | undefined): PortalScope | undefined {
+export function getPortalObjectScope(
+    portalObject: PortalObject | undefined,
+): PortalScope | undefined {
     switch (portalObject?.type) {
         case 'CUSTOMER':
             return portalObject.customer.scope ?? undefined;
@@ -72,7 +74,7 @@ function isSubscriptionListGranted(
     scope: CustomerPortalScope,
     statuses: readonly string[] | undefined,
 ): boolean {
-    const allowlist = grantedStatuses(scope);
+    const allowlist = getGrantedStatuses(scope);
     if (!allowlist) return true;
     if (statuses === undefined) return allowlist.length > 0;
     return (
@@ -82,10 +84,10 @@ function isSubscriptionListGranted(
 }
 
 // The API reads the deprecated INVOICE as PAY_INVOICE, in a stored grant and in a request alike.
-const toCurrentContextType = (type: string): string => (type === 'INVOICE' ? 'PAY_INVOICE' : type);
+const getCurrentContextType = (type: string): string => (type === 'INVOICE' ? 'PAY_INVOICE' : type);
 
 const isContextTypeAllowed = (allowlist: readonly PaymentContextType[], type: string): boolean =>
-    allowlist.some((allowed) => toCurrentContextType(allowed) === toCurrentContextType(type));
+    allowlist.some((allowed) => getCurrentContextType(allowed) === getCurrentContextType(type));
 
 /** Whether a payment may be authorized in a context: its type is in the `context_types` allowlist. */
 function isPaymentGranted(scope: CustomerPortalScope, contextType: string): boolean {
@@ -144,7 +146,7 @@ export function isGranted(scope: PortalScope | undefined, check: PortalScopeChec
  * list may select any status, as without a scope. The API only stores a non-empty allowlist, so an
  * empty one means listing is not granted. A list under an allowlist must select at least one status.
  */
-export function grantedStatuses(
+export function getGrantedStatuses(
     scope: PortalScope | undefined,
 ): readonly PricingPlanSubscription['status'][] | undefined {
     if (!scope) return undefined;
@@ -160,7 +162,7 @@ export function grantedStatuses(
  * None when editing is not granted. The API stores concrete field paths only, so each names one
  * field of the request body.
  */
-export function grantedFields(
+export function getGrantedFields(
     scope: PortalScope | undefined,
     action: PortalScopeEditAction,
 ): ReadonlySet<string> | undefined {
@@ -172,7 +174,7 @@ export function grantedFields(
  * The statuses a subscription list request selects. The API reads `status` and `statuses[]`; the
  * SDK's query builder sends an array as `statuses[]`.
  */
-function requestedStatuses(query: Record<string, unknown> | undefined): string[] {
+function getRequestedStatuses(query: Record<string, unknown> | undefined): string[] {
     return ['status', 'statuses', 'statuses[]'].flatMap((key) => {
         const value = query?.[key];
         if (value === undefined || value === null) return [];
@@ -181,7 +183,7 @@ function requestedStatuses(query: Record<string, unknown> | undefined): string[]
 }
 
 /** The context type a payment authorization request is for, from its body. */
-function requestedContextType(body: unknown): string | undefined {
+function getRequestedContextType(body: unknown): string | undefined {
     if (!isPlainObject(body) || !isPlainObject(body.context)) return undefined;
     const { type } = body.context;
     return typeof type === 'string' ? type : undefined;
@@ -201,9 +203,9 @@ export function isRequestGranted(
     if (!scope) return true;
     switch (action) {
         case 'pricing_plan_subscription.view_list':
-            return isSubscriptionListGranted(scope, requestedStatuses(query));
+            return isSubscriptionListGranted(scope, getRequestedStatuses(query));
         case 'payment.authorize': {
-            const contextType = requestedContextType(body);
+            const contextType = getRequestedContextType(body);
             return contextType !== undefined && isPaymentGranted(scope, contextType);
         }
         default:

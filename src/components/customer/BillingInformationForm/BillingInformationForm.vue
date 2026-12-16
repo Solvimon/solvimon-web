@@ -29,7 +29,7 @@ const emit = defineEmits<BillingInformationFormEmits>();
 
 const { $t } = useIntl();
 const labels = useCustomerFormLabels();
-const grantedFields = usePortalScopes().grantedFields('customer.edit');
+const grantedFields = usePortalScopes().getGrantedFields('customer.edit');
 const { validation, form, updateInitialState, submit, hasChanges, isRequired } =
     useBillingInformationForm({
         grantedFields,

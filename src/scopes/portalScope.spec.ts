@@ -127,7 +127,7 @@ describe('isGranted', () => {
 });
 
 describe('getListableSubscriptionStatuses', () => {
-    it('lists the allowed statuses, and none without a scope or a restriction', () => {
+    it('lists the granted statuses, and none without a scope or a restriction', () => {
         expect(getListableSubscriptionStatuses(undefined)).toBeUndefined();
         expect(
             getListableSubscriptionStatuses({ pricing_plan_subscription: { view_list: {} } }),
@@ -139,7 +139,7 @@ describe('getListableSubscriptionStatuses', () => {
 describe('isRequestGranted', () => {
     const action = 'pricing_plan_subscription.view_list';
 
-    it('lets a restricted list through only when it selects allowed statuses, and at least one', () => {
+    it('lets a restricted list through only when it selects granted statuses, and at least one', () => {
         expect(isRequestGranted(readOnlyDrafts, action, { query: { statuses: ['DRAFT'] } })).toBe(
             true,
         );

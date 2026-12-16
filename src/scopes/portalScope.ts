@@ -69,7 +69,7 @@ function getEditGrant(
 
 /**
  * Whether a subscription list may select these statuses. Without an allowlist, any selection may.
- * Under one, the list must select at least one status, and only allowed ones. Without `statuses`,
+ * Under one, the list must select at least one status, and only granted ones. Without `statuses`,
  * whether listing is granted at all.
  */
 function isSubscriptionListGranted(
@@ -82,20 +82,20 @@ function isSubscriptionListGranted(
     if (!allowlist || statuses === undefined) return true;
     return (
         statuses.length > 0 &&
-        statuses.every((status) => allowlist.some((allowed) => allowed === status))
+        statuses.every((status) => allowlist.some((granted) => granted === status))
     );
 }
 
 // The API reads the deprecated INVOICE as PAY_INVOICE, in a stored grant and in a request alike.
 const getCurrentContextType = (type: string): string => (type === 'INVOICE' ? 'PAY_INVOICE' : type);
 
-const isContextTypeAllowed = (allowlist: readonly PaymentContextType[], type: string): boolean =>
-    allowlist.some((allowed) => getCurrentContextType(allowed) === getCurrentContextType(type));
+const isContextTypeGranted = (allowlist: readonly PaymentContextType[], type: string): boolean =>
+    allowlist.some((granted) => getCurrentContextType(granted) === getCurrentContextType(type));
 
 /** Whether a payment may be authorized in a context: its type is in the `context_types` allowlist. */
 function isPaymentGranted(scope: CustomerPortalScope, contextType: string): boolean {
     const grant = scope.payment?.authorize;
-    return !!grant && isContextTypeAllowed(grant.context_types, contextType);
+    return !!grant && isContextTypeGranted(grant.context_types, contextType);
 }
 
 /** Whether an edit is granted, and with `field`, whether its `fields` allowlist holds that field. */
@@ -106,7 +106,7 @@ function isEditGranted(
 ): boolean {
     const grant = getEditGrant(scope, action);
     if (!grant) return false;
-    return field === undefined || grant.fields.some((allowed) => allowed === field);
+    return field === undefined || grant.fields.some((granted) => granted === field);
 }
 
 function isActionCheckGranted(scope: CustomerPortalScope, check: PortalScopeActionCheck): boolean {

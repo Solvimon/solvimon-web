@@ -1,0 +1,97 @@
+import type {
+    CustomerEditableField,
+    PaymentAcceptorEditableField,
+    PaymentContextType,
+    PaymentMethodEditableField,
+    PortalScopeAction,
+    PricingPlanScheduleEditableField,
+    PricingPlanSubscription,
+    ShippingAddressEditableField,
+} from '@solvimon/solvimon-types';
+
+/**
+ * The edit actions, and the fields each one's grant can list. An edit grant names the fields it
+ * may change, such as `{ fields: ['email', 'locale'] }` for `customer.edit`.
+ */
+interface EditScopeFields {
+    'customer.edit': CustomerEditableField;
+    'shipping_address.edit': ShippingAddressEditableField;
+    'payment_method.edit': PaymentMethodEditableField;
+    'payment_acceptor.edit': PaymentAcceptorEditableField;
+    'pricing_plan_schedule.edit': PricingPlanScheduleEditableField;
+}
+
+/** An `edit` action, whose grant lists the fields it may change. */
+export type PortalScopeEditAction = keyof EditScopeFields;
+
+/** A field an edit action's grant can list, such as `email` for `customer.edit`. */
+export type PortalScopeField<A extends PortalScopeEditAction> = EditScopeFields[A];
+
+/**
+ * Whether a subscription list is granted. Without `statuses`: whether listing is granted at all.
+ * With: whether every one of them may be listed.
+ *
+ * @example { action: 'pricing_plan_subscription.view_list', statuses: ['ACTIVE'] }
+ */
+interface SubscriptionListScopeCheck {
+    readonly action: 'pricing_plan_subscription.view_list';
+    readonly statuses?: readonly PricingPlanSubscription['status'][];
+}
+
+/**
+ * Whether a payment in a context is granted. `INVOICE` is the deprecated name of `PAY_INVOICE`, so
+ * the check asks for `PAY_INVOICE` and a grant that still lists `INVOICE` passes.
+ *
+ * @example { action: 'payment.authorize', contextType: 'PAY_INVOICE' }
+ */
+interface PaymentScopeCheck {
+    readonly action: 'payment.authorize';
+    readonly contextType: Exclude<PaymentContextType, 'INVOICE'>;
+}
+
+/**
+ * Whether an edit is granted. Without `field`: whether editing is granted at all. With: whether
+ * that field may change. One variant per edit action, so `field` is typed by the action:
+ * `{ action: 'customer.edit'; field?: CustomerEditableField } | { action: 'shipping_address.edit'; … }`.
+ *
+ * @example { action: 'customer.edit', field: 'email' }
+ */
+type EditScopeCheck = {
+    [A in PortalScopeEditAction]: { readonly action: A; readonly field?: PortalScopeField<A> };
+}[PortalScopeEditAction];
+
+/** The actions whose grant carries a constraint, each checked by its own kind of check above. */
+type ConstrainedScopeAction =
+    | SubscriptionListScopeCheck['action']
+    | PaymentScopeCheck['action']
+    | PortalScopeEditAction
+    // Signature requests have no element in the SDK; their grant is not checked here.
+    | 'signature_request.recipient_action';
+
+/**
+ * Whether an action without constraints is granted: its grant is present.
+ *
+ * @example { action: 'invoice.view' }
+ */
+interface PlainScopeCheck {
+    readonly action: Exclude<PortalScopeAction, ConstrainedScopeAction>;
+}
+
+/** One question to a scope: whether it grants an action, and for a constrained one, how. */
+export type PortalScopeCheck =
+    | PlainScopeCheck
+    | SubscriptionListScopeCheck
+    | PaymentScopeCheck
+    | EditScopeCheck;
+
+/** What something needs from a scope: one check, all of a list, or any of a list. */
+export type PortalScopeRequirement =
+    | PortalScopeCheck
+    | { readonly all: readonly PortalScopeRequirement[] }
+    | { readonly any: readonly PortalScopeRequirement[] };
+
+/** The parts of a request the API reads a constrained action's grant against. */
+export interface PortalScopeRequest {
+    query?: Record<string, unknown>;
+    body?: unknown;
+}

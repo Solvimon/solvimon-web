@@ -335,7 +335,7 @@ import { AuthStatus } from '../AuthProvider/AuthProvider.lib';
 import { ConfigProviderProps } from '../ConfigProvider/ConfigProvider.types';
 import { TranslationProviderProps } from '../TranslationProvider/TranslationProvider.types';
 import { CssOverridesProviderProps } from '../CssOverridesProvider/CssOverridesProvider.types';
-import { PortalScopeRequirement } from '../../../scopes/portalScope';
+import { PortalScopeRequirement } from '../../../scopes/portalScope.types';
 export interface RequiredProviderProps extends Omit<AuthProviderProps, 'token' | 'authentication'>, ConfigProviderProps, TranslationProviderProps, BrandProviderProps, ExperimentalFeatureProviderProps, LoggerProviderProps, Pick<PortalProviderProps, 'allowedPortalTypes' | 'portalObject'>, HostElementProviderProps, CssOverridesProviderProps {
 }
 export interface ProviderProps extends RequiredProviderProps {
@@ -1541,12 +1541,48 @@ export type PaymentAcceptorAssignment = {
 
 // types/scopes/index.d.ts
 export { grantedFields, grantedStatuses, isGranted, pickGrantedFields, resolveScope, } from './portalScope';
-export type { PortalScopeCheck, PortalScopeEditAction, PortalScopeField, PortalScopeRequirement, } from './portalScope';
+export type { PortalScopeCheck, PortalScopeEditAction, PortalScopeField, PortalScopeRequirement, } from './portalScope.types';
 export { ACTION_REQUEST_REQUIREMENTS, CHANGE_PLAN_REQUIREMENT, CHOOSE_PRICINGS_REQUIREMENT, } from './portalScopeRequirements';
 
 // types/scopes/portalScope.d.ts
-import { CustomerEditableField, PaymentAcceptorEditableField, PaymentContextType, PaymentMethodEditableField, PortalScope, PortalScopeAction, PricingPlanScheduleEditableField, PricingPlanSubscription, ShippingAddressEditableField } from '../vendor/@solvimon/solvimon-types/index';
+import { PortalScope, PortalScopeAction, PricingPlanSubscription } from '../vendor/@solvimon/solvimon-types/index';
+import { PortalScopeEditAction, PortalScopeRequest, PortalScopeRequirement } from './portalScope.types';
 import { PortalObject } from '../types/checkoutSession';
+/**
+ * The scope of the portal object an element was given, or `undefined` when it carries none: a
+ * portal object kept from before portal_urls had scopes, or a type whose scope the SDK does not
+ * check. Without a scope the SDK checks nothing, and the API alone decides.
+ */
+export declare function resolveScope(portalObject: PortalObject | undefined): PortalScope | undefined;
+/**
+ * Whether the scope meets a requirement. Without a scope, everything is granted. The API enforces
+ * the scope on every request: this only decides what an element loads, renders and offers.
+ */
+export declare function isGranted(scope: PortalScope | undefined, requirement: PortalScopeRequirement): boolean;
+/**
+ * The subscription statuses a list may select: `'any'` when unrestricted, the allowlist when
+ * restricted, `null` when listing is not granted. A restricted list must select at least one status.
+ */
+export declare function grantedStatuses(scope: PortalScope | undefined): 'any' | readonly PricingPlanSubscription['status'][] | null;
+/**
+ * The fields an edit action may change: `'any'` without a scope, none when editing is not granted.
+ * The API stores concrete field paths only, so each names one field of the request body.
+ */
+export declare function grantedFields(scope: PortalScope | undefined, action: PortalScopeEditAction): ReadonlySet<string> | 'any';
+/**
+ * Whether the scope lets one request through, read the way the API reads it. A subscription list
+ * must select only granted statuses, and at least one when the grant restricts them; a payment
+ * must be for a granted context. The fields of an edit body are left to the API.
+ */
+export declare function isRequestGranted(scope: PortalScope | undefined, action: PortalScopeAction, { query, body }: PortalScopeRequest): boolean;
+/**
+ * The part of an edit body whose fields are granted: every granted field the body sets, at its
+ * dotted path, and nothing else. An array is one field, as the API treats it.
+ */
+export declare function pickGrantedFields<T extends Record<string, unknown>>(body: T, granted: ReadonlySet<string> | 'any'): Partial<T>;
+
+// types/scopes/portalScope.types.d.ts
+import { CustomerEditableField, PaymentAcceptorEditableField, PaymentContextType, PaymentMethodEditableField, PortalScopeAction, PricingPlanScheduleEditableField, PricingPlanSubscription, ShippingAddressEditableField } from '../vendor/@solvimon/solvimon-types/index';
 /**
  * The edit actions, and the fields each one's grant can list. An edit grant names the fields it
  * may change, such as `{ fields: ['email', 'locale'] }` for `customer.edit`.
@@ -1613,44 +1649,15 @@ export type PortalScopeRequirement = PortalScopeCheck | {
 } | {
     readonly any: readonly PortalScopeRequirement[];
 };
-/**
- * The scope of the portal object an element was given, or `undefined` when it carries none: a
- * portal object kept from before portal_urls had scopes, or a type whose scope the SDK does not
- * check. Without a scope the SDK checks nothing, and the API alone decides.
- */
-export declare function resolveScope(portalObject: PortalObject | undefined): PortalScope | undefined;
-/** Whether the scope meets a requirement. Without a scope, everything is granted. */
-export declare function isGranted(scope: PortalScope | undefined, requirement: PortalScopeRequirement): boolean;
-/**
- * The subscription statuses a list may select: `'any'` when unrestricted, the allowlist when
- * restricted, `null` when listing is not granted. A restricted list must select at least one status.
- */
-export declare function grantedStatuses(scope: PortalScope | undefined): 'any' | readonly PricingPlanSubscription['status'][] | null;
-/**
- * The fields an edit action may change: `'any'` without a scope, none when editing is not granted.
- * The API stores concrete field paths only, so each names one field of the request body.
- */
-export declare function grantedFields(scope: PortalScope | undefined, action: PortalScopeEditAction): ReadonlySet<string> | 'any';
 /** The parts of a request the API reads a constrained action's grant against. */
 export interface PortalScopeRequest {
     query?: Record<string, unknown>;
     body?: unknown;
 }
-/**
- * Whether the scope lets one request through, read the way the API reads it. A subscription list
- * must select only granted statuses, and at least one when the grant restricts them; a payment
- * must be for a granted context. The fields of an edit body are left to the API.
- */
-export declare function isRequestGranted(scope: PortalScope | undefined, action: PortalScopeAction, { query, body }: PortalScopeRequest): boolean;
-/**
- * The part of an edit body whose fields are granted: every granted field the body sets, at its
- * dotted path, and nothing else. An array is one field, as the API treats it.
- */
-export declare function pickGrantedFields<T extends Record<string, unknown>>(body: T, granted: ReadonlySet<string> | 'any'): Partial<T>;
 export {};
 
 // types/scopes/portalScopeRequirements.d.ts
-import { PortalScopeRequirement } from './portalScope';
+import { PortalScopeRequirement } from './portalScope.types';
 import { ActionRequestDetail } from '../public/core/action-request.types';
 /** Changing a subscription to another plan of its group, with a preview of what it costs. */
 export declare const CHANGE_PLAN_REQUIREMENT: {
@@ -6004,7 +6011,11 @@ export interface InvoicePortalScope {
     payment?: PaymentScope | null;
     payment_method?: PaymentMethodScope | null;
 }
-/** The scope of a portal_url: `customer.scope` or `invoice.scope`, by its type. */
+/**
+ * The scope of a portal_url: `customer.scope` or `invoice.scope`, by its type. It says which portal
+ * API actions the portal_url's token may call, and with which constraints. A resource or action
+ * that is absent or `null` is not granted; `{}` grants it without constraints.
+ */
 export type PortalScope = CustomerPortalScope | InvoicePortalScope;
 type PortalScopeResources = Required<CustomerPortalScope>;
 /** A resource group of a scope, such as `pricing_plan_subscription`. */

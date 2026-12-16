@@ -1,4 +1,4 @@
-import type { PortalScopeRequirement } from './portalScope';
+import type { PortalScopeRequirement } from './portalScope.types';
 import type { ActionRequestDetail } from '@/public/core/action-request.types';
 
 /** Changing a subscription to another plan of its group, with a preview of what it costs. */

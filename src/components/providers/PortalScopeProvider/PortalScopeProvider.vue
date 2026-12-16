@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
 import { PORTAL_INJECTION_KEY } from '@/components/providers/PortalProvider/PortalProvider.lib';
-import { isGranted, resolveScope, type PortalScopeRequirement } from '@/scopes/portalScope';
+import { isGranted, resolveScope } from '@/scopes/portalScope';
+import type { PortalScopeRequirement } from '@/scopes/portalScope.types';
 import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
 import { injectOrThrow } from '@/utils/component';
 

@@ -10,7 +10,7 @@ export type {
     PortalScopeEditAction,
     PortalScopeField,
     PortalScopeRequirement,
-} from './portalScope';
+} from './portalScope.types';
 export {
     ACTION_REQUEST_REQUIREMENTS,
     CHANGE_PLAN_REQUIREMENT,

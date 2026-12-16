@@ -1,14 +1,8 @@
 import { inject } from 'vue';
 import type { PortalScope } from '@solvimon/solvimon-types';
 import { PORTAL_INJECTION_KEY } from '@/components/providers/PortalProvider/PortalProvider.lib';
-import {
-    grantedFields,
-    grantedStatuses,
-    isGranted,
-    resolveScope,
-    type PortalScopeEditAction,
-    type PortalScopeRequirement,
-} from '@/scopes/portalScope';
+import { grantedFields, grantedStatuses, isGranted, resolveScope } from '@/scopes/portalScope';
+import type { PortalScopeEditAction, PortalScopeRequirement } from '@/scopes/portalScope.types';
 
 /** The scope of the element's portal_url, or `undefined` outside a PortalProvider or without one. */
 export function usePortalScope(): () => PortalScope | undefined {

@@ -6,15 +6,10 @@ export {
     resolveScope,
 } from './portalScope';
 export type {
-    PortalScope,
-    PortalScopeAction,
     PortalScopeCheck,
     PortalScopeEditAction,
     PortalScopeField,
-    PortalScopePaymentContext,
     PortalScopeRequirement,
-    PortalScopeResource,
-    PortalScopeSubscriptionStatus,
 } from './portalScope';
 export {
     ACTION_REQUEST_REQUIREMENTS,

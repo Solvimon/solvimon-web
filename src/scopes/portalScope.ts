@@ -1,31 +1,23 @@
 import type {
     CustomerPortalScope,
-    InvoicePortalScope,
     PaymentContextType,
+    PortalScope,
+    PortalScopeAction,
     PortalScopeEditGrant,
+    PortalScopeResource,
     PricingPlanSubscription,
 } from '@solvimon/solvimon-types';
 import type { PortalObject } from '@/types/checkoutSession';
 
-/**
- * The scope of a portal_url: which portal API actions its token may call, and with which
- * constraints. `customer.scope` of a CUSTOMER portal_url, `invoice.scope` of a PAY_INVOICE one.
- *
- * A resource or action that is absent or `null` is not granted; `{}` grants it without constraints.
- * The API enforces the scope on every request: the checks here only decide what an element loads,
- * renders and offers.
+/*
+ * A portal_url's scope says which portal API actions its token may call, and with which
+ * constraints. A resource or action that is absent or `null` is not granted; `{}` grants it without
+ * constraints. The API enforces the scope on every request: the checks here only decide what an
+ * element loads, renders and offers.
  */
-export type PortalScope = CustomerPortalScope | InvoicePortalScope;
 
 // Every resource of an invoice scope is one of a customer scope, with the same grants.
 type Resources = Required<CustomerPortalScope>;
-
-export type PortalScopeResource = keyof Resources;
-
-/** One portal API action, `<resource>.<action>`, such as `pricing_plan_subscription.view_list`. */
-export type PortalScopeAction = {
-    [R in PortalScopeResource]: `${R}.${keyof NonNullable<Resources[R]> & string}`;
-}[PortalScopeResource];
 
 type GrantOf<A extends PortalScopeAction> =
     A extends `${infer R extends PortalScopeResource}.${infer X}`
@@ -41,11 +33,6 @@ export type PortalScopeEditAction = {
 export type PortalScopeField<A extends PortalScopeEditAction> =
     GrantOf<A> extends PortalScopeEditGrant<infer Field> ? Field : never;
 
-export type PortalScopeSubscriptionStatus = PricingPlanSubscription['status'];
-
-/** A payment context an element pays in. `INVOICE` is the deprecated name of `PAY_INVOICE`. */
-export type PortalScopePaymentContext = Exclude<PaymentContextType, 'INVOICE'>;
-
 type ConstrainedAction =
     | 'pricing_plan_subscription.view_list'
     | 'payment.authorize'
@@ -59,9 +46,13 @@ export type PortalScopeCheck =
     /** Without `statuses`: whether listing is granted at all. With: whether all of them may be listed. */
     | {
           readonly action: 'pricing_plan_subscription.view_list';
-          readonly statuses?: readonly PortalScopeSubscriptionStatus[];
+          readonly statuses?: readonly PricingPlanSubscription['status'][];
       }
-    | { readonly action: 'payment.authorize'; readonly contextType: PortalScopePaymentContext }
+    /** `INVOICE` is the deprecated name of `PAY_INVOICE`; ask for `PAY_INVOICE`. */
+    | {
+          readonly action: 'payment.authorize';
+          readonly contextType: Exclude<PaymentContextType, 'INVOICE'>;
+      }
     /** Without `field`: whether editing is granted at all. With: whether that field may change. */
     | {
           [A in PortalScopeEditAction]: {
@@ -125,7 +116,7 @@ function editGrant(
 // A stored grant may still list the deprecated INVOICE, which the API reads as PAY_INVOICE.
 const grantsContext = (
     grantedTypes: readonly PaymentContextType[],
-    context: PortalScopePaymentContext,
+    context: Exclude<PaymentContextType, 'INVOICE'>,
 ): boolean => grantedTypes.some((type) => (type === 'INVOICE' ? 'PAY_INVOICE' : type) === context);
 
 function meetsCheck(scope: CustomerPortalScope, check: PortalScopeCheck): boolean {
@@ -182,7 +173,7 @@ export function isGranted(
  */
 export function grantedStatuses(
     scope: PortalScope | undefined,
-): 'any' | readonly PortalScopeSubscriptionStatus[] | null {
+): 'any' | readonly PricingPlanSubscription['status'][] | null {
     if (!scope) return 'any';
     // An invoice scope has no subscription resource; read as a customer scope, its grant is absent.
     const resources: CustomerPortalScope = scope;

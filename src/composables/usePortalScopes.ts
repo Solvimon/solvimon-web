@@ -1,11 +1,11 @@
 import { inject } from 'vue';
+import type { PortalScope } from '@solvimon/solvimon-types';
 import { PORTAL_INJECTION_KEY } from '@/components/providers/PortalProvider/PortalProvider.lib';
 import {
     grantedFields,
     grantedStatuses,
     isGranted,
     resolveScope,
-    type PortalScope,
     type PortalScopeEditAction,
     type PortalScopeRequirement,
 } from '@/scopes/portalScope';

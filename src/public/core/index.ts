@@ -18,20 +18,18 @@ export {
     resolveScope,
 } from '@/scopes';
 export type {
-    PortalScope,
-    PortalScopeAction,
     PortalScopeCheck,
     PortalScopeEditAction,
     PortalScopeField,
-    PortalScopePaymentContext,
     PortalScopeRequirement,
-    PortalScopeResource,
-    PortalScopeSubscriptionStatus,
 } from '@/scopes';
 export type {
     CustomerPortalScope,
     InvoicePortalScope,
     PayInvoicePortalUrl,
+    PortalScope,
+    PortalScopeAction,
+    PortalScopeResource,
 } from '@solvimon/solvimon-types';
 export type {
     CoreConfiguration,

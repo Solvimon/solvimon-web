@@ -18,7 +18,7 @@ export function useCustomerPaymentMethodOptions({
 }) {
     const { paymentMethodOptions, get, isPending, apiStatus } = usePaymentMethodOptions();
     // Only adding a method needs them, and that is not offered without them.
-    const isAllowed = usePortalScopes().allows('payment.view_method_options');
+    const isAllowed = usePortalScopes().isGranted({ action: 'payment.view_method_options' });
 
     /**
      * Looks the options up for the current customer, once it is open and the customer has loaded:

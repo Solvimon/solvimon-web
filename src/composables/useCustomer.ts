@@ -8,7 +8,7 @@ export function useCustomer({ customerId }: { customerId: Customer['id'] }) {
     const { getCustomer, updateCustomer } = createCustomerService();
 
     const customer = ref<Customer>();
-    const isAllowed = usePortalScopes().allows('customer.view');
+    const isAllowed = usePortalScopes().isGranted({ action: 'customer.view' });
 
     const { data: _getData, ...get } = useService({
         service: async () => {

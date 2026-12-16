@@ -14,7 +14,12 @@ defineProps<SolvimonSubscriptionPaymentAcceptorsEntryProps>();
         :entry="$props"
         :component-name="componentName"
         :allowed-portal-types="['CUSTOMER']"
-        :required-scope="['pricing_plan_subscription.view', 'payment_acceptor.view_list']"
+        :required-scope="{
+            all: [
+                { action: 'pricing_plan_subscription.view' },
+                { action: 'payment_acceptor.view_list' },
+            ],
+        }"
         :required-configuration="{ subscriptionId: configuration?.subscriptionId }"
     >
         <PaymentAcceptorsEntryView

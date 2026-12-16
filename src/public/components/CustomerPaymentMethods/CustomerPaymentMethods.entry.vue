@@ -15,7 +15,7 @@ defineProps<SolvimonCustomerPaymentMethodsEntryProps>();
         :entry="$props"
         :component-name="componentName"
         :allowed-portal-types="['CUSTOMER']"
-        :required-scope="'payment_method.view_list'"
+        :required-scope="{ action: 'payment_method.view_list' }"
     >
         <CustomerPaymentMethodsView v-bind="$props">
             <template #default="{ paymentMethods, isLoading }">

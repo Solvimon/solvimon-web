@@ -13,8 +13,8 @@ import { useLogger } from '@/components/providers/LoggerProvider/composables/use
 import type { Logger } from '@/components/providers/LoggerProvider/LoggerProvider.types';
 import { getMediaType, Headers, isRefreshCookieEndpoint, MediaType } from '@/services/requests.lib';
 import { useAuth } from '@/components/providers/AuthProvider';
-import { usePortalScopePolicy } from '@/components/providers/PortalScopeProvider/PortalScopeProvider.lib';
-import { checkPortalScopeOperation, getEditedResource } from '@/scopes/portalScopeGrants';
+import { usePortalScope } from '@/composables/usePortalScopes';
+import { isRequestGranted } from '@/scopes/portalScope';
 
 const ERROR_BODY_KEYS = ['message', 'field', 'resource_type', 'resource_id', 'code'] as const;
 
@@ -69,8 +69,8 @@ export function createRequestService({
     // Resolved here because inject() is only valid during setup, but read per request: the token
     // is refreshed in the background, and a value captured now would never be replaced.
     const auth = enableAccessCheck ? useAuth() : undefined;
-    // Outside a PortalScopeProvider (the token service, an unscoped portal type) only the API checks.
-    const scopePolicy = enableAccessCheck ? usePortalScopePolicy() : undefined;
+    // Without a scope (the token service, a portal object without one) only the API checks.
+    const scope = enableAccessCheck ? usePortalScope() : undefined;
 
     const getDefaultHeaders: GetDefaultHeaders = ({ headers: overrides = {}, accessToken }) => {
         const headers = {
@@ -184,17 +184,7 @@ export function createRequestService({
         const fullUrl = new URL(url);
         appendQueryParams(fullUrl, query ?? {});
 
-        const policy = scopePolicy?.value;
-        // The field catalogues an edit is checked against load only when something edits.
-        const checkEdit =
-            operation && policy && getEditedResource(operation)
-                ? (await import('@/scopes/portalScopeFields')).isEditAllowed
-                : undefined;
-        if (
-            operation &&
-            policy &&
-            !checkPortalScopeOperation(policy, operation, { query, body: data }, checkEdit)
-        ) {
+        if (operation && !isRequestGranted(scope?.(), operation, { query, body: data })) {
             // Answered as the API would, so every caller handles it the way it handles the API's
             // own refusal; nothing went out, so it is no failure to report as one.
             logger.warn('PORTAL_SCOPE_DENIED', 'The portal_url scope does not allow this request', {

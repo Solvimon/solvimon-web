@@ -1,26 +1,21 @@
 export {
-    getAllowedSubscriptionStatuses,
-    getPortalScopeEditableFields,
-    getPortalScopeGrant,
-    getPortalUrlScope,
-    isPaymentContextAllowed,
-    isPortalScopeOperationAllowed,
-    isPortalScopeRequirementMet,
+    grantedFields,
+    grantedStatuses,
+    isGranted,
+    pickGrantedFields,
+    resolveScope,
 } from './portalScope';
 export type {
-    PortalScopeOperation,
-    PortalScopePolicy,
-    PortalScopeRequest,
+    PortalScope,
+    PortalScopeAction,
+    PortalScopeCheck,
+    PortalScopeEditAction,
+    PortalScopeField,
+    PortalScopePaymentContext,
     PortalScopeRequirement,
     PortalScopeResource,
+    PortalScopeSubscriptionStatus,
 } from './portalScope';
-export {
-    isEditAllowed,
-    getEditableFields,
-    isEditableField,
-    pickEditableFields,
-} from './portalScopeFields';
-export type { PortalScopeEditableResource } from './portalScopeFields';
 export {
     ACTION_REQUEST_REQUIREMENTS,
     CHANGE_PLAN_REQUIREMENT,

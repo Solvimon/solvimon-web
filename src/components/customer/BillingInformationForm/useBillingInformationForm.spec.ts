@@ -4,7 +4,6 @@ import type { Customer } from '@solvimon/solvimon-types';
 import { useBillingInformationForm } from './useBillingInformationForm';
 import type { CheckoutFormState } from '@/components/customer/CheckoutForm/CheckoutForm.types';
 import { getInitialState } from '@/components/customer/CheckoutForm/CheckoutForm.lib';
-import { getEditableFields } from '@/scopes';
 
 const organizationWith = (taxIds: { id: string; type: string; display_name?: string }[]) =>
     ({
@@ -20,13 +19,16 @@ const organizationWith = (taxIds: { id: string; type: string; display_name?: str
 
 const organization = organizationWith([{ id: 'NL123456789B01', type: 'GENERIC_TAX_ID' }]);
 
-const mountForm = (onSubmit = vi.fn().mockResolvedValue(organization)) => {
+const mountForm = (
+    onSubmit = vi.fn().mockResolvedValue(organization),
+    grantedFields: ReadonlySet<string> | 'any' = 'any',
+) => {
     let result: ReturnType<typeof useBillingInformationForm<Customer>> | undefined;
 
     mount(
         defineComponent({
             setup() {
-                result = useBillingInformationForm({ onSubmit });
+                result = useBillingInformationForm({ onSubmit, grantedFields });
             },
             render: () => h('div'),
         }),
@@ -218,6 +220,14 @@ describe('useBillingInformationForm', () => {
             expect(await getInvalidFields(form)).toEqual(['email']);
         });
 
+        it("holds only the fields the portal_url's scope lets it change to their rules", async () => {
+            const { form } = mountForm(undefined, new Set(['individual.name.first_name']));
+            form.updateInitialState(organization);
+            Object.assign(form.form.value, { email: '', country: undefined, companyLegalName: '' });
+
+            expect(await getInvalidFields(form)).toEqual([]);
+        });
+
         it('requires a country', async () => {
             const { form } = mountForm();
             form.updateInitialState(organization);
@@ -278,9 +288,14 @@ describe('useBillingInformationForm', () => {
             const onSubmit = vi.fn(() => Promise.resolve());
             const { submit, updateInitialState } = useBillingInformationForm({
                 onSubmit,
-                editableFields: getEditableFields('customer', [
+                grantedFields: new Set([
                     'email',
-                    'individual.residential_address.*',
+                    'individual.residential_address.line1',
+                    'individual.residential_address.line2',
+                    'individual.residential_address.postal_code',
+                    'individual.residential_address.city',
+                    'individual.residential_address.state',
+                    'individual.residential_address.country',
                 ]),
             });
             updateInitialState(individual);

@@ -7,12 +7,12 @@ import { injectOrThrow } from '@/utils/component';
 
 export function useActionDispatchProvider() {
     const dispatch = injectOrThrow(ACTION_DISPATCHER_PROVIDER_INJECTION_KEY, 'dispatchAction');
-    const { allows } = usePortalScopes();
+    const { isGranted } = usePortalScopes();
     const logger = useLogger();
 
     /** Whether the portal_url's scope lets the host open the action's destination. */
     const canRequestAction = (action: ActionRequestDetail['action']): boolean =>
-        allows(ACTION_REQUEST_REQUIREMENTS[action]);
+        isGranted(ACTION_REQUEST_REQUIREMENTS[action]);
 
     /**
      * Asks the host to handle the action. A control for an action the scope does not allow is not

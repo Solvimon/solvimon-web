@@ -7,7 +7,9 @@ import type {
 } from './BillingInformationForm.types';
 import {
     getBillingInformationFormApiErrors,
+    getCustomerField,
     hasBillingAddress,
+    type BillingInformationFormField,
 } from './BillingInformationForm.lib';
 import { useBillingInformationForm } from './useBillingInformationForm';
 import CheckoutAddressFields from '@/components/customer/CheckoutForm/CheckoutAddressFields.vue';
@@ -20,18 +22,17 @@ import { useTaxIDValidationCheck } from '@/composables/useTaxIDValidationCheck';
 import { useHostEvent } from '@/components/providers/HostElementProvider/composables/useHostEvent';
 import { createCustomerService } from '@/services/customer';
 import { asOptionalText, formControlModel } from '@/utils/formControl';
-import { usePortalScopeEdits } from '@/composables/usePortalScopeEdits';
-import { isEditableField } from '@/scopes/portalScopeFields';
+import { usePortalScopes } from '@/composables/usePortalScopes';
 
 const props = defineProps<BillingInformationFormProps>();
 const emit = defineEmits<BillingInformationFormEmits>();
 
 const { $t } = useIntl();
 const labels = useCustomerFormLabels();
-const editableFields = usePortalScopeEdits().editableFields('customer');
+const grantedFields = usePortalScopes().grantedFields('customer.edit');
 const { validation, form, updateInitialState, submit, hasChanges, isRequired } =
     useBillingInformationForm({
-        editableFields,
+        grantedFields,
         onSubmit: ({ customerId, payload }) => props.updateCustomer({ customerId, payload }),
     });
 
@@ -55,29 +56,31 @@ type ValidatedField =
 
 const isCompanyPurchase = computed<boolean>(() => form.value.type === 'ORGANIZATION');
 
+const isGranted = (field: string): boolean => grantedFields === 'any' || grantedFields.has(field);
+
 /**
  * A customer without a billing address yet says whether it is for a person or a company. Once
  * there is one, the type stays as it is.
  */
-const canChooseType = computed(
-    () => !hasBillingAddress(props.customer) && isEditableField('customer', editableFields, 'type'),
-);
+const canChooseType = computed(() => !hasBillingAddress(props.customer) && isGranted('type'));
+
+const areGranted = (fields: readonly BillingInformationFormField[]): boolean =>
+    fields.every((field) => isGranted(getCustomerField(field, form.value.type)));
 
 /** A control the portal_url's scope does not let the customer change is shown, but disabled. */
-const isLocked = computed(() => {
-    const locked = (path: string) => !isEditableField('customer', editableFields, path);
-    const party = isCompanyPurchase.value ? 'organization' : 'individual';
-    const address = isCompanyPurchase.value
-        ? 'organization.registered_address'
-        : 'individual.residential_address';
-
-    return {
-        email: locked('email'),
-        company: locked(`${party}.legal_name`) || locked(`${party}.tax_ids`),
-        name: locked('individual.name'),
-        address: locked(address),
-    };
-});
+const isLocked = computed(() => ({
+    email: !areGranted(['email']),
+    company: !areGranted(['companyLegalName', 'companyVatNumber']),
+    name: !areGranted(['firstName', 'lastName']),
+    address: !areGranted([
+        'addressLine1',
+        'addressLine2',
+        'postalCode',
+        'city',
+        'state',
+        'country',
+    ]),
+}));
 
 const companyPurchaseModel = computed({
     get: () => isCompanyPurchase.value,

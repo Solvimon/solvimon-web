@@ -125,24 +125,29 @@ const openManageModal = (start: 'LIST' | 'ADD') => {
 const manage = () => (props.subscription ? openModal() : openManageModal('LIST'));
 const add = () => (props.subscription ? openModal() : openManageModal('ADD'));
 
-const { allows } = usePortalScopes();
+const { isGranted } = usePortalScopes();
 /** What managing means here: choosing a subscription's acceptors, or changing the customer's own. */
 const mayManage = computed(() =>
     props.subscription
-        ? allows('pricing_plan_subscription.set_payment_acceptors')
-        : allows({
-              anyOf: [
-                  'payment_acceptor.create',
-                  'payment_acceptor.edit',
-                  'payment_acceptor.delete',
+        ? isGranted({ action: 'pricing_plan_subscription.set_payment_acceptors' })
+        : isGranted({
+              any: [
+                  { action: 'payment_acceptor.create' },
+                  { action: 'payment_acceptor.edit' },
+                  { action: 'payment_acceptor.delete' },
               ],
           }),
 );
 const mayAdd = computed(() =>
-    allows(
+    isGranted(
         props.subscription
-            ? ['pricing_plan_subscription.set_payment_acceptors', 'payment_acceptor.create']
-            : 'payment_acceptor.create',
+            ? {
+                  all: [
+                      { action: 'pricing_plan_subscription.set_payment_acceptors' },
+                      { action: 'payment_acceptor.create' },
+                  ],
+              }
+            : { action: 'payment_acceptor.create' },
     ),
 );
 

@@ -26,7 +26,7 @@ const resolvedProps = computed<SolvimonInvoiceEntryProps>(() => ({
         :entry="$props"
         :component-name="componentName"
         :allowed-portal-types="['CUSTOMER']"
-        :required-scope="'invoice.view'"
+        :required-scope="{ action: 'invoice.view' }"
         :required-configuration="{ invoiceId: configuration?.invoiceId }"
     >
         <InvoiceEntryView

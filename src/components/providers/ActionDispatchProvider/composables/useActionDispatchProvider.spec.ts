@@ -3,13 +3,16 @@ import { computed, defineComponent, h } from 'vue';
 import type { CustomerPortalScope } from '@solvimon/solvimon-types';
 import { useActionDispatchProvider } from './useActionDispatchProvider';
 import { ACTION_DISPATCHER_PROVIDER_INJECTION_KEY } from '@/components/providers/ActionDispatchProvider/ActionDispatchProvider.lib';
-import { PORTAL_SCOPE_INJECTION_KEY } from '@/components/providers/PortalScopeProvider/PortalScopeProvider.lib';
+import { PORTAL_INJECTION_KEY } from '@/components/providers/PortalProvider/PortalProvider.lib';
+import { createTestPortalObject } from '@/test-utils/portalObjectFixture';
 import { LOGGER_PROVIDER_INJECTION_KEY } from '@/components/providers/LoggerProvider/LoggerProvider.lib';
 
 const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn(), capture: vi.fn() };
 
-const setup = (policy: CustomerPortalScope | undefined) => {
+const setup = (scope: CustomerPortalScope | undefined) => {
     const dispatch = vi.fn();
+    const portalObject = createTestPortalObject();
+    portalObject.customer.scope = scope;
     let result!: ReturnType<typeof useActionDispatchProvider>;
     mount(
         defineComponent({
@@ -22,7 +25,7 @@ const setup = (policy: CustomerPortalScope | undefined) => {
             global: {
                 provide: {
                     [ACTION_DISPATCHER_PROVIDER_INJECTION_KEY as symbol]: dispatch,
-                    [PORTAL_SCOPE_INJECTION_KEY as symbol]: computed(() => policy),
+                    [PORTAL_INJECTION_KEY as symbol]: computed(() => portalObject),
                     [LOGGER_PROVIDER_INJECTION_KEY as symbol]: logger,
                 },
             },
@@ -60,7 +63,7 @@ describe('useActionDispatchProvider', () => {
         });
     });
 
-    it('leaves an element without a policy to the API', () => {
+    it('leaves an element without a scope to the API', () => {
         const { dispatch, dispatchAction } = setup(undefined);
 
         dispatchAction({ action: 'edit-billing-information' });

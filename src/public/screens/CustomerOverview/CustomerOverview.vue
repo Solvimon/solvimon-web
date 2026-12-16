@@ -102,9 +102,9 @@ const shownPaymentMethods = computed(() =>
 const shippedSubscriptions = useHasShippedSubscription({ customerId });
 
 /** A block whose data the portal_url's scope does not let it read is left out. */
-const { allows } = usePortalScopes();
-const mayViewPaymentAcceptors = allows('payment_acceptor.view_list');
-const mayViewShippingAddresses = allows('shipping_address.view_list');
+const { isGranted } = usePortalScopes();
+const mayViewPaymentAcceptors = isGranted({ action: 'payment_acceptor.view_list' });
+const mayViewShippingAddresses = isGranted({ action: 'shipping_address.view_list' });
 
 /** Payment acceptors are only shown to a customer with the self-billing role. */
 const isSelfBilling = computed(

@@ -11,10 +11,12 @@ export function useShippingAddressMenuItems({
     onDelete: (address: ShippingAddress) => void;
 }) {
     const { $t } = useIntl();
-    const { allows } = usePortalScopes();
+    const { isGranted } = usePortalScopes();
     // An edit stores the new address and retires the old one, so orders keep the one they shipped to.
-    const canEdit = allows(['shipping_address.create', 'shipping_address.deprecate']);
-    const canDelete = allows('shipping_address.deprecate');
+    const canEdit = isGranted({
+        all: [{ action: 'shipping_address.create' }, { action: 'shipping_address.deprecate' }],
+    });
+    const canDelete = isGranted({ action: 'shipping_address.deprecate' });
 
     const getMenuItems = (address: ShippingAddress): ContextMenuOption[] => [
         ...(canEdit

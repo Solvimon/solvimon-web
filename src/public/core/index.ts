@@ -12,21 +12,21 @@ export { getRegisteredScreenIds, getRegisteredComponentIds } from './registry';
 // Pure checks of a portal_url's scope, for a host deciding what to route to or offer.
 export {
     ACTION_REQUEST_REQUIREMENTS,
-    getAllowedSubscriptionStatuses,
-    getPortalScopeEditableFields,
-    getPortalScopeGrant,
-    getPortalUrlScope,
-    isPaymentContextAllowed,
-    isPortalScopeOperationAllowed,
-    isPortalScopeRequirementMet,
+    grantedFields,
+    grantedStatuses,
+    isGranted,
+    resolveScope,
 } from '@/scopes';
 export type {
-    PortalScopeEditableResource,
-    PortalScopeOperation,
-    PortalScopePolicy,
-    PortalScopeRequest,
+    PortalScope,
+    PortalScopeAction,
+    PortalScopeCheck,
+    PortalScopeEditAction,
+    PortalScopeField,
+    PortalScopePaymentContext,
     PortalScopeRequirement,
     PortalScopeResource,
+    PortalScopeSubscriptionStatus,
 } from '@/scopes';
 export type {
     CustomerPortalScope,

@@ -36,15 +36,13 @@ interface SubscriptionsService {
     getActiveSubscriptions(args: {
         customerId: string;
         pagination?: WithPagination<string>;
-        /** The statuses to list; `ACTIVE` unless a portal_url's scope allows only others. */
-        statuses?: string[];
     }): Promise<ApiSuccessCollectionResponse<PricingPlanSubscriptionExpanded>>;
     getSubscriptionsOfEveryStatus(args: {
         customerId: string;
         page: number;
         pageSize: number;
         /** Narrows "every status" to the ones a portal_url's scope lets a list select. */
-        statuses?: string[];
+        statuses?: readonly PricingPlanSubscription['status'][];
     }): Promise<ApiSuccessCollectionResponse<PricingPlanSubscription>>;
     setSubscriptionCancellation(params: {
         id: PricingPlanSubscription['id'];
@@ -102,17 +100,15 @@ export function createSubscriptionsService(): SubscriptionsService {
     function getActiveSubscriptions({
         customerId,
         pagination,
-        statuses = ['ACTIVE'],
     }: {
         customerId: string;
         pagination?: WithPagination<string>;
-        statuses?: string[];
     }): Promise<ApiSuccessCollectionResponse<PricingPlanSubscriptionExpanded>> {
         const paginationParams: WithPagination<string> = pagination ?? {};
         const queryWithExpand = withExpand({
             initialParams: {
                 customer_id: customerId,
-                statuses,
+                statuses: ['ACTIVE'],
                 type: 'BILLING',
             },
             expandParams: EXPAND_ALL,
@@ -135,13 +131,13 @@ export function createSubscriptionsService(): SubscriptionsService {
         customerId: string;
         page: number;
         pageSize: number;
-        statuses?: string[];
+        statuses?: readonly PricingPlanSubscription['status'][];
     }): Promise<ApiSuccessCollectionResponse<PricingPlanSubscription>> {
         return request<PricingPlanSubscription>({
             operation: 'pricing_plan_subscription.view_list',
             url: buildUrl(config.apiUrls.config, ...ENDPOINT),
             query: withPagination(
-                { customer_id: customerId, ...(statuses ? { statuses } : {}) },
+                { customer_id: customerId, ...(statuses ? { statuses: [...statuses] } : {}) },
                 { page, pageSize },
             ),
             isCollection: true,

@@ -168,7 +168,7 @@ const confirmDelete = async () => {
     if (deleted) finish();
 };
 
-const canAdd = usePortalScopes().allows('shipping_address.create');
+const canAdd = usePortalScopes().isGranted({ action: 'shipping_address.create' });
 
 const { getMenuItems } = useShippingAddressMenuItems({
     onEdit: (address) => goTo({ step: 'EDIT', address }),

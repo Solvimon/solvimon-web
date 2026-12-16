@@ -1,8 +1,4 @@
-import type {
-    PaymentMethod,
-    PaymentMethodEditableField,
-    PortalScopeEditGrant,
-} from '@solvimon/solvimon-types';
+import type { PaymentMethod, PaymentMethodEditableField } from '@solvimon/solvimon-types';
 import type { ContextMenuItemType, ContextMenuOption } from '@solvimon/solvimon-ui';
 import { usePaymentMethodContextMenuOptions } from './usePaymentMethodContextMenuOptions';
 
@@ -14,23 +10,21 @@ vi.mock('@solvimon/solvimon-ui', async () => {
     return createSolvimonUiMock();
 });
 
+const ALL_FIELDS: PaymentMethodEditableField[] = ['is_default', 'status', 'billing_address'];
+
 const editableFields = vi.hoisted(() => {
-    const value: PortalScopeEditGrant<PaymentMethodEditableField>['fields'] = ['*'];
+    const value: PaymentMethodEditableField[] = [];
     return { value };
 });
 
-vi.mock('@/composables/usePortalScopeEdits', async () => {
-    const { isPortalScopeOperationAllowed } = await import('@/scopes');
+vi.mock('@/composables/usePortalScopes', async () => {
+    const { isGranted } = await import('@/scopes');
     return {
-        usePortalScopeEdits: () => ({
-            allowsRequest: (
-                operation: Parameters<typeof isPortalScopeOperationAllowed>[1],
-                request: Parameters<typeof isPortalScopeOperationAllowed>[2],
-            ) =>
-                isPortalScopeOperationAllowed(
+        usePortalScopes: () => ({
+            isGranted: (requirement: Parameters<typeof isGranted>[1]) =>
+                isGranted(
                     { payment_method: { edit: { fields: editableFields.value } } },
-                    operation,
-                    request,
+                    requirement,
                 ),
         }),
     };
@@ -50,7 +44,7 @@ describe('usePaymentMethodContextMenuOptions', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        editableFields.value = ['*'];
+        editableFields.value = ALL_FIELDS;
     });
 
     describe("the portal_url's scope", () => {

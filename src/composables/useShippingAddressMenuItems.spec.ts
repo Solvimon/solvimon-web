@@ -8,12 +8,23 @@ vi.mock('@solvimon/solvimon-ui', async () => {
     return createSolvimonUiMock();
 });
 
-vi.mock('@/composables/usePortalScopes', () => ({
-    usePortalScopes: () => ({
-        allows: (requirement: string | string[]) =>
-            [requirement].flat().every((operation) => granted.has(operation)),
-    }),
-}));
+vi.mock('@/composables/usePortalScopes', async () => {
+    const { isGranted } = await import('@/scopes');
+    return {
+        usePortalScopes: () => ({
+            isGranted: (requirement: Parameters<typeof isGranted>[1]) =>
+                isGranted(
+                    {
+                        shipping_address: {
+                            create: granted.has('shipping_address.create') ? {} : null,
+                            deprecate: granted.has('shipping_address.deprecate') ? {} : null,
+                        },
+                    },
+                    requirement,
+                ),
+        }),
+    };
+});
 
 const address = { id: 'shad_1' } as unknown as ShippingAddress;
 

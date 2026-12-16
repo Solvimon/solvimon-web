@@ -33,6 +33,6 @@ export function usePaymentMethods({
 
     return useIncrementalLoading<PaymentMethod>({
         service,
-        isAllowed: usePortalScopes().allows('payment_method.view_list'),
+        isAllowed: usePortalScopes().isGranted({ action: 'payment_method.view_list' }),
     });
 }

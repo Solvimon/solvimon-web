@@ -14,7 +14,7 @@ defineProps<SolvimonCustomerPaymentAcceptorsEntryProps>();
         :entry="$props"
         :component-name="componentName"
         :allowed-portal-types="['CUSTOMER']"
-        :required-scope="'payment_acceptor.view_list'"
+        :required-scope="{ action: 'payment_acceptor.view_list' }"
     >
         <PaymentAcceptorsEntryView
             :key="portalObject.customer_id"

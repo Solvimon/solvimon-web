@@ -47,7 +47,7 @@ const openModal = (start: ShippingAddressesModalStart) => {
     isModalShown.value = true;
 };
 
-const canAdd = usePortalScopes().allows('shipping_address.create');
+const canAdd = usePortalScopes().isGranted({ action: 'shipping_address.create' });
 
 const { getMenuItems } = useShippingAddressMenuItems({
     onEdit: (address) => openModal({ step: 'EDIT', address }),

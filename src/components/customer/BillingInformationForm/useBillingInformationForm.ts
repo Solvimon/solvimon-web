@@ -1,9 +1,14 @@
 import { isIndividual, isOrganization } from '@solvimon/solvimon-ui';
 import { taxId } from '@solvimon/solvimon-ui/validators';
 import type { ValidatorFn } from '@vuelidate/core';
-import { email, required, requiredIf } from '@vuelidate/validators';
+import { email, requiredIf } from '@vuelidate/validators';
 import type { Customer, TaxIdentifier } from '@solvimon/solvimon-types';
 import { ref } from 'vue';
+import {
+    getCustomerField,
+    isBillingInformationFormField,
+    type BillingInformationFormField,
+} from './BillingInformationForm.lib';
 import useForm from '@/composables/useForm';
 import type { CheckoutFormState } from '@/components/customer/CheckoutForm/CheckoutForm.types';
 import {
@@ -20,19 +25,19 @@ import {
 import { useAddressFormats } from '@/components/customer/CheckoutForm/useAddressFormats';
 import type { AddressFormat } from '@/components/customer/CheckoutForm/addressFormat';
 import { isCountryCode } from '@/utils/countryCode';
-import { pickEditableFields } from '@/scopes/portalScopeFields';
+import { pickGrantedFields } from '@/scopes/portalScope';
 
 export function useBillingInformationForm<TResult>({
     initialState = {},
-    editableFields = 'any',
+    grantedFields = 'any',
     onSubmit,
 }: {
     initialState?: Partial<CheckoutFormState>;
     /**
-     * The customer fields the portal_url's scope lets the form change. Only those are sent: the API
-     * refuses a body that sets any other, even to the value it already has.
+     * The customer fields the portal_url's scope lets the form change. Only those are validated and
+     * sent: the API refuses a body that sets any other, even to the value it already has.
      */
-    editableFields?: ReadonlySet<string> | 'any';
+    grantedFields?: ReadonlySet<string> | 'any';
     onSubmit: ({
         customerId,
         payload,
@@ -41,11 +46,15 @@ export function useBillingInformationForm<TResult>({
         payload: Partial<Customer>;
     }) => Promise<TResult>;
 }) {
+    const isOrganizationForm = (): boolean => form.value.type === 'ORGANIZATION';
+    // A control whose field the scope does not grant cannot be changed, so it is not held to a rule.
+    const isGranted = (field: BillingInformationFormField): boolean =>
+        grantedFields === 'any' || grantedFields.has(getCustomerField(field, form.value.type));
     // What the checkout asks of a billing address that is not also shipped to, so a customer is
     // never held to more here than when they bought.
     const isRequired = (field: keyof CheckoutFormState): boolean =>
-        getRequiredFieldsForCountry(form.value.country).includes(field);
-    const isOrganizationForm = (): boolean => form.value.type === 'ORGANIZATION';
+        getRequiredFieldsForCountry(form.value.country).includes(field) &&
+        (!isBillingInformationFormField(field) || isGranted(field));
 
     // The customer's tax ids as stored. The form edits the first one only; the rest are kept.
     const storedTaxIds = ref<TaxIdentifier[]>([]);
@@ -86,9 +95,11 @@ export function useBillingInformationForm<TResult>({
                 ...requiredWhenAsked(isRequired, 'postalCode'),
                 postalCodeFormat: { ...postalCodeRule, $validator: changedPostalCode },
             },
-            email: { required, email },
-            country: { required },
-            companyLegalName: { required: requiredIf(isOrganizationForm) },
+            email: { required: requiredIf(() => isGranted('email')), email },
+            country: { required: requiredIf(() => isGranted('country')) },
+            companyLegalName: {
+                required: requiredIf(() => isOrganizationForm() && isGranted('companyLegalName')),
+            },
             companyVatNumber: { taxId: { ...taxId, $validator: changedTaxId } },
         },
         nullifyEmptyValues: true,
@@ -108,7 +119,7 @@ export function useBillingInformationForm<TResult>({
     const submit = (customerId: string, data: CheckoutFormState = form.value): Promise<TResult> => {
         return onSubmit({
             customerId,
-            payload: pickEditableFields(
+            payload: pickGrantedFields(
                 mapFormStateToCustomerPayload(
                     data,
                     // A hidden VAT number, as in the US, is neither checked nor sent.
@@ -116,7 +127,7 @@ export function useBillingInformationForm<TResult>({
                         ? getTaxIds(storedTaxIds.value, data.companyVatNumber)
                         : undefined,
                 ),
-                editableFields,
+                grantedFields,
             ),
         });
     };

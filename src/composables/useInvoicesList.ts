@@ -28,6 +28,6 @@ export function useInvoicesList({
 
     return useIncrementalLoading<Invoice>({
         service,
-        isAllowed: usePortalScopes().allows('invoice.view_list'),
+        isAllowed: usePortalScopes().isGranted({ action: 'invoice.view_list' }),
     });
 }

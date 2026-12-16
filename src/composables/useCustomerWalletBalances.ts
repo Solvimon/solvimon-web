@@ -7,7 +7,7 @@ import { usePortalScopes } from '@/composables/usePortalScopes';
 export function useCustomerWalletBalances({ customerId }: { customerId: Customer['id'] }) {
     const { getCustomerWalletBalances } = createWalletsService();
 
-    const isAllowed = usePortalScopes().allows('customer.view_wallet_balances');
+    const isAllowed = usePortalScopes().isGranted({ action: 'customer.view_wallet_balances' });
     const { data, execute, apiStatus, error, isPending } = useService({
         service: async () => (isAllowed ? getCustomerWalletBalances(customerId) : undefined),
     });

@@ -1,41 +1,48 @@
-import type { PortalScopeRequirement } from './portalScopeGrants';
+import type { PortalScopeRequirement } from './portalScope';
 import type { ActionRequestDetail } from '@/public/core/action-request.types';
 
-/** Moving a subscription to another plan in its group: reading the group, pricing the move, making it. */
-export const CHANGE_PLAN_REQUIREMENT = [
-    'pricing_plan_subscription.view_pricing_plan_group',
-    'invoice.preview_change_plan',
-    'pricing_plan_subscription.change_plan',
-] as const satisfies PortalScopeRequirement;
+/** Changing a subscription to another plan of its group, with a preview of what it costs. */
+export const CHANGE_PLAN_REQUIREMENT = {
+    all: [
+        { action: 'pricing_plan_subscription.view_pricing_plan_group' },
+        { action: 'invoice.preview_change_plan' },
+        { action: 'pricing_plan_subscription.change_plan' },
+    ],
+} as const satisfies PortalScopeRequirement;
 
-/** Choosing other pricings on a subscription's plan: pricing the choice and starting a schedule on it. */
-export const CHOOSE_PRICINGS_REQUIREMENT = [
-    'invoice.preview',
-    'pricing_plan_schedule.create',
-] as const satisfies PortalScopeRequirement;
+/** Choosing the pricings of a subscription for its next period, with a preview of what it costs. */
+export const CHOOSE_PRICINGS_REQUIREMENT = {
+    all: [{ action: 'invoice.preview' }, { action: 'pricing_plan_schedule.create' }],
+} as const satisfies PortalScopeRequirement;
 
 /**
- * What the destination of each `solvimon-action-request` needs from the policy for its main
- * content. An element does not offer an action whose destination the portal_url cannot use; a host
- * routing the request applies the same check on arrival.
+ * What each action an element can request of its host needs from the scope. An element offers an
+ * action only when its scope meets this; a host routing the request applies the same check on
+ * arrival.
  */
 export const ACTION_REQUEST_REQUIREMENTS: Record<
     ActionRequestDetail['action'],
     PortalScopeRequirement
 > = {
-    'view-invoice': 'invoice.view',
-    'pay-invoice': [
-        'invoice.view',
-        { operation: 'payment.authorize', request: { body: { context: { type: 'INVOICE' } } } },
-    ],
-    'view-subscription-details': 'pricing_plan_subscription.view',
-    'view-all-subscriptions': 'pricing_plan_subscription.view_list',
-    'manage-subscription': [
-        'pricing_plan_subscription.view',
-        { anyOf: [CHANGE_PLAN_REQUIREMENT, CHOOSE_PRICINGS_REQUIREMENT] },
-    ],
-    'edit-billing-information': ['customer.view', 'customer.edit'],
-    'view-all-payment-methods': 'payment_method.view_list',
-    'add-payment-method': ['payment_method.tokenize', 'payment.view_method_options'],
-    'view-customer-overview': 'customer.view',
+    'view-invoice': { action: 'invoice.view' },
+    'pay-invoice': {
+        all: [
+            { action: 'invoice.view' },
+            { action: 'payment.authorize', contextType: 'PAY_INVOICE' },
+        ],
+    },
+    'view-subscription-details': { action: 'pricing_plan_subscription.view' },
+    'view-all-subscriptions': { action: 'pricing_plan_subscription.view_list' },
+    'manage-subscription': {
+        all: [
+            { action: 'pricing_plan_subscription.view' },
+            { any: [CHANGE_PLAN_REQUIREMENT, CHOOSE_PRICINGS_REQUIREMENT] },
+        ],
+    },
+    'edit-billing-information': { all: [{ action: 'customer.view' }, { action: 'customer.edit' }] },
+    'view-all-payment-methods': { action: 'payment_method.view_list' },
+    'add-payment-method': {
+        all: [{ action: 'payment_method.tokenize' }, { action: 'payment.view_method_options' }],
+    },
+    'view-customer-overview': { action: 'customer.view' },
 };

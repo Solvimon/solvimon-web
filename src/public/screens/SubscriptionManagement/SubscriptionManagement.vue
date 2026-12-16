@@ -117,9 +117,9 @@ const { items: paymentMethods, fetchAll: fetchPaymentMethods } = usePaymentMetho
 
 const { paymentMethodOptions, get: fetchPaymentMethodOptions } = usePaymentMethodOptions();
 
-const { allows } = usePortalScopes();
-const mayChangePlan = allows(CHANGE_PLAN_REQUIREMENT);
-const mayChoosePricings = allows(CHOOSE_PRICINGS_REQUIREMENT);
+const { isGranted } = usePortalScopes();
+const mayChangePlan = isGranted(CHANGE_PLAN_REQUIREMENT);
+const mayChoosePricings = isGranted(CHOOSE_PRICINGS_REQUIREMENT);
 
 const { isLoading } = useLoadInitialData(
     fetchSubscription(),

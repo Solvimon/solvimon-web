@@ -15,7 +15,12 @@ defineProps<SolvimonSubscriptionsListEntryProps>();
         :entry="$props"
         :component-name="componentName"
         :allowed-portal-types="['CUSTOMER']"
-        :required-scope="['pricing_plan_subscription.view_list', 'customer.view']"
+        :required-scope="{
+            all: [
+                { action: 'pricing_plan_subscription.view_list', statuses: ['ACTIVE'] },
+                { action: 'customer.view' },
+            ],
+        }"
     >
         <SubscriptionsListView v-bind="$props">
             <template

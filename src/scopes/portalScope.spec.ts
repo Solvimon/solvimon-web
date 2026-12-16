@@ -1,20 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { CustomerPortalScope, InvoicePortalScope } from '@solvimon/solvimon-types';
 import {
-    getAllowedSubscriptionStatuses,
-    getPortalScopeEditableFields,
-    getPortalUrlScope,
-    isPaymentContextAllowed,
-    isPortalScopeOperationAllowed,
-    isPortalScopeRequirementMet,
+    grantedFields,
+    grantedStatuses,
+    isGranted,
+    isRequestGranted,
+    pickGrantedFields,
+    resolveScope,
 } from './portalScope';
 import { ACTION_REQUEST_REQUIREMENTS } from './portalScopeRequirements';
-import {
-    getEditableFields,
-    isEditAllowed,
-    isEditableField,
-    pickEditableFields,
-} from './portalScopeFields';
+import { createTestPortalObject } from '@/test-utils/portalObjectFixture';
 
 const readOnlyDrafts: CustomerPortalScope = {
     portal_url: { view: {} },
@@ -22,221 +17,179 @@ const readOnlyDrafts: CustomerPortalScope = {
     pricing_plan_subscription: { view_list: { statuses: ['DRAFT'] } },
 };
 
-describe('getPortalUrlScope', () => {
-    it('reads customer.scope from a CUSTOMER portal_url', () => {
-        expect(getPortalUrlScope({ type: 'CUSTOMER', customer: { scope: readOnlyDrafts } })).toBe(
-            readOnlyDrafts,
-        );
+describe('resolveScope', () => {
+    it('reads customer.scope of a CUSTOMER portal_url', () => {
+        const portalObject = createTestPortalObject();
+        portalObject.customer.scope = readOnlyDrafts;
+        expect(resolveScope(portalObject)).toBe(readOnlyDrafts);
     });
 
-    it('reads invoice.scope from a PAY_INVOICE portal_url', () => {
-        const scope: InvoicePortalScope = { invoice: { view: {} } };
-        expect(getPortalUrlScope({ type: 'PAY_INVOICE', invoice: { id: 'invo_1', scope } })).toBe(
-            scope,
-        );
+    it('keeps an empty scope, which grants nothing', () => {
+        const portalObject = createTestPortalObject();
+        portalObject.customer.scope = {};
+        expect(resolveScope(portalObject)).toEqual({});
+        expect(isGranted(resolveScope(portalObject), { action: 'customer.view' })).toBe(false);
     });
 
-    it('keeps an explicit empty policy, which denies everything', () => {
-        expect(getPortalUrlScope({ type: 'CUSTOMER', customer: { scope: {} } })).toEqual({});
-    });
-
-    it('has no policy for a portal object read without one', () => {
-        expect(getPortalUrlScope({ type: 'CUSTOMER', customer: { display: {} } })).toBeUndefined();
-        expect(getPortalUrlScope({ type: 'CHECKOUT_SESSION' })).toBeUndefined();
+    it('has no scope for a portal object without one, or without a portal object', () => {
+        const portalObject = createTestPortalObject();
+        delete portalObject.customer.scope;
+        expect(resolveScope(portalObject)).toBeUndefined();
+        expect(resolveScope(undefined)).toBeUndefined();
     });
 });
 
-describe('isPortalScopeOperationAllowed', () => {
+describe('isGranted', () => {
+    it('grants everything without a scope', () => {
+        expect(isGranted(undefined, { action: 'customer.edit', field: 'email' })).toBe(true);
+    });
+
     it('denies an absent resource, an absent action and a null action', () => {
-        const policy: CustomerPortalScope = { customer: { view: {}, edit: null } };
-        expect(isPortalScopeOperationAllowed(policy, 'customer.view')).toBe(true);
-        expect(isPortalScopeOperationAllowed(policy, 'customer.edit')).toBe(false);
-        expect(isPortalScopeOperationAllowed(policy, 'customer.view_wallet_balances')).toBe(false);
-        expect(isPortalScopeOperationAllowed(policy, 'invoice.view')).toBe(false);
-        expect(isPortalScopeOperationAllowed({}, 'customer.view')).toBe(false);
+        const scope: CustomerPortalScope = { customer: { view: {}, edit: null } };
+        expect(isGranted(scope, { action: 'customer.view' })).toBe(true);
+        expect(isGranted(scope, { action: 'customer.edit' })).toBe(false);
+        expect(isGranted(scope, { action: 'customer.view_wallet_balances' })).toBe(false);
+        expect(isGranted(scope, { action: 'invoice.view' })).toBe(false);
     });
 
-    it('lets a restricted subscription list select only allowed statuses, and at least one', () => {
-        const op = 'pricing_plan_subscription.view_list';
-        expect(isPortalScopeOperationAllowed(readOnlyDrafts, op)).toBe(true);
-        expect(
-            isPortalScopeOperationAllowed(readOnlyDrafts, op, { query: { statuses: ['DRAFT'] } }),
-        ).toBe(true);
-        expect(
-            isPortalScopeOperationAllowed(readOnlyDrafts, op, { query: { status: 'DRAFT' } }),
-        ).toBe(true);
-        expect(
-            isPortalScopeOperationAllowed(readOnlyDrafts, op, {
-                query: { statuses: ['DRAFT', 'ACTIVE'] },
-            }),
-        ).toBe(false);
-        expect(
-            isPortalScopeOperationAllowed(readOnlyDrafts, op, { query: { customer_id: 'c' } }),
-        ).toBe(false);
+    it('reads an invoice scope, which has no customer resources', () => {
+        const scope: InvoicePortalScope = { invoice: { view: {} } };
+        expect(isGranted(scope, { action: 'invoice.view' })).toBe(true);
+        expect(isGranted(scope, { action: 'customer.view' })).toBe(false);
+        expect(isGranted(scope, { action: 'pricing_plan_subscription.view_list' })).toBe(false);
     });
 
-    it('lets an unrestricted subscription list select anything', () => {
-        const policy: CustomerPortalScope = { pricing_plan_subscription: { view_list: {} } };
+    it('grants a restricted subscription list only the statuses it allows', () => {
+        const action = 'pricing_plan_subscription.view_list';
+        expect(isGranted(readOnlyDrafts, { action })).toBe(true);
+        expect(isGranted(readOnlyDrafts, { action, statuses: ['DRAFT'] })).toBe(true);
+        expect(isGranted(readOnlyDrafts, { action, statuses: ['ACTIVE'] })).toBe(false);
+        expect(isGranted(readOnlyDrafts, { action, statuses: ['DRAFT', 'ACTIVE'] })).toBe(false);
+    });
+
+    it('grants an unrestricted subscription list every status', () => {
+        const scope: CustomerPortalScope = { pricing_plan_subscription: { view_list: {} } };
         expect(
-            isPortalScopeOperationAllowed(policy, 'pricing_plan_subscription.view_list', {
-                query: {},
+            isGranted(scope, {
+                action: 'pricing_plan_subscription.view_list',
+                statuses: ['ACTIVE', 'VOID'],
             }),
         ).toBe(true);
     });
 
-    it('treats INVOICE and PAY_INVOICE payment contexts as one', () => {
-        const policy: InvoicePortalScope = {
-            payment: { authorize: { context_types: ['PAY_INVOICE'] } },
+    it('grants a payment only in a granted context, reading a stored INVOICE as PAY_INVOICE', () => {
+        const legacy: CustomerPortalScope = {
+            payment: { authorize: { context_types: ['INVOICE'] } },
         };
-        expect(isPaymentContextAllowed(policy, 'INVOICE')).toBe(true);
-        expect(isPaymentContextAllowed(policy, 'CHARGE_ON_DEMAND')).toBe(false);
+        const action = 'payment.authorize';
+        expect(isGranted(legacy, { action, contextType: 'PAY_INVOICE' })).toBe(true);
+        expect(isGranted(legacy, { action, contextType: 'CHARGE_ON_DEMAND' })).toBe(false);
+    });
+
+    it('grants an edit of a field only when the grant lists it', () => {
+        const scope: CustomerPortalScope = { customer: { edit: { fields: ['email'] } } };
+        expect(isGranted(scope, { action: 'customer.edit' })).toBe(true);
+        expect(isGranted(scope, { action: 'customer.edit', field: 'email' })).toBe(true);
+        expect(isGranted(scope, { action: 'customer.edit', field: 'locale' })).toBe(false);
+    });
+
+    it('meets all of a list, or any of one', () => {
+        const scope: CustomerPortalScope = { invoice: { view: {} } };
+        const view = { action: 'invoice.view' } as const;
+        const download = { action: 'invoice.download' } as const;
+        expect(isGranted(scope, { all: [view, download] })).toBe(false);
+        expect(isGranted(scope, { any: [view, download] })).toBe(true);
+        expect(isGranted(scope, { any: [] })).toBe(false);
+        expect(isGranted(scope, { all: [] })).toBe(true);
+    });
+
+    it('lets an invoice be paid only with both the invoice and the payment granted', () => {
+        const pay = ACTION_REQUEST_REQUIREMENTS['pay-invoice'];
+        expect(isGranted({ invoice: { view: {} } }, pay)).toBe(false);
         expect(
-            isPortalScopeOperationAllowed(policy, 'payment.authorize', { body: { amount: 1 } }),
-        ).toBe(false);
-    });
-});
-
-describe('field-restricted edits', () => {
-    const policy: CustomerPortalScope = {
-        customer: { edit: { fields: ['email', 'organization.registered_address.city'] } },
-    };
-    const edit = (body: unknown) =>
-        isPortalScopeOperationAllowed(policy, 'customer.edit', { body });
-
-    it('allows granted fields, nested ones by their path, and the object type', () => {
-        expect(edit({ email: 'a@b.c' })).toBe(true);
-        expect(edit({ organization: { registered_address: { city: 'Utrecht' } } })).toBe(true);
-        expect(edit({ object_type: 'CUSTOMER', email: null })).toBe(true);
-    });
-
-    it('refuses other fields, dotted keys and replacing a partly granted container', () => {
-        expect(edit({ locale: 'nl-NL' })).toBe(false);
-        expect(edit({ 'organization.registered_address.city': 'Utrecht' })).toBe(false);
-        expect(edit({ organization: { registered_address: null } })).toBe(false);
-        expect(edit({ organization: null })).toBe(false);
-        expect(edit('email')).toBe(false);
-    });
-
-    it('expands wildcards against the catalogue', () => {
-        const wildcard: CustomerPortalScope = {
-            customer: { edit: { fields: ['organization.registered_address.*'] } },
-        };
-        expect(getPortalScopeEditableFields(wildcard, 'customer')).toEqual(
-            new Set([
-                'organization.registered_address.line1',
-                'organization.registered_address.line2',
-                'organization.registered_address.city',
-                'organization.registered_address.postal_code',
-                'organization.registered_address.state',
-                'organization.registered_address.country',
-            ]),
-        );
-        expect(
-            isPortalScopeOperationAllowed(wildcard, 'customer.edit', {
-                body: { organization: { registered_address: null } },
-            }),
+            isGranted(
+                {
+                    invoice: { view: {} },
+                    payment: { authorize: { context_types: ['PAY_INVOICE'] } },
+                },
+                pay,
+            ),
         ).toBe(true);
     });
+});
 
-    it('has no editable fields without an edit grant', () => {
-        expect(getPortalScopeEditableFields({}, 'customer').size).toBe(0);
+describe('grantedStatuses', () => {
+    it('is any without a scope or without a restriction, the list when restricted, null when denied', () => {
+        expect(grantedStatuses(undefined)).toBe('any');
+        expect(grantedStatuses({ pricing_plan_subscription: { view_list: {} } })).toBe('any');
+        expect(grantedStatuses(readOnlyDrafts)).toEqual(['DRAFT']);
+        expect(grantedStatuses({ customer: { view: {} } })).toBeNull();
     });
 });
 
-describe('requirements', () => {
-    it('needs every entry of a list and one of an anyOf', () => {
-        const viewOnly: CustomerPortalScope = { pricing_plan_subscription: { view: {} } };
-        const withSchedules: CustomerPortalScope = {
-            pricing_plan_subscription: { view: {} },
-            pricing_plan_schedule: { create: {} },
-            invoice: { preview: {} },
-        };
-        const withoutPreview: CustomerPortalScope = {
-            pricing_plan_subscription: { view: {} },
-            pricing_plan_schedule: { create: {} },
-        };
-        const manage = ACTION_REQUEST_REQUIREMENTS['manage-subscription'];
-        expect(isPortalScopeRequirementMet(viewOnly, manage)).toBe(false);
-        expect(isPortalScopeRequirementMet(withoutPreview, manage)).toBe(false);
-        expect(isPortalScopeRequirementMet(withSchedules, manage)).toBe(true);
-    });
-});
+describe('isRequestGranted', () => {
+    const action = 'pricing_plan_subscription.view_list';
 
-describe('getAllowedSubscriptionStatuses', () => {
-    it('tells an unrestricted, a restricted and a denied list apart', () => {
-        expect(
-            getAllowedSubscriptionStatuses({ pricing_plan_subscription: { view_list: {} } }),
-        ).toBe('any');
-        expect(getAllowedSubscriptionStatuses(readOnlyDrafts)).toEqual(['DRAFT']);
-        expect(getAllowedSubscriptionStatuses({})).toBeUndefined();
-    });
-});
-
-describe('pickEditableFields', () => {
-    const editable = getEditableFields('customer', ['email', 'organization.registered_address.*']);
-
-    it('keeps only the granted leaves of a body, so the API accepts it', () => {
-        const body = {
-            type: 'ORGANIZATION',
-            email: 'a@b.c',
-            organization: {
-                legal_name: 'Acme',
-                tax_ids: [{ id: 'NL1', type: 'EU_VAT' }],
-                registered_address: { line1: 'Main 1', city: 'Utrecht', country: 'NL' },
-            },
-        };
-
-        const picked = pickEditableFields(body, editable);
-
-        expect(picked).toEqual({
-            email: 'a@b.c',
-            organization: {
-                registered_address: { line1: 'Main 1', city: 'Utrecht', country: 'NL' },
-            },
-        });
-        expect(
-            isEditAllowed('customer', ['email', 'organization.registered_address.*'], picked),
-        ).toBe(true);
-    });
-
-    it('keeps a body whole when every field is editable', () => {
-        const body = { type: 'INDIVIDUAL', email: 'a@b.c' };
-        expect(pickEditableFields(body, 'any')).toBe(body);
-    });
-});
-
-describe('isEditableField', () => {
-    const editable = getEditableFields('customer', [
-        'email',
-        'organization.registered_address.city',
-    ]);
-
-    it('offers a control whose fields are all granted, and not one with only some', () => {
-        expect(isEditableField('customer', editable, 'email')).toBe(true);
-        expect(isEditableField('customer', editable, 'organization.registered_address.city')).toBe(
+    it('lets a restricted list through only when it selects allowed statuses, and at least one', () => {
+        expect(isRequestGranted(readOnlyDrafts, action, { query: { statuses: ['DRAFT'] } })).toBe(
             true,
         );
-        expect(isEditableField('customer', editable, 'organization.registered_address')).toBe(
-            false,
+        expect(isRequestGranted(readOnlyDrafts, action, { query: { status: 'DRAFT' } })).toBe(true);
+        expect(
+            isRequestGranted(readOnlyDrafts, action, { query: { statuses: ['DRAFT', 'ACTIVE'] } }),
+        ).toBe(false);
+        expect(isRequestGranted(readOnlyDrafts, action, { query: {} })).toBe(false);
+    });
+
+    it('lets a payment through only in a granted context', () => {
+        const scope: CustomerPortalScope = {
+            payment: { authorize: { context_types: ['PAY_INVOICE'] } },
+        };
+        const body = (type: string) => ({ context: { type } });
+        expect(isRequestGranted(scope, 'payment.authorize', { body: body('PAY_INVOICE') })).toBe(
+            true,
         );
-        expect(isEditableField('customer', editable, 'type')).toBe(false);
-        expect(isEditableField('customer', 'any', 'type')).toBe(true);
+        expect(isRequestGranted(scope, 'payment.authorize', { body: body('INVOICE') })).toBe(true);
+        expect(
+            isRequestGranted(scope, 'payment.authorize', { body: body('CHARGE_ON_DEMAND') }),
+        ).toBe(false);
+        expect(isRequestGranted(scope, 'payment.authorize', { body: {} })).toBe(false);
+    });
+
+    it('leaves the fields of an edit body to the API', () => {
+        const scope: CustomerPortalScope = { customer: { edit: { fields: ['email'] } } };
+        expect(isRequestGranted(scope, 'customer.edit', { body: { locale: 'nl-NL' } })).toBe(true);
+        expect(isRequestGranted({}, 'customer.edit', { body: { email: 'a@b.c' } })).toBe(false);
     });
 });
 
-describe('a requirement for one kind of request', () => {
-    it('needs the operation granted for that request', () => {
-        const pay = ACTION_REQUEST_REQUIREMENTS['pay-invoice'];
-        const forInvoices: CustomerPortalScope = {
-            invoice: { view: {} },
-            payment: { authorize: { context_types: ['PAY_INVOICE'] } },
-        };
-        const forTopUps: CustomerPortalScope = {
-            invoice: { view: {} },
-            payment: { authorize: { context_types: ['WALLET_TOP_UP'] } },
-        };
+describe('grantedFields and pickGrantedFields', () => {
+    const scope: CustomerPortalScope = {
+        customer: { edit: { fields: ['email', 'organization.registered_address.city'] } },
+    };
 
-        expect(isPortalScopeRequirementMet(forInvoices, pay)).toBe(true);
-        expect(isPortalScopeRequirementMet(forTopUps, pay)).toBe(false);
+    it('lists the granted fields, none when editing is denied, any without a scope', () => {
+        expect(grantedFields(scope, 'customer.edit')).toEqual(
+            new Set(['email', 'organization.registered_address.city']),
+        );
+        expect(grantedFields(scope, 'shipping_address.edit')).toEqual(new Set());
+        expect(grantedFields(undefined, 'customer.edit')).toBe('any');
+    });
+
+    it('keeps only the granted fields of a body, nested ones by their path', () => {
+        const body = {
+            email: 'a@b.c',
+            locale: 'nl-NL',
+            organization: {
+                legal_name: 'Acme',
+                tax_ids: [{ type: 'EU_VAT', id: 'NL1' }],
+                registered_address: { city: 'Utrecht', line1: 'Main 1' },
+            },
+        };
+        expect(pickGrantedFields(body, grantedFields(scope, 'customer.edit'))).toEqual({
+            email: 'a@b.c',
+            organization: { registered_address: { city: 'Utrecht' } },
+        });
+        expect(pickGrantedFields(body, 'any')).toBe(body);
     });
 });

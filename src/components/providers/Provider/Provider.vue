@@ -84,8 +84,6 @@ defineSlots<ProviderSlots>();
                                                         :authentication="authentication"
                                                         :portal-token="portalToken"
                                                     >
-                                                        <!-- Under the session, since reading the
-                                                        portal_url's scope is an API call. -->
                                                         <PortalScopeProvider
                                                             :required-scope="props.requiredScope"
                                                         >

@@ -437,13 +437,8 @@ const handlePaymentFailed = (error?: { code?: string }) => {
                                 :amount="amount"
                                 :country-code="countryCode"
                                 :context="{
-                                    type: 'INVOICE',
-                                    related_resource_ids: [
-                                        {
-                                            type: 'INVOICE',
-                                            id: invoice.id,
-                                        },
-                                    ],
+                                    type: 'PAY_INVOICE',
+                                    pay_invoice: { invoice_id: invoice.id },
                                 }"
                                 :customer-id="invoice.customer.id"
                                 :store-payment-method="storePaymentMethod"

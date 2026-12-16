@@ -201,10 +201,7 @@ describe('payments service', () => {
                     customer_id: 'cust_1',
                     payment_method_id: 'pmet_1',
                     amount: { quantity: '99.00', currency: 'EUR' },
-                    context: {
-                        type: 'INVOICE',
-                        related_resource_ids: [{ type: 'INVOICE', id: 'invo_1' }],
-                    },
+                    context: { type: 'PAY_INVOICE', pay_invoice: { invoice_id: 'invo_1' } },
                 },
             });
         });

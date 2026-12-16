@@ -10,6 +10,7 @@ import {
 } from './portalScope';
 import { ACTION_REQUEST_REQUIREMENTS } from './portalScopeRequirements';
 import { createTestPortalObject } from '@/test-utils/portalObjectFixture';
+import type { PortalObject } from '@/types/checkoutSession';
 
 const readOnlyDrafts: CustomerPortalScope = {
     portal_url: { view: {} },
@@ -29,6 +30,11 @@ describe('resolveScope', () => {
         portalObject.customer.scope = {};
         expect(resolveScope(portalObject)).toEqual({});
         expect(isGranted(resolveScope(portalObject), { action: 'customer.view' })).toBe(false);
+    });
+
+    it('has no scope for a portal type the SDK does not know yet', () => {
+        const newerType = { ...createTestPortalObject(), type: 'QUOTE_VERSION' };
+        expect(resolveScope(newerType as unknown as PortalObject)).toBeUndefined();
     });
 
     it('has no scope for a portal object without one, or without a portal object', () => {

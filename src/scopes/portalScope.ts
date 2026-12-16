@@ -81,8 +81,11 @@ export function resolveScope(portalObject: PortalObject | undefined): PortalScop
         case undefined:
             return undefined;
         default: {
+            // Fails to compile once a portal type is added without a case. At runtime, a type the
+            // SDK does not know yet has no scope it can read, so the API alone decides.
             const unhandled: never = portalObject;
-            return unhandled;
+            void unhandled;
+            return undefined;
         }
     }
 }

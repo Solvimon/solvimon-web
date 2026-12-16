@@ -152,13 +152,20 @@ export function getCustomerEdit(
         return Object.keys(parts).length ? parts : undefined;
     };
 
+    // A type the buyer picked goes on its own: the API clears the other type's block and refuses
+    // one sent for a type the customer no longer has. What they fill in next follows on its save.
+    if (display.customer_type === 'EDITABLE' && form.type && form.type !== customer.type) {
+        return { patch: { type: form.type }, fields: ['type'] };
+    }
+
     const edit: CheckoutSessionCustomerPatch = {};
     const email = isEditable('email', ['email']) ? changedTo('email') : undefined;
     if (email) edit.email = email;
 
-    const address = isEditable('address', Object.values(ADDRESS_FIELDS))
-        ? changedAddress()
-        : undefined;
+    const address =
+        customer.type && isEditable('address', Object.values(ADDRESS_FIELDS))
+            ? changedAddress()
+            : undefined;
 
     if (customer.type === 'INDIVIDUAL') {
         const name = isEditable('customer_details', Object.values(NAME_FIELDS))
@@ -170,7 +177,7 @@ export function getCustomerEdit(
                 ...(address && { residential_address: address }),
             };
         }
-    } else {
+    } else if (customer.type === 'ORGANIZATION') {
         const legalName = isEditable('customer_details', ['companyLegalName'])
             ? changedTo('companyLegalName')
             : undefined;

@@ -634,6 +634,58 @@ describe('CheckoutForm', () => {
         });
     });
 
+    describe('with the customer type for the buyer to pick', () => {
+        const radios = (wrapper: ReturnType<typeof mountForm>['wrapper']) =>
+            wrapper.findAll('input[type="radio"]');
+
+        it('offers both types with neither picked, and asks nothing that belongs to one', () => {
+            const { wrapper } = mountForm(
+                { type: undefined, email: 'jane@example.com', country: 'NL' as CountryCode },
+                { display: { customer_type: 'EDITABLE', customer_details: 'EDITABLE' } },
+            );
+
+            expect(wrapper.text()).toContain('An individual');
+            expect(wrapper.text()).toContain('A company');
+            expect(
+                radios(wrapper).map((radio) => (radio.element as HTMLInputElement).checked),
+            ).toStrictEqual([false, false]);
+            expect(fieldRoot(wrapper, 'legal_name').exists()).toBe(false);
+            expect(fieldRoot(wrapper, 'first_name').exists()).toBe(false);
+        });
+
+        it("asks for the company's details once the buyer picks a company", async () => {
+            const { wrapper, checkoutForm } = mountForm(
+                { type: undefined, email: 'jane@example.com', country: 'NL' as CountryCode },
+                { display: { customer_type: 'EDITABLE', customer_details: 'EDITABLE' } },
+            );
+
+            await radios(wrapper)[1].setValue();
+
+            expect(checkoutForm.form.value.type).toBe('ORGANIZATION');
+            expect(fieldRoot(wrapper, 'legal_name').exists()).toBe(true);
+        });
+
+        it('shows a type it may not change as text, without the choice', () => {
+            const { wrapper } = mountForm(
+                { type: 'ORGANIZATION', email: 'jane@example.com', country: 'NL' as CountryCode },
+                { display: { customer_type: 'READ_ONLY' } },
+            );
+
+            expect(wrapper.text()).toContain('A company');
+            expect(radios(wrapper)).toHaveLength(0);
+        });
+
+        it('shows neither the choice nor the type when the type is hidden', () => {
+            const { wrapper } = mountForm(
+                { type: 'ORGANIZATION', email: 'jane@example.com', country: 'NL' as CountryCode },
+                { display: { customer_type: 'HIDDEN' }, isTypeLocked: true },
+            );
+
+            expect(wrapper.text()).not.toContain('A company');
+            expect(radios(wrapper)).toHaveLength(0);
+        });
+    });
+
     describe('with the type locked', () => {
         it('hides the switch and keeps the company fields of an organization', () => {
             const { wrapper } = mountForm(

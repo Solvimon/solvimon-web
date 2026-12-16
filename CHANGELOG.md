@@ -9,9 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A checkout session can now leave the customer type to the buyer. Where the session says `customer_type` is `EDITABLE`, the screen asks whether they are buying as an individual or for a company, with nothing preselected while the session carries no type, and keeps the fields that belong to one type out of sight until they have picked. `READ_ONLY` shows the type as text and `HIDDEN` shows nothing, as with every other group. The pick is saved on its own, because the API clears the other type's block when the type changes; what the buyer fills in next is saved after it as usual. A session that comes with a type and says nothing about `customer_type` behaves exactly as before.
+
 - The README now says which origins each payment provider has to be told about, and what a host page's Content Security Policy needs — for an embed on a merchant's own site and for a portal served from a domain of your own alike. The SDK resolves Solvimon's hosts from `environment` and everything else from `window.location`, so the domain a page is served from is only ever the payment providers' business: Adyen's client key allowed origins, Apple Pay's domain registration and its `/.well-known/apple-developer-merchantid-domain-association` file, and Stripe's `payment_method_domains`.
 
 ### Changed
+
+- **Breaking (types).** `CheckoutSessionEffectiveDisplay` has a new required `customer_type`, and `CheckoutSessionNewCustomer.type` is now optional, since a session may carry no type until the buyer picks one. A host that builds an effective display of its own, or that reads `customer.type` without allowing for its absence, has to be adjusted. `CheckoutSessionCustomerPatch` also accepts `type`, which is additive.
 
 - The checkout now asks the subscription it sells whether VAT numbers are checked at all. `tax_settings.tax_id_validation` on the template subscription says `VALIDATE`, which offers a Check button by the VAT number and shows what came back without holding the payment back, or `REQUIRE_VALID`, which also waits for a check that says the number is valid before the payment goes out. A subscription that says nothing checks nothing: no Check button, no VIES notice, and no check on the submit.
 - Where a valid tax id is required, the VAT number in the form is checked again on the submit before anything is authorized, so a number changed after it was checked by hand is never paid on unchecked.

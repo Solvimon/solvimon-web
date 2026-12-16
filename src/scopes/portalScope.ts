@@ -32,8 +32,7 @@ export function getPortalObjectScope(
         default: {
             // Fails to compile once a portal type is added without a case. At runtime, a type the
             // SDK does not know yet has no scope it can read, so the API alone decides.
-            const unhandled: never = portalObject;
-            void unhandled;
+            const _unknown: never = portalObject;
             return undefined;
         }
     }
@@ -61,6 +60,10 @@ function getEditGrant(
             return scope.payment_acceptor?.edit ?? undefined;
         case 'pricing_plan_schedule.edit':
             return scope.pricing_plan_schedule?.edit ?? undefined;
+        default: {
+            const _unknown: never = action;
+            return undefined;
+        }
     }
 }
 

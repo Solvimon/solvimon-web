@@ -131,5 +131,9 @@ export function getCustomerField(
             return type === 'ORGANIZATION'
                 ? `organization.registered_address.${ADDRESS_FIELD_KEYS[field]}`
                 : `individual.residential_address.${ADDRESS_FIELD_KEYS[field]}`;
+        default: {
+            const _unknown: never = field;
+            return _unknown;
+        }
     }
 }

@@ -8,6 +8,7 @@ import type {
     CheckoutPlanCustomization,
     CheckoutSource,
 } from './Checkout.source.types';
+import type { CheckoutProps } from './Checkout.types';
 import { useCheckoutView } from './useCheckout.view';
 import { HOST_ELEMENT_PROVIDER_INJECTION_KEY } from '@/components/providers/HostElementProvider/HostElementProvider.lib';
 
@@ -240,8 +241,13 @@ const STUBBED_CHILDREN = [
     'Typography',
 ];
 
-const mountCheckout = async (stubOverrides: Record<string, boolean> = {}, host?: HTMLElement) => {
+const mountCheckout = async (
+    stubOverrides: Record<string, boolean> = {},
+    host?: HTMLElement,
+    props: CheckoutProps = {},
+) => {
     const wrapper = mount(LegacyCheckout, {
+        props,
         global: {
             stubs: {
                 ...Object.fromEntries(STUBBED_CHILDREN.map((name) => [name, true])),
@@ -320,7 +326,32 @@ describe('Checkout', () => {
         const expressBillingInformation = (wrapper: Awaited<ReturnType<typeof mountCheckout>>) =>
             wrapper
                 .findComponent({ name: 'ExpressPaymentMethods' })
-                .props('billingInformation') as { regular?: { amount: { quantity: string } } };
+                .props('billingInformation') as {
+                regular?: { amount: { quantity: string } };
+                managementURL: string;
+            };
+
+        it("points Apple Pay at the page the element is on, not at Solvimon's own site", async () => {
+            mockExperimentalFeatures.value = { 'express-checkout': true };
+            recurringAmount.value = { currency: 'EUR', quantity: '8.00' };
+
+            const wrapper = await mountCheckout();
+
+            expect(expressBillingInformation(wrapper).managementURL).toBe(window.location.origin);
+        });
+
+        it('points Apple Pay at the management page the host names', async () => {
+            mockExperimentalFeatures.value = { 'express-checkout': true };
+            recurringAmount.value = { currency: 'EUR', quantity: '8.00' };
+
+            const wrapper = await mountCheckout({}, undefined, {
+                configuration: { managementUrl: 'https://acme.test/account/billing' },
+            });
+
+            expect(expressBillingInformation(wrapper).managementURL).toBe(
+                'https://acme.test/account/billing',
+            );
+        });
 
         it('hands the title a recurring amount of its own once the invoice holds a one-off charge', async () => {
             hasOneOffCharges.value = true;

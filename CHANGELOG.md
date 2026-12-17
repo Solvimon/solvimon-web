@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-alpha.38] - 2026-12-17
+
 ### Added
 
 - A checkout session can now leave the customer type to the buyer. Where the session says `customer_type` is `EDITABLE`, the screen asks whether they are buying as an individual or for a company, with nothing preselected while the session carries no type, and keeps the fields that belong to one type out of sight until they have picked. `READ_ONLY` shows the type as text and `HIDDEN` shows nothing, as with every other group. An unpicked type the session is waiting for is flagged on the control like any other missing field. The pick is saved without a block of either type, because the API clears the other type's block when the type changes and refuses one sent for a type the customer no longer has; anything belonging to no type, such as the email, is saved alongside it, and a pick the API turns down goes back to what the session holds. A session that comes with a type and says nothing about `customer_type` behaves exactly as before.

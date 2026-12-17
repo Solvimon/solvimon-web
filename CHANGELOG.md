@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed the reported `vite` development-server advisory (CVE-2026-140097, GHSA-p4f5-76q4-ffq7) and the `semver` range-parsing advisory (GHSA-rfgr-cjwv-66j6) in development dependencies. Neither reaches a host: `vite` is this repository's build and dev server, and `semver` is pulled in only by the playground and the end-to-end test app.
+
 ## [0.1.0-alpha.38] - 2026-12-17
 
 ### Added

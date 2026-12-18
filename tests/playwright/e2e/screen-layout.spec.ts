@@ -55,4 +55,19 @@ test.describe('Screen layout', () => {
         expect(orderSummary.x).toBeGreaterThanOrEqual(form.x + form.width);
         expect(orderSummary.y).toBeLessThan(form.y + form.height);
     });
+
+    test('shows the collapsed summary above the form when the container is narrow, not the window', async ({
+        page,
+    }) => {
+        // The window stays wide in both: only the box the host mounts the screen in differs.
+        await mountCheckoutInContainer(page, 480);
+        await expect(checkout(page).narrowOrderSummary).toBeVisible();
+    });
+
+    test('leaves the collapsed summary off when the container has room for both columns', async ({
+        page,
+    }) => {
+        await mountCheckoutInContainer(page, 900);
+        await expect(checkout(page).narrowOrderSummary).toHaveCount(0);
+    });
 });

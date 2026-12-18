@@ -561,7 +561,7 @@
   },
   "checkout.order_summary_block.usage.rate_per_block": {
     "defaultMessage": "{amount} / {blockSize} {unit}",
-    "description": "A usage price per block of units, e.g. \"$0.02 / 1M tokens\""
+    "description": "A usage price for a number of units, per block or exact, e.g. \"$0.02 / 1M tokens\""
   },
   "checkout.order_summary_block.usage.rate_per_unit": {
     "defaultMessage": "{amount} / {unit}",

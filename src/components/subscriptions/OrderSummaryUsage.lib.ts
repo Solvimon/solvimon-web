@@ -106,7 +106,7 @@ export function getUsagePriceGroups({
         return percentage || undefined;
     };
 
-    const formatBlockRate = (
+    const formatSizedRate = (
         band: Band,
         blockSize: number,
         units: string | undefined,
@@ -116,7 +116,8 @@ export function getUsagePriceGroups({
             {
                 defaultMessage: '{amount} / {blockSize} {unit}',
                 id: 'checkout.order_summary_block.usage.rate_per_block',
-                description: 'A usage price per block of units, e.g. "$0.02 / 1M tokens"',
+                description:
+                    'A usage price for a number of units, per block or exact, e.g. "$0.02 / 1M tokens"',
             },
             {
                 amount: formatAmount(band.amount),
@@ -154,14 +155,19 @@ export function getUsagePriceGroups({
         ) {
             return undefined;
         }
-        if (band.block_size) {
-            // A block of an amount (per €1,000 processed, say) has no unit to count.
-            const blockSize = 'number' in band.block_size ? Number(band.block_size.number) : 0;
-            if (blockSize !== 1) {
-                return isStairStep || !(blockSize > 1)
-                    ? undefined
-                    : formatBlockRate(band, blockSize, units ?? unit);
-            }
+        // A price for a number of units wins over a block, as it does in `ui`; the API never sets
+        // both. A block of an amount (per €1,000 processed, say) has no unit to count, and only an
+        // exact price_size can be a fraction — half a started block is not a thing.
+        const size = band.price_size
+            ? { number: Number(band.price_size.number), smallest: 0 }
+            : band.block_size && {
+                  number: 'number' in band.block_size ? Number(band.block_size.number) : 0,
+                  smallest: 1,
+              };
+        if (size && size.number !== 1) {
+            return isStairStep || !(size.number > size.smallest)
+                ? undefined
+                : formatSizedRate(band, size.number, units ?? unit);
         }
         if (band.fixed_amount) {
             return isStairStep && !band.amount && !band.percentage

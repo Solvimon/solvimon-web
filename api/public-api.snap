@@ -1883,6 +1883,7 @@ export * from './types/Product';
 export * from './types/ProductCategory';
 export * from './types/ProductInit';
 export * from './types/ProductItem';
+export * from './types/ProductLimitedTo';
 export * from './types/SeatAssignment';
 export * from './types/ResourceStatus';
 export * from './types/TaxCategory';
@@ -1895,6 +1896,7 @@ export * from './types/Token';
 export * from './types/ValueType';
 export * from './types/PricingPlanVersion';
 export * from './types/Alerts';
+export * from './types/ApiRequest';
 export * from './types/Quotes';
 export * from './types/QuoteTemplates';
 export * from './types/QuoteVersions';
@@ -2122,13 +2124,18 @@ export interface ApiErrorReasonDetails {
     query_too_expensive?: ApiErrorQueryTooExpensive;
     invalid_state?: ApiErrorInvalidState;
 }
+/** The kind of entity an error is about, when the body names one, e.g. a refused product item. */
+export interface ApiErrorResource {
+    /** An API object type, e.g. `PRODUCT_ITEM`. */
+    resource_type?: string;
+}
 export type ApiErrorResponse = {
     hasError?: boolean;
     statusCode?: number;
     message: string;
     requestId?: string;
     field?: string;
-} & ApiErrorReasonDetails;
+} & ApiErrorReasonDetails & ApiErrorResource;
 export type ApiSuccessResponse<T> = T;
 export type ApiSuccessCollectionResponse<T> = {
     data: T[];
@@ -2174,8 +2181,8 @@ export type Pagination<OrderBy extends string> = {
 };
 
 // types/vendor/@solvimon/solvimon-types/types/ApiError.d.ts
-import type { ApiErrorInvalidState, ApiErrorReason } from './Api';
-export interface ApiError {
+import type { ApiErrorInvalidState, ApiErrorReason, ApiErrorResource } from './Api';
+export interface ApiError extends ApiErrorResource {
     hasError: boolean;
     statusCode: number;
     message: string;
@@ -2207,6 +2214,61 @@ export interface ApiKey {
      */
     account_memberships?: AccountMembership[];
 }
+
+// types/vendor/@solvimon/solvimon-types/types/ApiRequest.d.ts
+import type { FilterField, SearchField } from './Api';
+export type ApiRequestApi = 'CONFIG' | 'TRANSACTION' | 'EVENT' | 'IDENTITY';
+export interface ApiRequest {
+    id: string;
+    timestamp: string;
+    api: ApiRequestApi;
+    method: string;
+    path: string;
+    status_code: number;
+    duration_ms: number;
+    user_agent?: string;
+    caller?: ApiRequestCaller;
+    ip_address?: string;
+}
+export type ApiRequestMembershipType = 'USER' | 'PARTNER' | 'ADMIN';
+export type ApiRequestCaller = {
+    type: 'API_KEY';
+    membership_type?: ApiRequestMembershipType;
+    api_key: {
+        id: string;
+        description?: string;
+    };
+} | {
+    type: 'USER';
+    membership_type?: ApiRequestMembershipType;
+    user: {
+        id: string;
+        username?: string;
+    };
+};
+export interface ApiRequestSummary {
+    from: string;
+    to: string;
+    client_errors: number;
+    server_errors: number;
+    total_calls: number;
+}
+export interface GetApiRequestsParams {
+    timestamp?: string;
+    status_codes?: string[];
+    apis?: ApiRequestApi[];
+    page?: number;
+    limit?: number;
+    membership_types?: ApiRequestMembershipType[];
+}
+export type ApiRequestSearchField = SearchField<'path'> | Omit<SearchField<'path'>, 'name'>;
+export type ApiRequestFilterField = FilterField<'id' | 'status_code' | 'api' | 'user_agent' | 'timestamp' | 'caller.membership_type'>;
+export interface SearchApiRequestsPayload {
+    search_fields?: ApiRequestSearchField[];
+    filter_fields?: ApiRequestFilterField[];
+}
+export type SearchApiRequestsParams = Pick<GetApiRequestsParams, 'page' | 'limit'>;
+export type GetApiRequestSummaryParams = Pick<GetApiRequestsParams, 'membership_types'>;
 
 // types/vendor/@solvimon/solvimon-types/types/ApiStatus.d.ts
 export declare const ApiStatus: {
@@ -2392,6 +2454,7 @@ export interface Band {
     minimum_number?: string;
     maximum_number?: string;
     block_size?: BandNumber | BandAmount;
+    price_size?: BandNumber;
 }
 
 // types/vendor/@solvimon/solvimon-types/types/BaseResourceStatus.d.ts
@@ -4083,17 +4146,25 @@ export interface Markup {
     pricings?: Nullable<MarkupItem[]>;
     pricing_items?: Nullable<MarkupItem[]>;
     pricing_item_configs?: Nullable<MarkupItem[]>;
+    products?: Nullable<MarkupItem[]>;
+    product_items?: Nullable<MarkupItem[]>;
+    product_item_meter_property_conditions?: Nullable<MarkupItem[]>;
 }
 
 // types/vendor/@solvimon/solvimon-types/types/MarkupItem.d.ts
 import type { Nullable } from '../utils';
 import type { Amount } from './Amount';
 import type { IndexingRoundingMode } from './IndexingSettings';
+import type { MeterConditionExpression } from './MeterConditions';
 export type MarkupApplyTo = 'LINE' | 'PRICE';
+export type MarkupCombinationMode = 'ADD' | 'REPLACE';
 export interface MarkupItem {
+    id?: string;
     ids?: string[];
+    meter_property_condition_expression?: Nullable<MeterConditionExpression>;
     amount?: Nullable<Amount>;
     percentage?: Nullable<string>;
+    combination_mode?: MarkupCombinationMode;
     apply_to?: MarkupApplyTo;
     rounding_mode?: IndexingRoundingMode;
     number_of_decimals?: number;
@@ -5259,7 +5330,7 @@ export interface UpdatePaymentSchedulePayload {
 }
 
 // types/vendor/@solvimon/solvimon-types/types/Permission.d.ts
-export type Permission = 'PLATFORM.CREATE' | 'ALERT_RULE.CREATE' | 'ALERT_RULE.DELETE' | 'ALERT_RULE.UPDATE' | 'ALERT_RULE.VIEW' | 'ALERT.VIEW' | 'APPROVAL_POLICY.CREATE' | 'APPROVAL_POLICY.DELETE' | 'APPROVAL_POLICY.UPDATE' | 'APPROVAL_POLICY.VIEW' | 'AUDIT_RECORD.VIEW' | 'BILLING_ENTITY.CREATE' | 'BILLING_ENTITY.UPDATE' | 'BILLING_ENTITY.VIEW' | 'BRANDING.UPDATE' | 'CONTACT.CREATE' | 'CONTACT.DELETE' | 'CONTACT.UPDATE' | 'CONTACT.VIEW' | 'CUSTOM_FIELD.CREATE' | 'CUSTOM_FIELD.DELETE' | 'CUSTOM_FIELD.UPDATE' | 'CUSTOM_FIELD.VIEW' | 'CUSTOMER.CREATE' | 'CUSTOMER.DELETE' | 'CUSTOMER.UPDATE' | 'CUSTOMER.VIEW' | 'CUSTOMER.STATUS.DRAFT.UPDATE' | 'CUSTOMER.STATUS.DRAFT.DELETE' | 'CUSTOMER.STATUS.UPDATE' | 'CREDIT_TYPE.CREATE' | 'CREDIT_TYPE.UPDATE' | 'CREDIT_TYPE.VIEW' | 'FEATURE.CREATE' | 'FEATURE.DELETE' | 'FEATURE.UPDATE' | 'FEATURE.VIEW' | 'FILE.METER_DATA.CREATE' | 'FILE.METER_DATA.UPDATE' | 'FILE.VIEW' | 'INTEGRATION.CREATE' | 'INTEGRATION.DELETE' | 'INTEGRATION.UPDATE' | 'INTEGRATION.VIEW' | 'INVOICE.CREDIT.CREATE' | 'INVOICE.DEFAULT_SETTINGS.EDIT' | 'INVOICE.E_INVOICE.DOWNLOAD' | 'INVOICE.E_INVOICE.REFRESH' | 'INVOICE.E_INVOICE.RESUBMIT' | 'INVOICE.E_INVOICE.STATUS.UPDATE' | 'INVOICE.EXPORT_ERP' | 'INVOICE.INSIGHT_REPORT' | 'INVOICE.LINE.EDIT' | 'INVOICE.ONE_OFF.CREATE' | 'INVOICE.PAY' | 'INVOICE.PDF.DOWNLOAD' | 'INVOICE.REFRESH' | 'INVOICE.REFUND' | 'INVOICE.SEND_EMAIL' | 'INVOICE.UBL.DOWNLOAD' | 'INVOICE.UPDATE' | 'INVOICE.USAGE_REPORT' | 'INVOICE.VIEW' | 'METER_DATA.DELETE' | 'METER_DATA.EVENT_TRACE.VIEW' | 'METER_DATA.INGEST' | 'METER_DATA.VIEW' | 'METER_PROPERTY.CREATE' | 'METER_PROPERTY.DELETE' | 'METER_PROPERTY.STATUS.UPDATE' | 'METER_PROPERTY.UPDATE' | 'METER_PROPERTY.VIEW' | 'METER_PROPERTY_VARIABLE.CREATE' | 'METER_PROPERTY_VARIABLE.DELETE' | 'METER_PROPERTY_VARIABLE.UPDATE' | 'METER_PROPERTY_VARIABLE.VIEW' | 'METER_VALUE.CREATE' | 'METER_VALUE.DELETE' | 'METER_VALUE.STATUS.UPDATE' | 'METER_VALUE.UPDATE' | 'METER_VALUE.VIEW' | 'METER_VALUE_CALCULATION.VIEW' | 'METER.CREATE' | 'METER.DELETE' | 'METER.STATUS.UPDATE' | 'METER.UPDATE' | 'METER.USAGE_METRIC.CREATE' | 'METER.VIEW' | 'PAYMENT.AUTHORIZE' | 'PAYMENT.REFUND' | 'PAYMENT.VIEW' | 'PAYMENT_ACCEPTOR.CREATE' | 'PAYMENT_ACCEPTOR.UPDATE' | 'PAYMENT_ACCEPTOR.VIEW' | 'PAYMENT_ACCEPTOR.DELETE' | 'PAYMENT_METHOD.CREATE' | 'PAYMENT_METHOD.UPDATE' | 'PAYMENT_METHOD.VIEW' | 'PAYMENT_SCHEDULE.VIEW' | 'PAYMENT_SCHEDULE.CREATE' | 'PLATFORM.DEFAULT_SETTINGS.EDIT' | 'PLATFORM.GO_LIVE' | 'PORTAL_URL.CREATE' | 'PORTAL_URL.REVOKE' | 'PORTAL_URL.UPDATE' | 'PORTAL_URL.VIEW' | 'PRICING_PLAN_SCHEDULE.COMMITMENT.EDIT' | 'PRICING_PLAN_SCHEDULE.CREATE' | 'PRICING_PLAN_SCHEDULE.DELETE' | 'PRICING_PLAN_SCHEDULE.DISCOUNT.EDIT' | 'PRICING_PLAN_SCHEDULE.MARKUP.EDIT' | 'PRICING_PLAN_SCHEDULE.PRICING_OVERRIDE.EDIT' | 'PRICING_PLAN_SCHEDULE.STATUS.UPDATE' | 'PRICING_PLAN_SCHEDULE.UPDATE' | 'PRICING_PLAN_SCHEDULE.VIEW' | 'PRICING_PLAN_SCHEDULE.WRITE_ACTIVE' | 'PRICING_PLAN_SUBSCRIPTION_GROUP.CREATE' | 'PRICING_PLAN_SUBSCRIPTION_GROUP.DELETE' | 'PRICING_PLAN_SUBSCRIPTION_GROUP.UPDATE' | 'PRICING_PLAN_SUBSCRIPTION_GROUP.VIEW' | 'PRICING_PLAN_SUBSCRIPTION.CANCEL' | 'PRICING_PLAN_SUBSCRIPTION.CREATE' | 'PRICING_PLAN_SUBSCRIPTION.DEFAULT_SETTINGS.EDIT' | 'PRICING_PLAN_SUBSCRIPTION.DELETE' | 'PRICING_PLAN_SUBSCRIPTION.PAUSE' | 'PRICING_PLAN_SUBSCRIPTION.STATUS.UPDATE' | 'PRICING_PLAN_SUBSCRIPTION.UPDATE' | 'PRICING_PLAN_SUBSCRIPTION.VIEW' | 'PRICING_PLAN_GROUP.CREATE' | 'PRICING_PLAN_GROUP.DELETE' | 'PRICING_PLAN_GROUP.STATUS.UPDATE' | 'PRICING_PLAN_GROUP.UPDATE' | 'PRICING_PLAN_GROUP.VIEW' | 'PRICING_PLAN.CREATE' | 'PRICING_PLAN.DELETE' | 'PRICING_PLAN.STATUS.UPDATE' | 'PRICING_PLAN.UPDATE' | 'PRICING_PLAN.VIEW' | 'PRODUCT_CATEGORY.CREATE' | 'PRODUCT_CATEGORY.DELETE' | 'PRODUCT_CATEGORY.UPDATE' | 'PRODUCT_CATEGORY.VIEW' | 'PRODUCT_ITEM.CREATE' | 'PRODUCT.CREATE' | 'PRODUCT.DELETE' | 'PRODUCT.STATUS.UPDATE' | 'PRODUCT.UPDATE' | 'PRODUCT.VIEW' | 'REPORT.CREATE' | 'REPORT_GENERATE_REQUEST.VIEW' | 'REPORT.VIEW' | 'REPORT_CONFIGURATION.VIEW' | 'REPORT_CONFIGURATION.CREATE' | 'REPORT_SUBSCRIPTION.CREATE' | 'QUOTE.CREATE' | 'QUOTE.DELETE' | 'QUOTE.UPDATE' | 'QUOTE.VIEW' | 'QUOTE.PRICING_PLAN_SUBSCRIPTION.VIEW' | 'QUOTE.PRICING_PLAN_SUBSCRIPTION.UPDATE' | 'QUOTE.PRICING_PLAN_SUBSCRIPTION.CREATE' | 'QUOTE.TEMPLATE.CREATE' | 'QUOTE.TEMPLATE.UPDATE' | 'QUOTE.TEMPLATE.VIEW' | 'REPROCESSING.REPROCESS.CREATE' | 'REPROCESSING.REPROCESS.VIEW' | 'SEAT_ASSIGNMENT.CREATE' | 'SEAT_ASSIGNMENT.DELETE' | 'SEAT_ASSIGNMENT.UPDATE' | 'SEAT_ASSIGNMENT.VIEW' | 'SHIPPING_ADDRESS.CREATE' | 'SHIPPING_ADDRESS.UPDATE' | 'SHIPPING_ADDRESS.VIEW' | 'SIGNATURE_REQUEST.UPDATE' | 'USAGE_LIMIT.CREATE' | 'USAGE_LIMIT.DELETE' | 'USAGE_LIMIT.UPDATE' | 'USAGE_LIMIT.VIEW' | 'USER.API.CREATE' | 'USER.API.UPDATE' | 'USER.API.VIEW' | 'USER.MORTAL.CREATE' | 'USER.MORTAL.UPDATE' | 'USER.MORTAL.VIEW' | 'WEBHOOK.CREATE' | 'WEBHOOK.DELETE' | 'WEBHOOK.UPDATE' | 'WEBHOOK.VIEW' | 'WEBHOOK_EVENT.VIEW' | 'WEBHOOK_EVENT.RESEND' | 'ROLE.VIEW' | 'BULK_ACTION.VIEW' | 'BULK_ACTION.CREATE' | 'COUPON.VIEW' | 'COUPON.CREATE' | 'COUPON.UPDATE' | 'PROMOTION_CODE.VIEW' | 'PROMOTION_CODE.CREATE' | 'PROMOTION_CODE.STATUS.UPDATE' | 'ATTACHMENT.VIEW' | 'ATTACHMENT.CREATE' | 'ATTACHMENT.UPDATE' | 'ATTACHMENT.DELETE' | 'ROLE.CREATE' | 'ROLE.UPDATE' | 'WALLET_TYPE.CREATE' | 'WALLET_TYPE.UPDATE' | 'WALLET_TYPE.VIEW' | 'WALLET_GRANT.VIEW' | 'WALLET_GRANT.CREATE' | 'WORKFLOW.VIEW' | 'WORKFLOW.CREATE' | 'WORKFLOW.UPDATE' | 'WORKFLOW.DELETE' | 'WORKFLOW_ACTION.CREATE' | 'WORKFLOW_ACTION.VIEW' | 'WORKFLOW_ACTION.DELETE' | 'WORKFLOW_ACTION.UPDATE' | 'WORKFLOW_ACTION_EXECUTION.CREATE' | 'WORKFLOW_ACTION_EXECUTION.VIEW' | 'WORKFLOW_ACTION_EXECUTION.UPDATE' | 'WORKFLOW_TRIGGER.CREATE' | 'WORKFLOW_TRIGGER.VIEW';
+export type Permission = 'PLATFORM.CREATE' | 'ALERT_RULE.CREATE' | 'ALERT_RULE.DELETE' | 'ALERT_RULE.UPDATE' | 'ALERT_RULE.VIEW' | 'ALERT.VIEW' | 'API_REQUEST.ADMIN.VIEW' | 'API_REQUEST.VIEW' | 'APPROVAL_POLICY.CREATE' | 'APPROVAL_POLICY.DELETE' | 'APPROVAL_POLICY.UPDATE' | 'APPROVAL_POLICY.VIEW' | 'AUDIT_RECORD.VIEW' | 'BILLING_ENTITY.CREATE' | 'BILLING_ENTITY.UPDATE' | 'BILLING_ENTITY.VIEW' | 'BRANDING.UPDATE' | 'CONTACT.CREATE' | 'CONTACT.DELETE' | 'CONTACT.UPDATE' | 'CONTACT.VIEW' | 'CUSTOM_FIELD.CREATE' | 'CUSTOM_FIELD.DELETE' | 'CUSTOM_FIELD.UPDATE' | 'CUSTOM_FIELD.VIEW' | 'CUSTOMER.CREATE' | 'CUSTOMER.DELETE' | 'CUSTOMER.UPDATE' | 'CUSTOMER.VIEW' | 'CUSTOMER.STATUS.DRAFT.UPDATE' | 'CUSTOMER.STATUS.DRAFT.DELETE' | 'CUSTOMER.STATUS.UPDATE' | 'CREDIT_TYPE.CREATE' | 'CREDIT_TYPE.UPDATE' | 'CREDIT_TYPE.VIEW' | 'FEATURE.CREATE' | 'FEATURE.DELETE' | 'FEATURE.UPDATE' | 'FEATURE.VIEW' | 'FILE.METER_DATA.CREATE' | 'FILE.METER_DATA.UPDATE' | 'FILE.VIEW' | 'INTEGRATION.CREATE' | 'INTEGRATION.DELETE' | 'INTEGRATION.UPDATE' | 'INTEGRATION.VIEW' | 'INVOICE.CREDIT.CREATE' | 'INVOICE.DEFAULT_SETTINGS.EDIT' | 'INVOICE.E_INVOICE.DOWNLOAD' | 'INVOICE.E_INVOICE.REFRESH' | 'INVOICE.E_INVOICE.RESUBMIT' | 'INVOICE.E_INVOICE.STATUS.UPDATE' | 'INVOICE.EXPORT_ERP' | 'INVOICE.INSIGHT_REPORT' | 'INVOICE.LINE.EDIT' | 'INVOICE.ONE_OFF.CREATE' | 'INVOICE.PAY' | 'INVOICE.PDF.DOWNLOAD' | 'INVOICE.REFRESH' | 'INVOICE.REFUND' | 'INVOICE.SEND_EMAIL' | 'INVOICE.UBL.DOWNLOAD' | 'INVOICE.UPDATE' | 'INVOICE.USAGE_REPORT' | 'INVOICE.VIEW' | 'METER_DATA.DELETE' | 'METER_DATA.EVENT_TRACE.VIEW' | 'METER_DATA.INGEST' | 'METER_DATA.VIEW' | 'METER_PROPERTY.CREATE' | 'METER_PROPERTY.DELETE' | 'METER_PROPERTY.STATUS.UPDATE' | 'METER_PROPERTY.UPDATE' | 'METER_PROPERTY.VIEW' | 'METER_PROPERTY_VARIABLE.CREATE' | 'METER_PROPERTY_VARIABLE.DELETE' | 'METER_PROPERTY_VARIABLE.UPDATE' | 'METER_PROPERTY_VARIABLE.VIEW' | 'METER_VALUE.CREATE' | 'METER_VALUE.DELETE' | 'METER_VALUE.STATUS.UPDATE' | 'METER_VALUE.UPDATE' | 'METER_VALUE.VIEW' | 'METER_VALUE_CALCULATION.VIEW' | 'METER.CREATE' | 'METER.DELETE' | 'METER.STATUS.UPDATE' | 'METER.UPDATE' | 'METER.USAGE_METRIC.CREATE' | 'METER.VIEW' | 'PAYMENT.AUTHORIZE' | 'PAYMENT.REFUND' | 'PAYMENT.VIEW' | 'PAYMENT_ACCEPTOR.CREATE' | 'PAYMENT_ACCEPTOR.UPDATE' | 'PAYMENT_ACCEPTOR.VIEW' | 'PAYMENT_ACCEPTOR.DELETE' | 'PAYMENT_METHOD.CREATE' | 'PAYMENT_METHOD.UPDATE' | 'PAYMENT_METHOD.VIEW' | 'PAYMENT_SCHEDULE.VIEW' | 'PAYMENT_SCHEDULE.CREATE' | 'PLATFORM.DEFAULT_SETTINGS.EDIT' | 'PLATFORM.GO_LIVE' | 'PORTAL_URL.CREATE' | 'PORTAL_URL.REVOKE' | 'PORTAL_URL.UPDATE' | 'PORTAL_URL.VIEW' | 'PRICING_PLAN_SCHEDULE.COMMITMENT.EDIT' | 'PRICING_PLAN_SCHEDULE.CREATE' | 'PRICING_PLAN_SCHEDULE.DELETE' | 'PRICING_PLAN_SCHEDULE.DISCOUNT.EDIT' | 'PRICING_PLAN_SCHEDULE.MARKUP.EDIT' | 'PRICING_PLAN_SCHEDULE.PRICING_OVERRIDE.EDIT' | 'PRICING_PLAN_SCHEDULE.STATUS.UPDATE' | 'PRICING_PLAN_SCHEDULE.UPDATE' | 'PRICING_PLAN_SCHEDULE.VIEW' | 'PRICING_PLAN_SCHEDULE.WRITE_ACTIVE' | 'PRICING_PLAN_SUBSCRIPTION_GROUP.CREATE' | 'PRICING_PLAN_SUBSCRIPTION_GROUP.DELETE' | 'PRICING_PLAN_SUBSCRIPTION_GROUP.UPDATE' | 'PRICING_PLAN_SUBSCRIPTION_GROUP.VIEW' | 'PRICING_PLAN_SUBSCRIPTION.CANCEL' | 'PRICING_PLAN_SUBSCRIPTION.CREATE' | 'PRICING_PLAN_SUBSCRIPTION.DEFAULT_SETTINGS.EDIT' | 'PRICING_PLAN_SUBSCRIPTION.DELETE' | 'PRICING_PLAN_SUBSCRIPTION.PAUSE' | 'PRICING_PLAN_SUBSCRIPTION.STATUS.UPDATE' | 'PRICING_PLAN_SUBSCRIPTION.UPDATE' | 'PRICING_PLAN_SUBSCRIPTION.VIEW' | 'PRICING_PLAN_GROUP.CREATE' | 'PRICING_PLAN_GROUP.DELETE' | 'PRICING_PLAN_GROUP.STATUS.UPDATE' | 'PRICING_PLAN_GROUP.UPDATE' | 'PRICING_PLAN_GROUP.VIEW' | 'PRICING_PLAN.CREATE' | 'PRICING_PLAN.DELETE' | 'PRICING_PLAN.STATUS.UPDATE' | 'PRICING_PLAN.UPDATE' | 'PRICING_PLAN.VIEW' | 'PRODUCT_CATEGORY.CREATE' | 'PRODUCT_CATEGORY.DELETE' | 'PRODUCT_CATEGORY.UPDATE' | 'PRODUCT_CATEGORY.VIEW' | 'PRODUCT_ITEM.CREATE' | 'PRODUCT.CREATE' | 'PRODUCT.DELETE' | 'PRODUCT.STATUS.UPDATE' | 'PRODUCT.UPDATE' | 'PRODUCT.VIEW' | 'REPORT.CREATE' | 'REPORT_GENERATE_REQUEST.VIEW' | 'REPORT.VIEW' | 'REPORT_CONFIGURATION.VIEW' | 'REPORT_CONFIGURATION.CREATE' | 'REPORT_SUBSCRIPTION.CREATE' | 'QUOTE.CREATE' | 'QUOTE.DELETE' | 'QUOTE.UPDATE' | 'QUOTE.VIEW' | 'QUOTE.PRICING_PLAN_SUBSCRIPTION.VIEW' | 'QUOTE.PRICING_PLAN_SUBSCRIPTION.UPDATE' | 'QUOTE.PRICING_PLAN_SUBSCRIPTION.CREATE' | 'QUOTE.TEMPLATE.CREATE' | 'QUOTE.TEMPLATE.UPDATE' | 'QUOTE.TEMPLATE.VIEW' | 'REPROCESSING.REPROCESS.CREATE' | 'REPROCESSING.REPROCESS.VIEW' | 'SEAT_ASSIGNMENT.CREATE' | 'SEAT_ASSIGNMENT.DELETE' | 'SEAT_ASSIGNMENT.UPDATE' | 'SEAT_ASSIGNMENT.VIEW' | 'SHIPPING_ADDRESS.CREATE' | 'SHIPPING_ADDRESS.UPDATE' | 'SHIPPING_ADDRESS.VIEW' | 'SIGNATURE_REQUEST.UPDATE' | 'USAGE_LIMIT.CREATE' | 'USAGE_LIMIT.DELETE' | 'USAGE_LIMIT.UPDATE' | 'USAGE_LIMIT.VIEW' | 'USER.API.CREATE' | 'USER.API.UPDATE' | 'USER.API.VIEW' | 'USER.MORTAL.CREATE' | 'USER.MORTAL.UPDATE' | 'USER.MORTAL.VIEW' | 'WEBHOOK.CREATE' | 'WEBHOOK.DELETE' | 'WEBHOOK.UPDATE' | 'WEBHOOK.VIEW' | 'WEBHOOK_EVENT.VIEW' | 'WEBHOOK_EVENT.RESEND' | 'ROLE.VIEW' | 'BULK_ACTION.VIEW' | 'BULK_ACTION.CREATE' | 'COUPON.VIEW' | 'COUPON.CREATE' | 'COUPON.UPDATE' | 'PROMOTION_CODE.VIEW' | 'PROMOTION_CODE.CREATE' | 'PROMOTION_CODE.STATUS.UPDATE' | 'ATTACHMENT.VIEW' | 'ATTACHMENT.CREATE' | 'ATTACHMENT.UPDATE' | 'ATTACHMENT.DELETE' | 'ROLE.CREATE' | 'ROLE.UPDATE' | 'WALLET_TYPE.CREATE' | 'WALLET_TYPE.UPDATE' | 'WALLET_TYPE.VIEW' | 'WALLET_GRANT.VIEW' | 'WALLET_GRANT.CREATE' | 'WORKFLOW.VIEW' | 'WORKFLOW.CREATE' | 'WORKFLOW.UPDATE' | 'WORKFLOW.DELETE' | 'WORKFLOW_ACTION.CREATE' | 'WORKFLOW_ACTION.VIEW' | 'WORKFLOW_ACTION.DELETE' | 'WORKFLOW_ACTION.UPDATE' | 'WORKFLOW_ACTION_EXECUTION.CREATE' | 'WORKFLOW_ACTION_EXECUTION.VIEW' | 'WORKFLOW_ACTION_EXECUTION.UPDATE' | 'WORKFLOW_TRIGGER.CREATE' | 'WORKFLOW_TRIGGER.VIEW';
 
 // types/vendor/@solvimon/solvimon-types/types/Platform.d.ts
 import type { Nullable } from '../utils';
@@ -5895,6 +5966,7 @@ export interface PricingItemConfigWalletGrantCreditsGrant {
     conversion?: PricingItemConfigWalletGrantConversion;
 }
 export type PricingItemConfigWalletGrantSource = 'FIXED' | 'SEAT_POOL' | 'PER_SEAT';
+export type WalletGrantWhen = 'IMMEDIATE' | 'INVOICE_PAID';
 export interface PricingItemConfigWalletGrant {
     wallet_type_id: string;
     wallet_type?: WalletType;
@@ -5902,6 +5974,7 @@ export interface PricingItemConfigWalletGrant {
     credits_grant?: PricingItemConfigWalletGrantCreditsGrant;
     expiry_policy?: PricingItemConfigWalletGrantExpiryPolicy;
     source?: PricingItemConfigWalletGrantSource;
+    grant_when?: WalletGrantWhen;
 }
 export interface SplitPricingMeterProperty {
     id: MeterProperty['id'];
@@ -6570,6 +6643,21 @@ export type ProductItemExtended = ProductItem & {
     };
 };
 
+// types/vendor/@solvimon/solvimon-types/types/ProductLimitedTo.d.ts
+import type { Product } from './Product';
+import type { ProductCategory } from './ProductCategory';
+import type { ProductItem } from './ProductItem';
+export interface ProductLimitedTo {
+    product_category_ids?: string[];
+    product_ids?: string[];
+    product_item_ids?: string[];
+    product_categories?: ProductCategory[];
+    products?: Product[];
+    product_items?: ProductItem[];
+}
+export type ProductLimitedToPayload = Pick<ProductLimitedTo, 'product_category_ids' | 'product_ids' | 'product_item_ids'>;
+export type ProductLimitedToExpandable = 'limited_to.product_category_ids' | 'limited_to.product_ids' | 'limited_to.product_item_ids';
+
 // types/vendor/@solvimon/solvimon-types/types/PromotionCodes.d.ts
 import type { ResourceStatus } from '../index';
 export interface PromotionCode {
@@ -6612,6 +6700,7 @@ export type QuoteTemplatePricingPlanSubscription = {
     renewal_term?: QuoteTemplatePeriod;
     auto_renewal?: boolean;
     billing_time?: BillingTime;
+    billing_period?: QuoteTemplatePeriod | null;
 };
 export type QuoteTemplatePricingPlanSchedule = {
     pricing_plan_version_id?: string;
@@ -6653,6 +6742,7 @@ export type QuoteTemplatePayload = {
         renewal_term?: QuoteTemplatePeriod | null;
         auto_renewal?: boolean | null;
         billing_time?: BillingTime | null;
+        billing_period?: QuoteTemplatePeriod | null;
     };
     quote_version?: QuoteTemplateQuoteVersion;
 };
@@ -6934,6 +7024,7 @@ export interface QuoteInitPayload {
         renewal_term: TimePeriod;
         billing_currency?: PricingPlanSubscription['billing_currency'];
         billing_time?: PricingPlanSubscription['billing_time'];
+        billing_period?: PricingPlanSubscription['billing_period'];
         custom_fields?: CustomFieldPayload[];
     };
     pricing_plan_schedule: Pick<PricingPlanSchedule, 'pricing_plan_version_id' | 'start_at' | 'end_at' | 'enabled_pricings' | 'pricing_currency' | 'billing_period'>;
@@ -7518,7 +7609,7 @@ import type { Amount } from './Amount';
 import type { BillingEntity } from './BillingEntity';
 import type { Customer } from './Customers';
 import type { Invoice } from './Invoice';
-import type { Credits } from './PricingItemConfig';
+import type { Credits, WalletGrantWhen } from './PricingItemConfig';
 import type { ProductItem } from './ProductItem';
 import type { ResourceStatus } from './ResourceStatus';
 import type { Wallet, WalletBalanceValue, WalletGrantSource } from './Wallet';
@@ -7540,6 +7631,7 @@ export interface WalletGrant {
     type: WalletGrantType;
     created_at: string;
     source?: WalletGrantSource;
+    grant_when?: WalletGrantWhen;
     origin?: WalletGrantOrigin;
     seat?: {
         customer_id: Customer['id'];
@@ -7563,6 +7655,7 @@ export interface WalletGrantsQueryParams {
 }
 
 // types/vendor/@solvimon/solvimon-types/types/WalletType.d.ts
+import type { ProductLimitedTo, ProductLimitedToExpandable } from './ProductLimitedTo';
 import type { TaxCategory } from './TaxCategory';
 export type WalletTypeStatus = 'DRAFT' | 'ACTIVE' | 'INACTIVE' | 'DEPRECATED' | 'ARCHIVED';
 export type WalletTypeType = 'CREDIT' | 'BALANCE';
@@ -7598,6 +7691,8 @@ export interface WalletTypeBalance {
     default_currency?: string;
     auto_settlement?: WalletTypeBalanceAutoSettlement;
 }
+export type WalletTypeLimitedTo = ProductLimitedTo;
+export type WalletTypeExpandable = ProductLimitedToExpandable;
 interface WalletTypeBase {
     object_type: 'WALLET_TYPE';
     id: string;
@@ -7614,13 +7709,21 @@ export type WalletTypeWithCredit = WalletTypeBase & {
     type: 'CREDIT';
     credit: WalletTypeCredit;
     balance?: never;
+    limited_to?: WalletTypeLimitedTo;
 };
 export type WalletTypeWithBalance = WalletTypeBase & {
     type: 'BALANCE';
     balance: WalletTypeBalance;
     credit?: never;
+    limited_to?: never;
 };
 export type WalletType = WalletTypeWithCredit | WalletTypeWithBalance;
+export interface GetWalletTypesParams {
+    statuses?: WalletTypeStatus[];
+    page?: number;
+    limit?: number;
+    expand?: WalletTypeExpandable[];
+}
 export {};
 
 // types/vendor/@solvimon/solvimon-types/types/Webhook.d.ts

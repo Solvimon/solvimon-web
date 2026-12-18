@@ -8010,6 +8010,11 @@ export interface IntlProviderProps {
      * @default true
      */
     showTimezones?: boolean;
+    /**
+     * How amounts name their currency: '$1,000.00' (symbol) or 'USD 1,000.00' (code)
+     * @default 'symbol'
+     */
+    currencyDisplay?: 'symbol' | 'code';
 }
 export type FormatMessage = ({ id, defaultMessage, description, }: {
     id: string;

@@ -361,6 +361,12 @@ describe('OrderSummary', () => {
 
             expect(wrapper.find('.sv-order-summary__billing-period').exists()).toBe(false);
         });
+
+        it('offers the periods when the items are priced the same on each of them', () => {
+            const wrapper = summaryOf(planOf([MONTHLY, YEARLY], []));
+
+            expect(wrapper.find('.sv-order-summary__billing-period').exists()).toBe(true);
+        });
     });
 
     describe('several customers', () => {

@@ -409,6 +409,12 @@ describe('getUsagePriceGroups', () => {
                     unit: 'token',
                     bands: [{ amount: eur('2.00'), price_size: { number: '1234567' } }],
                 }),
+                usagePricing({
+                    id: 'pri_tiny',
+                    name: 'Tiny size',
+                    unit: 'token',
+                    bands: [{ amount: eur('20.00'), price_size: { number: '0.0001234' } }],
+                }),
             ]),
         ]);
 
@@ -419,6 +425,7 @@ describe('getUsagePriceGroups', () => {
             ['No unit', '\u20ac1.00 / 1K units'],
             ['Share per size', undefined],
             ['Long size', '\u20ac2.00 / 1,234,567 tokens'],
+            ['Tiny size', '\u20ac20.00 / 0.0001234 tokens'],
         ]);
     });
 

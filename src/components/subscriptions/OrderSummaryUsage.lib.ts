@@ -121,12 +121,14 @@ export function getUsagePriceGroups({
             },
             {
                 amount: formatAmount(band.amount),
-                // Compact notation rounds: 1,234,567 must not read as "1.2M".
+                // Compact notation rounds: 1,234,567 must not read as "1.2M". Spelling the rest out
+                // in full also keeps an exact price_size off Intl's three-fraction-digit default,
+                // which rounds 0.0001234 to a price per "0" units.
                 blockSize: formatNumber(
                     blockSize,
                     Number(blockSize.toPrecision(3)) === blockSize
                         ? { notation: 'compact', maximumSignificantDigits: 3 }
-                        : undefined,
+                        : { maximumSignificantDigits: 21 },
                 ),
                 unit:
                     units ??

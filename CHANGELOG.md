@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `@solvimon/solvimon-ui` moves from 2.2.0 to 4.7.0. The two major versions in between are breaking for the Desk, not for this SDK: 3.0.0 renamed the option fields of `SelectInput` and `SearchSelectInput` and narrowed their `size`, and the SDK uses neither component; 4.0.0 carries the Desk's dark-mode chrome and a `Title` markup change. Two things do move on screen, both from the density work in 2.5.1 and 3.0.2: a form field is about 2px shorter, so the checkout's customer form ends 4px higher up, and the menu button on a payment method is now drawn as an outlined button rather than a bare icon. The order summary, the invoices list and the pay-invoice screen are pixel for pixel what they were. The upgrade also brings the price lines their support for `price_size`, so a price given for a number of units can say so.
+
+- `IntlProviderProps` takes an optional `currencyDisplay`, `'symbol'` (the default, `$1,000.00`) or `'code'` (`USD 1,000.00`). It is additive and nothing a host already passes changes meaning.
+
+- The entries that mount a customer form or a checkout grow by 1 to 3.5 KB brotli, and the budget for **BillingInformationForm** is raised to match. No new dependency comes with the upgrade: the set `ui` pulls in is the one it already had.
+
 ### Fixed
 
 - Fixed the reported `vite` development-server advisory (CVE-2026-140097, GHSA-p4f5-76q4-ffq7) and the `semver` range-parsing advisory (GHSA-rfgr-cjwv-66j6) in development dependencies. Neither reaches a host: `vite` is this repository's build and dev server, and `semver` is pulled in only by the playground and the end-to-end test app.

@@ -202,17 +202,12 @@ const effectiveBillingPeriods = computed<BillingPeriod[]>(() => {
         return [];
     }
 
-    // Keep plan settings order where possible, append any extra periods found on items afterwards.
-    const orderedFromSettings = configuredPeriods
+    // Only the periods the plan version is billed on, in its own order. A period that exists on a
+    // pricing item alone is rejected when the schedule is created, and the invoice preview never
+    // prices it, so offering it leads to a Pay that fails on a price nobody saw.
+    return configuredPeriods
         .map((entry) => periodByKey.get(getBillingPeriodKey(entry.period)))
         .filter((period): period is BillingPeriod => !!period);
-
-    const configuredKeys = new Set(orderedFromSettings.map(getBillingPeriodKey));
-    const discoveredExtras = [...periodByKey.values()].filter(
-        (period) => !configuredKeys.has(getBillingPeriodKey(period)),
-    );
-
-    return [...orderedFromSettings, ...discoveredExtras];
 });
 
 const billingPeriodOptions = computed<SelectExtendedOptionEntry[]>(() => {

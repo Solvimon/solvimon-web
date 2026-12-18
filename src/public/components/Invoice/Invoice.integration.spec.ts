@@ -253,4 +253,17 @@ describe('Invoice entry component', () => {
 
         expect(wrapper.text()).not.toContain('Your billing information');
     });
+
+    it('splits the invoice and its aside on their own widths, not a window breakpoint', async () => {
+        const wrapper = await mountComponent();
+
+        expect(wrapper.get('.sv-invoice__body').classes()).toContain('flex-wrap');
+
+        const layoutClasses = [
+            ...wrapper.get('.sv-invoice__body').classes(),
+            ...wrapper.get('.sv-invoice__main').classes(),
+            ...wrapper.get('.sv-invoice__aside').classes(),
+        ];
+        expect(layoutClasses.filter((name) => /^(sm|md|lg|xl|2xl):/.test(name))).toEqual([]);
+    });
 });

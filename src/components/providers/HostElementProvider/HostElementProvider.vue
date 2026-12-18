@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { getCurrentInstance, provide, ref, onMounted, onUnmounted } from 'vue';
 import {
+    createHostWidth,
     getCustomElementHost,
     HOST_ELEMENT_PROVIDER_INJECTION_KEY,
 } from './HostElementProvider.lib';
@@ -19,21 +20,28 @@ const hostRef = ref<HTMLElement | null>(host);
 // two SDK bundles the canonical name would make their elements indistinguishable.
 const tagName = host?.tagName.toLowerCase() ?? customElementName;
 
-onMounted(() => {
-    if (hostRef.value) return;
+const hostWidth = createHostWidth(hostRef);
 
-    const el = instance?.vnode?.el;
-    if (el && typeof el === 'object' && el instanceof Node) {
-        const root = el.getRootNode();
-        hostRef.value = root instanceof ShadowRoot ? getHtmlHost(root) : (el.parentElement ?? null);
+onMounted(() => {
+    if (!hostRef.value) {
+        const el = instance?.vnode?.el;
+        if (el && typeof el === 'object' && el instanceof Node) {
+            const root = el.getRootNode();
+            hostRef.value =
+                root instanceof ShadowRoot ? getHtmlHost(root) : (el.parentElement ?? null);
+        }
     }
+
+    // The components below asked while they were setting up, before the host was resolved here.
+    hostWidth.refresh();
 });
 
 onUnmounted(() => {
+    hostWidth.stop();
     hostRef.value = null;
 });
 
-provide(HOST_ELEMENT_PROVIDER_INJECTION_KEY, { hostRef, customElementName: tagName });
+provide(HOST_ELEMENT_PROVIDER_INJECTION_KEY, { hostRef, customElementName: tagName, hostWidth });
 
 function getHtmlHost(root: ShadowRoot): HTMLElement | null {
     return root.host instanceof HTMLElement ? root.host : null;

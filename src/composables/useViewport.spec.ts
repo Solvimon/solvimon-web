@@ -1,71 +1,45 @@
-import { defineComponent, h, nextTick } from 'vue';
+import { defineComponent, h } from 'vue';
 import { mount } from '@vue/test-utils';
 import { useViewport } from './useViewport';
+import { HOST_ELEMENT_PROVIDER_INJECTION_KEY } from '@/components/providers/HostElementProvider/HostElementProvider.lib';
 
-const createMqlMock = (initialMatches: boolean) => {
-    const listeners: Array<(e: { matches: boolean }) => void> = [];
-    return {
-        matches: initialMatches,
-        addEventListener: vi.fn((_: string, listener: (e: { matches: boolean }) => void) => {
-            listeners.push(listener);
-        }),
-        removeEventListener: vi.fn(),
-        trigger: (matches: boolean) => listeners.forEach((l) => l({ matches })),
-    };
-};
-
-const mountViewport = (initialMatches: boolean) => {
-    const mql = createMqlMock(initialMatches);
-    vi.spyOn(window, 'matchMedia').mockReturnValue(mql as unknown as MediaQueryList);
-
+const mountViewport = (hostWidth?: { observe: () => { value: boolean } }) => {
     let isMobileViewport: ReturnType<typeof useViewport>['isMobileViewport'];
-    const wrapper = mount(
+
+    mount(
         defineComponent({
             setup() {
                 ({ isMobileViewport } = useViewport());
+                return () => h('div');
             },
-            render: () => h('div'),
         }),
+        hostWidth
+            ? {
+                  global: {
+                      provide: {
+                          [HOST_ELEMENT_PROVIDER_INJECTION_KEY as symbol]: {
+                              hostRef: { value: null },
+                              customElementName: 'solvimon-checkout',
+                              hostWidth,
+                          },
+                      },
+                  },
+              }
+            : {},
     );
 
-    return {
-        wrapper,
-        mql,
-        get isMobileViewport() {
-            return isMobileViewport;
-        },
-    };
+    return isMobileViewport!;
 };
 
 describe('useViewport', () => {
-    afterEach(() => {
-        vi.restoreAllMocks();
+    it("reports what the element's own measurement says, rather than measuring again itself", () => {
+        const observe = vi.fn(() => ({ value: true }));
+
+        expect(mountViewport({ observe }).value).toBe(true);
+        expect(observe).toHaveBeenCalledOnce();
     });
 
-    it("stops short of the sm breakpoint, where Tailwind's sm: classes start (max-width: 639px)", () => {
-        mountViewport(false);
-
-        expect(window.matchMedia).toHaveBeenCalledWith('(max-width: 639px)');
-    });
-
-    it('isMobileViewport is true when the viewport is below 640px', () => {
-        const { isMobileViewport } = mountViewport(true);
-
-        expect(isMobileViewport.value).toBe(true);
-    });
-
-    it('isMobileViewport is false when the viewport is 640px or wider', () => {
-        const { isMobileViewport } = mountViewport(false);
-
-        expect(isMobileViewport.value).toBe(false);
-    });
-
-    it('isMobileViewport updates when the viewport changes', async () => {
-        const { isMobileViewport, mql } = mountViewport(false);
-
-        mql.trigger(true);
-        await nextTick();
-
-        expect(isMobileViewport.value).toBe(true);
+    it('reports the wide layout for a component mounted outside the providers', () => {
+        expect(mountViewport().value).toBe(false);
     });
 });

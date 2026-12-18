@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The checkout's order summary offered billing periods the plan version is not billed on. It built the selector from the plan version's billing period settings plus every period it found on a pricing item's `billing_period_configs`, so a yearly price on one item under a plan whose settings list only monthly added a Yearly option. The invoice preview prices only the settings' periods, so that option showed no price, and paying on it was rejected with `billing period ... is not matching one of the pricing plan version's billing period settings values`. The selector now offers the plan version's own periods only. A plan whose settings and item configs agree is unaffected.
 
+- The checkout's order summary showed no billing period selector for a plan whose pricing items carry no `billing_period_configs`. Items priced the same on every period are configured at the root of the pricing, and the selector only offered a plan version's period when some item was configured for it as well. It now follows the plan version's billing period settings alone.
+
 - Fixed the reported `vite` development-server advisory (CVE-2026-140097, GHSA-p4f5-76q4-ffq7) and the `semver` range-parsing advisory (GHSA-rfgr-cjwv-66j6) in development dependencies. Neither reaches a host: `vite` is this repository's build and dev server, and `semver` is pulled in only by the playground and the end-to-end test app.
 
 ## [0.1.0-alpha.38] - 2026-12-17

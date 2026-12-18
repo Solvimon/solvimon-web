@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A usage price given for a number of units now says how many. A band with the API's new `price_size` — the price is for that many units, with usage billed exactly, where `block_size` charges per started block — read as `$20.00 / token` in the checkout's order summary whatever the size was. It now reads `$20.00 / 1M tokens`, the same shape the per-block prices already use, and `price_size` wins over `block_size` where both somehow arrive, as it does in `ui`. A size of 1 means the same as no size at all and still reads per unit; only an exact `price_size` may be a fraction, so `0.5` reads `$20.00 / 0.5 tokens` while half a started block stays unshown. Prices with a `block_size`, and prices with neither, are untouched. The self-serve portal's prices and invoices get the same from `ui` 4.6.0.
+
+- `@solvimon/solvimon-types` moves from 3.0.0 to 3.6.0, for `Band.price_size`. Everything the bump adds to the public types is additive: `ApiErrorResource` on `ApiError` and `ApiErrorResponse`, the `ProductLimitedTo` and `ApiRequest` modules, `WalletGrantWhen`, and new members of the `Permission` union — a host that switches exhaustively on `Permission` has new cases to consider.
+
 ### Changed
 
 - `@solvimon/solvimon-ui` moves from 2.2.0 to 4.7.0. The two major versions in between are breaking for the Desk, not for this SDK: 3.0.0 renamed the option fields of `SelectInput` and `SearchSelectInput` and narrowed their `size`, and the SDK uses neither component; 4.0.0 carries the Desk's dark-mode chrome and a `Title` markup change. Two things do move on screen, both from the density work in 2.5.1 and 3.0.2: a form field is about 2px shorter, so the checkout's customer form ends 4px higher up, and the menu button on a payment method is now drawn as an outlined button rather than a bare icon. The order summary, the invoices list and the pay-invoice screen are pixel for pixel what they were. The upgrade also brings the price lines their support for `price_size`, so a price given for a number of units can say so.

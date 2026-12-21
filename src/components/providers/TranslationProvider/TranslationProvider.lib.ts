@@ -39,6 +39,8 @@ const APP_LOCALE_IMPORTS: Record<TranslatedLocale, LocaleLoader> = {
     'de-DE': () => import('@/translations/locales/de-DE.json'),
     'it-IT': () => import('@/translations/locales/it-IT.json'),
     'fr-FR': () => import('@/translations/locales/fr-FR.json'),
+    'es-ES': () => import('@/translations/locales/es-ES.json'),
+    'ca-ES': () => import('@/translations/locales/ca-ES.json'),
 };
 
 const UI_LOCALE_IMPORTS: Record<TranslatedLocale, LocaleLoader> = {
@@ -46,6 +48,8 @@ const UI_LOCALE_IMPORTS: Record<TranslatedLocale, LocaleLoader> = {
     'de-DE': () => import('@solvimon/solvimon-ui/translations/de-DE'),
     'it-IT': () => import('@solvimon/solvimon-ui/translations/it-IT'),
     'fr-FR': () => import('@solvimon/solvimon-ui/translations/fr-FR'),
+    'es-ES': () => import('@solvimon/solvimon-ui/translations/es-ES'),
+    'ca-ES': () => import('@solvimon/solvimon-ui/translations/ca-ES'),
 };
 
 export async function loadLocaleMessages(locale: string, logger: Logger): Promise<IntlMessages> {

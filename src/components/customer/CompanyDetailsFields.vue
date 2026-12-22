@@ -10,7 +10,7 @@ import type { TaxIDValidationCheck } from '@/composables/useTaxIDValidationCheck
 import { asOptionalText, formControlModel } from '@/utils/formControl';
 
 const props = defineProps<{
-    /** Left out, the field offers no check of its own: the screen runs it where it blocks. */
+    /** Left out, the field offers no check of its own, and says no outcome. */
     taxIdCheck?: TaxIDValidationCheck;
     errors: {
         companyLegalName?: ErrorObject[] | string;
@@ -66,7 +66,10 @@ const isCheckDisabled = computed(
             :error="errors.companyVatNumber"
             suffix-class="px-2 border-l-0"
         >
-            <template v-if="taxIdCheck && isEUCountry(model.country ?? '')" #suffix>
+            <template
+                v-if="taxIdCheck?.isValidationOn.value && isEUCountry(model.country ?? '')"
+                #suffix
+            >
                 <Button
                     type="button"
                     size="xs"

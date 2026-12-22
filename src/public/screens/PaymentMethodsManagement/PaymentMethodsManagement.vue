@@ -5,6 +5,7 @@ import type { PaymentMethodsManagementProps } from './PaymentMethodsManagement.t
 import ScreenTitle from '@/components/shared/ScreenTitle/ScreenTitle.vue';
 import { ContentWithAsideLayout } from '@/layouts';
 import PaymentMethodsList from '@/components/payments/PaymentMethodsList/PaymentMethodsList.vue';
+import PaymentMethodsLoadFailedNotice from '@/components/payments/PaymentMethodsLoadFailedNotice.vue';
 import PaymentMethodForm from '@/public/components/PaymentMethodForm/PaymentMethodForm.vue';
 import { useAddPaymentMethodRedirectReturn } from '@/composables/useAddPaymentMethodRedirectReturn';
 import { useStoredPaymentMethodDoneLabel } from '@/composables/useStoredPaymentMethodDoneLabel';
@@ -136,7 +137,17 @@ const closeButtonLabel = computed(() =>
                     })
                 "
             >
+                <!--
+                    An empty list would read as "you have none", which is not what happened. Only
+                    when there is nothing to show: a reload that fails leaves the methods already
+                    read in place, and hiding those behind this would lose more than it says.
+                -->
+                <PaymentMethodsLoadFailedNotice
+                    v-if="hasPaymentMethodsError && !paymentMethods.length"
+                    class="sv-payment-methods-management__list-error"
+                />
                 <PaymentMethodsList
+                    v-else
                     :payment-methods="paymentMethods"
                     @set-default="emit('set-default')"
                     @delete="emit('delete')"

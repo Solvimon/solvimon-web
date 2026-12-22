@@ -1,6 +1,6 @@
 {
     "name": "@solvimon/solvimon-web",
-    "version": "0.1.0-alpha.37",
+    "version": "0.1.0-alpha.38",
     "description": "Solvimon's Front-end SDK provides you with the building blocks to create a billing self serve experience",
     "keywords": [
         "solvimon",
@@ -68,7 +68,7 @@
         "translations:check": "node ./scripts/check-translations.mjs",
         "translations:compile": "formatjs compile 'src/translations/source.json' --out-file 'src/translations/locales/en-US.json'",
         "translations:extract": "formatjs extract 'src/**/*.{ts,vue}*' --ignore='**/*.d.ts' --out-file 'src/translations/source.json' --flatten --additional-function-names '$t'",
-        "type-check": "vue-tsc --noEmit -p tsconfig.json --composite false",
+        "type-check": "vue-tsc --noEmit -p tsconfig.json --composite false && vue-tsc --noEmit -p tests/playwright/tsconfig.json --composite false",
         "type-check:declarations": "vue-tsc --declaration --emitDeclarationOnly -p tsconfig.json --composite false",
         "types:check-consumer": "node ./scripts/ci/check-consumer-types.mjs",
         "types:check-published": "node ./scripts/ci/check-published-types.mjs",
@@ -203,8 +203,8 @@
         "@formatjs/intl": "^3.1.8",
         "@playwright/test": "^1.64.1",
         "@solvimon/design-tokens": "^0.2.0",
-        "@solvimon/solvimon-types": "^3.0.0",
-        "@solvimon/solvimon-ui": "^2.2.0",
+        "@solvimon/solvimon-types": "^3.6.0",
+        "@solvimon/solvimon-ui": "^4.8.0",
         "@solvimon/tailwind-config": "^1.0.1",
         "@stripe/stripe-js": "^9.8.0",
         "@types/node": "^22.10.2",

@@ -13,7 +13,9 @@ vi.mock('@solvimon/solvimon-ui', async () => {
             ...mockUseIntl(),
             formatNumber: (value: number) => new Intl.NumberFormat('en-US').format(value),
         }),
-        useTimePeriod: () => ({ map: ref({ MONTH: { full: 'monthly' } }) }),
+        useTimePeriod: () => ({
+            map: ref({ MONTH: { full: 'monthly' }, YEAR: { full: 'yearly' } }),
+        }),
         // Resolves its own IntlProvider, which is not mounted here.
         InvoicePreview: defineComponent({
             name: 'InvoicePreviewStub',
@@ -53,9 +55,13 @@ const invoiceOf = (...groups: ReturnType<typeof group>[]) =>
         periods: [{ groups }],
     }) as unknown as Invoice;
 
-const mountSummary = (invoice: Invoice, isUpdating?: boolean) =>
+const mountSummary = (
+    invoice: Invoice,
+    isUpdating?: boolean,
+    subscriptionOf: PricingPlanSubscriptionExpanded = subscription,
+) =>
     mount(OrderSummary, {
-        props: { subscription, invoice, countryCode: 'NL', isUpdating },
+        props: { subscription: subscriptionOf, invoice, countryCode: 'NL', isUpdating },
         global: { stubs: { SubscriptionSummary: true } },
     });
 const countsOf = (wrapper: ReturnType<typeof mount>) =>
@@ -305,6 +311,62 @@ describe('OrderSummary', () => {
         expect(wrapper.find('.sv-order-summary__totals').exists()).toBe(true);
         // The sections name the subscriptions, so no list of them stands above.
         expect(wrapper.find('.sv-order-summary__subscription').exists()).toBe(false);
+    });
+
+    describe('billing period', () => {
+        const MONTHLY = { type: 'MONTH', value: 1 };
+        const YEARLY = { type: 'YEAR', value: 1 };
+
+        const planOf = (settingsPeriods: unknown[], itemPeriods: unknown[]) =>
+            ({
+                ...subscription,
+                pricing_plan_schedule_infos: [
+                    {
+                        pricing_plan_schedule: { type: 'DEFAULT' },
+                        pricing_plan_version: {
+                            billing_period_settings: {
+                                billing_periods: settingsPeriods.map((period) => ({ period })),
+                            },
+                            pricing_categories: [
+                                {
+                                    pricings: [
+                                        {
+                                            items: [
+                                                {
+                                                    billing_period_configs: itemPeriods.map(
+                                                        (billing_period) => ({ billing_period }),
+                                                    ),
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    },
+                ],
+            }) as unknown as PricingPlanSubscriptionExpanded;
+
+        const summaryOf = (plan: PricingPlanSubscriptionExpanded) =>
+            mountSummary(invoiceOf(group('Platform', line('pico_fee'))), undefined, plan);
+
+        it('lets the customer choose between the periods the plan is billed on', () => {
+            const wrapper = summaryOf(planOf([MONTHLY, YEARLY], [MONTHLY, YEARLY]));
+
+            expect(wrapper.find('.sv-order-summary__billing-period').exists()).toBe(true);
+        });
+
+        it('keeps out a period only a pricing item is configured for, which paying would reject', () => {
+            const wrapper = summaryOf(planOf([MONTHLY], [MONTHLY, YEARLY]));
+
+            expect(wrapper.find('.sv-order-summary__billing-period').exists()).toBe(false);
+        });
+
+        it('offers the periods when the items are priced the same on each of them', () => {
+            const wrapper = summaryOf(planOf([MONTHLY, YEARLY], []));
+
+            expect(wrapper.find('.sv-order-summary__billing-period').exists()).toBe(true);
+        });
     });
 
     describe('several customers', () => {

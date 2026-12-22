@@ -4,6 +4,7 @@ import {
     createReturnUrl,
     hasPaymentRedirectReturn,
     readAdyenRedirectReturn,
+    readReturnPaymentAcceptorId,
     readStripeRedirectReturn,
 } from './paymentRedirect';
 
@@ -205,6 +206,40 @@ describe('paymentRedirect', () => {
         });
     });
 
+    describe('readReturnPaymentAcceptorId', () => {
+        it.each([
+            ['an Adyen return', '?payment_acceptor_id=paya_1&redirectResult=abc', 'paya_1'],
+            [
+                'a Stripe return',
+                `?payment_acceptor_id=paya_1&redirect_status=succeeded&payment_intent_client_secret=${PI_SECRET}`,
+                'paya_1',
+            ],
+            [
+                // Held off for a form that would never answer, the others would never speak again.
+                'a status no form would act on, which names nobody',
+                '?payment_acceptor_id=paya_1&redirect_status=succeeded',
+                undefined,
+            ],
+            [
+                'a result that is not the shape a gateway sends, which names nobody',
+                '?payment_acceptor_id=paya_1&redirectResult=not%20a%20result',
+                'paya_1',
+            ],
+            ['no return at all', '', undefined],
+        ])('names the acceptor of %s', (_, search, expected) => {
+            visit(search);
+
+            expect(readReturnPaymentAcceptorId('AUTHORIZE')).toBe(expected);
+        });
+
+        it('leaves a return sent for another element on the page alone', () => {
+            visit('?payment_acceptor_id=paya_1&redirectResult=abc&solvimon_intent=TOKENIZE');
+
+            expect(readReturnPaymentAcceptorId('AUTHORIZE')).toBeUndefined();
+            expect(readReturnPaymentAcceptorId('TOKENIZE')).toBe('paya_1');
+        });
+    });
+
     describe('clearPaymentRedirectParams', () => {
         it('takes every redirect parameter out and keeps the rest', () => {
             visit(
@@ -257,6 +292,23 @@ describe('paymentRedirect', () => {
             });
 
             expect(new URL(result).searchParams.get('solvimon_intent')).toBe('TOKENIZE');
+        });
+
+        // Nothing about where a gateway sends the customer back to is configured or assumed: a
+        // merchant's own site, a portal on a domain of theirs and a page on solvimon.com all get
+        // the page they are on.
+        it('sends the customer back to the page the element is on, on any origin', () => {
+            Object.defineProperty(window, 'location', {
+                writable: true,
+                value: { ...window.location, href: 'https://shop.merchant.example/cart' },
+            });
+
+            const url = new URL(
+                createReturnUrl({ paymentAcceptorId: 'paya_123', intent: 'AUTHORIZE' }),
+            );
+
+            expect(url.origin).toBe('https://shop.merchant.example');
+            expect(url.pathname).toBe('/cart');
         });
 
         it('should create return URL with payment acceptor ID', () => {

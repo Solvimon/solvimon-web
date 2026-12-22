@@ -9,6 +9,7 @@ import type {
     SingleRequestParams,
     GetDefaultHeaders,
 } from './requests.types';
+import { markReported } from '@/utils/error';
 import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
 import type { Logger } from '@/components/providers/LoggerProvider/LoggerProvider.types';
 import { getMediaType, Headers, isRefreshCookieEndpoint, MediaType } from '@/services/requests.lib';
@@ -40,6 +41,15 @@ function readErrorBody(json: unknown): ErrorBody {
     }
 
     return body;
+}
+
+/**
+ * What a page has to carry to be the page of rows the `isCollection` overload promises. `links` is
+ * not asked for — the type says it is always sent, callers read it as `links?.next` anyway, and a
+ * page without it is still a page of rows. A `data` that is absent or not an array is not.
+ */
+function isCollectionBody(json: unknown): boolean {
+    return typeof json === 'object' && json !== null && Array.isArray(Reflect.get(json, 'data'));
 }
 
 /**
@@ -101,6 +111,7 @@ export function createRequestService({
     ) {
         const statusCode = error instanceof ApiError ? error.statusCode : undefined;
         const isExpected =
+            !!options.isExpectedFailure ||
             (!!statusCode && !!options.expectedStatusCodes?.includes(statusCode)) ||
             (error instanceof ApiError && !!options.isExpectedError?.(error));
 
@@ -152,13 +163,27 @@ export function createRequestService({
             return;
         }
 
+        // Two messages, because the block answering for itself is not the same condition as a
+        // status the caller named, and the one it is cannot be told from the other at a glance.
+        if (options.isExpectedFailure) {
+            logger.warn(
+                'REQUEST_FAILED',
+                'Request failed, and the block that asked for it says so',
+                context,
+                error,
+            );
+            return;
+        }
+
         if (isExpected) {
             logger.warn('REQUEST_FAILED', 'Request failed with an expected status', context, error);
             return;
         }
 
-        // Still an error: a component that only lists (invoices, subscriptions, payment methods)
-        // keeps its loader's rejection to itself, so this is the only report a total outage makes.
+        // Still an error: a component that only lists (invoices, subscriptions) keeps its loader's
+        // rejection to itself, so for those this is the only report a total outage makes. A screen
+        // that reports the failure under its own code adds to this one rather than replacing it:
+        // one entry says the call failed, the other says what it cost.
         if (isUnreachable) {
             logger.error('REQUEST_FAILED', 'Request did not reach the API', context, error);
             return;
@@ -177,6 +202,7 @@ export function createRequestService({
         options: rawOptions,
         query,
         operation,
+        isCollection,
     }: RequestParams): Promise<T | ApiSuccessCollectionResponse<T> | Blob | string | undefined> {
         const options = { ...defaultOptions, ...rawOptions };
         let parseError: unknown;
@@ -258,6 +284,22 @@ export function createRequestService({
                 });
             }
 
+            // Checked here rather than by each caller: this is the layer that promised a page of
+            // rows, and the only one holding the endpoint and the request id to say which call
+            // broke it. A 200 that is not a page — an edge or proxy page, a changed body shape —
+            // is a failed load, not an empty list for a customer who has invoices.
+            if (isCollection && !isCollectionBody(json)) {
+                throw new ApiError({
+                    // The status the API really sent. A body that cannot be read does not make the
+                    // call a 5xx, and `isOutcomeUnknownAfterError` already reads a 2xx this way.
+                    statusCode: response.status,
+                    message:
+                        readErrorBody(json).message ??
+                        'The API answered a list with something that is not one',
+                    requestId: response.headers.get(Headers.X_REQUEST_ID),
+                });
+            }
+
             if (mediaType === MediaType.PDF) {
                 return response.blob();
             }
@@ -269,7 +311,7 @@ export function createRequestService({
             return json;
         } catch (error) {
             reportFailure(fullUrl, options, error, parseError);
-            return Promise.reject(error);
+            return Promise.reject(markReported(error));
         }
     }
 

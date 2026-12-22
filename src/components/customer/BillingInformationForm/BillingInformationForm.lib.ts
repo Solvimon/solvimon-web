@@ -105,11 +105,12 @@ const ADDRESS_FIELD_KEYS = {
 
 /**
  * The customer field a control of the form writes. The address is the registered address of an
- * organization and the residential address of an individual.
+ * organization and the residential address of an individual, which a form without a type yet is,
+ * as its payload is.
  */
 export function getCustomerField(
     field: BillingInformationFormField,
-    type: 'INDIVIDUAL' | 'ORGANIZATION',
+    type: 'INDIVIDUAL' | 'ORGANIZATION' | undefined,
 ): CustomerEditableField {
     switch (field) {
         case 'email':

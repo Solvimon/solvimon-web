@@ -11,16 +11,19 @@ const customerId = props.portalObject.customer_id;
 
 const { customer, get: fetchCustomer } = useCustomer({ customerId });
 
-const { items: paymentMethods, fetchInitial } = usePaymentMethods({
-    customerId: props.portalObject.customer_id,
-});
+const {
+    items: paymentMethods,
+    error: paymentMethodsError,
+    fetchInitial: loadPaymentMethods,
+} = usePaymentMethods({ customerId });
 
 const { paymentMethodOptions, get: fetchPaymentMethodOptions } = usePaymentMethodOptions();
 
 const { isLoading } = useLoadInitialData(
+    'payment-methods-management',
     fetchCustomer.execute(),
-    fetchInitial(),
-    fetchPaymentMethodOptions({ customerId: props.portalObject.customer_id }),
+    loadPaymentMethods(),
+    fetchPaymentMethodOptions({ customerId }),
 );
 </script>
 
@@ -29,8 +32,9 @@ const { isLoading } = useLoadInitialData(
         name="default"
         :customer="customer"
         :payment-methods="paymentMethods"
+        :has-payment-methods-error="Boolean(paymentMethodsError)"
         :payment-method-options="paymentMethodOptions"
         :is-loading="isLoading"
-        :refresh-payment-methods="fetchInitial"
+        :refresh-payment-methods="loadPaymentMethods"
     />
 </template>

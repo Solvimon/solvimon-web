@@ -121,13 +121,89 @@ export function stripeElementsUpdates(page: Page): Promise<Record<string, unknow
 }
 
 export interface HostEvents {
-    logs: { level: string; code: string; message: string }[];
+    logs: RecordedLog[];
     errors: string[];
     ready: number;
     /** The actions a screen handed back to the host, in order. */
     actions: { action: string; detail: Record<string, unknown> }[];
     /** The events the host cancelled, in order. */
     cancelled: string[];
+    /**
+     * Rejections the SDK left unhandled. They surface on the host's page, where nothing of the
+     * SDK can answer for them, so each one is a defect however harmless the call that left it.
+     */
+    unhandledRejections: string[];
+}
+
+/** The cancellation modal belongs to no one screen: both the details and management screens open it. */
+export function subscriptionCancellationModal(page: Page) {
+    return {
+        error: page.locator('.sv-subscription-cancellation-modal__error'),
+    };
+}
+
+/**
+ * Every log the host received, as `level:code`. Both halves matter — the code is what a host
+ * branches on, the level what it alerts on — and polling the list rather than a predicate says
+ * what *was* logged when the one expected is missing.
+ */
+export async function logsReported(page: Page): Promise<string[]> {
+    const { logs } = await hostEvents(page);
+
+    return logs.map(({ level, code }) => `${level}:${code}`);
+}
+
+/**
+ * Every code the host received, whatever level it came at. What a test asserting an *absence*
+ * reads: a code that must not be reported must not be reported as a warning either.
+ *
+ * It is one sample, so an absence it reports is only true of that instant. A test that asserts one
+ * needs something before it that says the work is over — the call it was waiting on, or what the
+ * screen draws when it is done — or it answers before the log it is looking for could have arrived.
+ */
+export async function codesReported(page: Page): Promise<string[]> {
+    const { logs } = await hostEvents(page);
+
+    return logs.map(({ code }) => code);
+}
+
+/**
+ * `level:path` for every entry whose context names the call it is about. What a test reads when
+ * the code cannot tell two failures apart but the endpoint can — and the level still belongs with
+ * it, because the request service reports an expected status with the same context as a warning.
+ */
+export async function pathsReported(page: Page): Promise<string[]> {
+    const { logs } = await hostEvents(page);
+
+    return logs.flatMap(({ level, context }) =>
+        typeof context?.path === 'string' ? [`${level}:${context.path}`] : [],
+    );
+}
+
+/**
+ * The context of the first entry reported under `code`, or `undefined` when there is none. What a
+ * test reads when the code says what failed and the context says which screen or list it was on.
+ */
+export async function contextReported(
+    page: Page,
+    code: string,
+): Promise<Record<string, unknown> | undefined> {
+    const { logs } = await hostEvents(page);
+
+    return logs.find((log) => log.code === code)?.context;
+}
+
+/**
+ * What the test app records of each entry the host's `onLog` was handed. The app derives its own
+ * copy from `LogEntry`; this one is written out, because the SDK's export map does not resolve
+ * from this project's tsconfig. Keep the two in step by hand until it does.
+ */
+export interface RecordedLog {
+    level: string;
+    code: string;
+    message: string;
+    /** What the SDK said about the failure — the path a request failed on, and the like. */
+    context?: Record<string, unknown>;
 }
 
 /** What the host was told: the log sink it passed, and the events the custom element dispatched. */
@@ -142,6 +218,7 @@ export function hostEvents(page: Page): Promise<HostEvents> {
         const ready = read('ready');
         const actions = read('actions');
         const cancelled = read('cancelled');
+        const unhandledRejections = read('unhandledRejections');
 
         return {
             logs: Array.isArray(logs) ? logs : [],
@@ -149,6 +226,7 @@ export function hostEvents(page: Page): Promise<HostEvents> {
             ready: typeof ready === 'number' ? ready : 0,
             actions: Array.isArray(actions) ? actions : [],
             cancelled: Array.isArray(cancelled) ? cancelled : [],
+            unhandledRejections: Array.isArray(unhandledRejections) ? unhandledRejections : [],
         };
     });
 }

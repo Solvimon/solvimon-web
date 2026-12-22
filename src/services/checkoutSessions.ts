@@ -15,7 +15,7 @@ import type {
     CheckoutSessionSubscriptionEntryPatch,
 } from '@/types/checkoutSession';
 
-const CUSTOMER_KEYS = ['email', 'custom_fields', 'individual', 'organization'] as const;
+const CUSTOMER_KEYS = ['type', 'email', 'custom_fields', 'individual', 'organization'] as const;
 const INDIVIDUAL_KEYS = ['name', 'residential_address'] as const;
 const NAME_KEYS = ['first_name', 'last_name', 'infix'] as const;
 const ADDRESS_KEYS = ['line1', 'line2', 'city', 'postal_code', 'state', 'country'] as const;

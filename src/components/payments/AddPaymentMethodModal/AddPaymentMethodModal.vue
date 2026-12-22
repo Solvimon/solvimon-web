@@ -8,6 +8,7 @@ import type {
 import AddPaymentMethodPane from '@/components/payments/AddPaymentMethodPane/AddPaymentMethodPane.vue';
 import { useCustomerPaymentMethodOptions } from '@/composables/useCustomerPaymentMethodOptions';
 import { useStoredPaymentMethodDoneLabel } from '@/composables/useStoredPaymentMethodDoneLabel';
+import { useAddPaymentMethodPaneChrome } from '@/composables/useAddPaymentMethodPaneChrome';
 
 const props = defineProps<AddPaymentMethodModalProps>();
 const emit = defineEmits<AddPaymentMethodModalEmits>();
@@ -15,11 +16,20 @@ const emit = defineEmits<AddPaymentMethodModalEmits>();
 const { $t } = useIntl();
 
 const paneRef = ref<InstanceType<typeof AddPaymentMethodPane>>();
-const isSaving = computed(() => !!paneRef.value?.isSaving);
+const { isAwaitingCustomer, isSaving, isCovered } = useAddPaymentMethodPaneChrome(paneRef);
 /** The form below is through: the method is stored, so there is nothing left to save or cancel. */
 const isCompleted = computed(() => !!paneRef.value?.isCompleted);
 
 const doneLabel = useStoredPaymentMethodDoneLabel();
+
+/** The same wording the modal gives the dialog, for the one action a challenge leaves standing. */
+const cancelLabel = computed(() =>
+    $t({
+        defaultMessage: 'Cancel',
+        id: 'add_payment_method_modal.cancel_button.label',
+        description: 'Label of the button that closes the modal without storing a method',
+    }),
+);
 
 const hasOptionsLoadFailed = ref(false);
 
@@ -45,7 +55,10 @@ const paymentMethodOptions = computed(() => {
 
 /** The gateway owns a save once it is out, so the customer cannot leave it half done. */
 const handleClose = () => {
-    if (isSaving.value) return;
+    // A save the gateway owns is not the customer's to drop — unless it is waiting on them, when
+    // this is the only way out of a challenge it never answers for. Which is `isCovered`: the
+    // dialog refuses to close for exactly as long as it covers itself.
+    if (isCovered.value) return;
 
     hasOptionsLoadFailed.value = false;
     emit('close');
@@ -55,6 +68,8 @@ const handleClose = () => {
 <template>
     <Modal
         no-click-away
+        :no-backdrop-close="isSaving"
+        :no-close-button="isAwaitingCustomer"
         :show-modal="showModal"
         size="lg"
         :title="
@@ -80,14 +95,8 @@ const handleClose = () => {
                 description: 'Label of the button that stores the new payment method',
             })
         "
-        :cancel-button-text="
-            $t({
-                defaultMessage: 'Cancel',
-                id: 'add_payment_method_modal.cancel_button.label',
-                description: 'Label of the button that closes the modal without storing a method',
-            })
-        "
-        :is-loading="isSaving"
+        :cancel-button-text="cancelLabel"
+        :is-loading="isCovered"
         @confirm="paneRef?.submit()"
         @close="handleClose"
     >
@@ -115,19 +124,34 @@ const handleClose = () => {
                     :is-loading="isPending"
                     :is-active="showModal"
                     @success="emit('stored')"
+                    @failure="(error) => emit('payment-failed', error)"
                 />
             </div>
         </template>
 
-        <!-- The method is stored, so the footer offers leaving it rather than saving it again. -->
-        <template v-if="isCompleted" #footer>
+        <!--
+            The method is stored, so the footer offers leaving it rather than saving it again — and
+            while the gateway waits on the customer it offers one way out instead of a Save that
+            would be refused. Never nothing: a footer that renders no element is not an empty
+            footer, and the modal draws its own pair in its place.
+        -->
+        <template v-if="isCompleted || isAwaitingCustomer" #footer>
             <!-- Sized as the pair it stands in for, so the footer keeps its height either way. -->
             <Button
+                v-if="isCompleted"
                 size="md"
                 intent="primary"
                 class="sv-action sv-action--primary sv-action--full-width sv-add-payment-method-modal__done w-full"
                 @click="handleClose"
                 >{{ doneLabel }}</Button
+            >
+            <Button
+                v-else
+                size="md"
+                intent="secondary"
+                class="sv-action sv-action--secondary sv-action--full-width sv-add-payment-method-modal__abandon w-full"
+                @click="handleClose"
+                >{{ cancelLabel }}</Button
             >
         </template>
     </Modal>

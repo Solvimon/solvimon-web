@@ -8,6 +8,7 @@ import type {
     CheckoutPlanCustomization,
     CheckoutSource,
 } from './Checkout.source.types';
+import type { CheckoutProps } from './Checkout.types';
 import { useCheckoutView } from './useCheckout.view';
 import { HOST_ELEMENT_PROVIDER_INJECTION_KEY } from '@/components/providers/HostElementProvider/HostElementProvider.lib';
 
@@ -81,6 +82,9 @@ vi.mock('@solvimon/solvimon-ui', async () => {
  * The screen leans on its view composable for everything it renders, so it is the one thing that has
  * to be steered: the fields below are what the template reads to decide what to show.
  */
+/** What a platform requiring a valid tax id holds a payment back for. */
+const holdsBack = (status?: string) => !!status && status !== 'VALID';
+
 vi.mock('./useCheckout.view', async () => {
     const { ref: r, computed: c } = await import('vue');
 
@@ -110,6 +114,11 @@ vi.mock('./useCheckout.view', async () => {
                 taxIdCheck: {
                     settleTaxIDCheck,
                     taxIdCheckStatus: c(() => taxIdCheckStatus.value),
+                    // As a platform that requires a valid tax id: anything but VALID holds back.
+                    isBlockingOutcome: holdsBack,
+                    blockingTaxIdStatus: c(() =>
+                        holdsBack(taxIdCheckStatus.value) ? taxIdCheckStatus.value : undefined,
+                    ),
                     isTaxIDCheckPending: c(() => isTaxIDCheckPending.value),
                 },
                 getIsFieldRequired: () => false,
@@ -232,8 +241,13 @@ const STUBBED_CHILDREN = [
     'Typography',
 ];
 
-const mountCheckout = async (stubOverrides: Record<string, boolean> = {}, host?: HTMLElement) => {
+const mountCheckout = async (
+    stubOverrides: Record<string, boolean> = {},
+    host?: HTMLElement,
+    props: CheckoutProps = {},
+) => {
     const wrapper = mount(LegacyCheckout, {
+        props,
         global: {
             stubs: {
                 ...Object.fromEntries(STUBBED_CHILDREN.map((name) => [name, true])),
@@ -312,7 +326,32 @@ describe('Checkout', () => {
         const expressBillingInformation = (wrapper: Awaited<ReturnType<typeof mountCheckout>>) =>
             wrapper
                 .findComponent({ name: 'ExpressPaymentMethods' })
-                .props('billingInformation') as { regular?: { amount: { quantity: string } } };
+                .props('billingInformation') as {
+                regular?: { amount: { quantity: string } };
+                managementURL: string;
+            };
+
+        it("points Apple Pay at the page the element is on, not at Solvimon's own site", async () => {
+            mockExperimentalFeatures.value = { 'express-checkout': true };
+            recurringAmount.value = { currency: 'EUR', quantity: '8.00' };
+
+            const wrapper = await mountCheckout();
+
+            expect(expressBillingInformation(wrapper).managementURL).toBe(window.location.origin);
+        });
+
+        it('points Apple Pay at the management page the host names', async () => {
+            mockExperimentalFeatures.value = { 'express-checkout': true };
+            recurringAmount.value = { currency: 'EUR', quantity: '8.00' };
+
+            const wrapper = await mountCheckout({}, undefined, {
+                configuration: { managementUrl: 'https://acme.test/account/billing' },
+            });
+
+            expect(expressBillingInformation(wrapper).managementURL).toBe(
+                'https://acme.test/account/billing',
+            );
+        });
 
         it('hands the title a recurring amount of its own once the invoice holds a one-off charge', async () => {
             hasOneOffCharges.value = true;

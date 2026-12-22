@@ -20,6 +20,29 @@ describe('usePaymentFormHold', () => {
         expect(isFormHeld.value).toBe(false);
     });
 
+    // The customer has answered, and confirming that answer is the gateway's work again: the form
+    // was reachable only for as long as there was something in it to reach for.
+    it('holds the form again once the gateway takes the answer', () => {
+        const { isFormHeld, isAwaitingCustomer, handleActionRequired, handleSubmitting } =
+            usePaymentFormHold(ref(true));
+        handleActionRequired();
+
+        handleSubmitting();
+
+        expect(isAwaitingCustomer.value).toBe(false);
+        expect(isFormHeld.value).toBe(true);
+    });
+
+    it('says the gateway is waiting on the customer, for a host that owns the chrome', () => {
+        const { isAwaitingCustomer, handleActionRequired } = usePaymentFormHold(ref(true));
+
+        expect(isAwaitingCustomer.value).toBe(false);
+
+        handleActionRequired();
+
+        expect(isAwaitingCustomer.value).toBe(true);
+    });
+
     // What `inert` is put on, which the dimming is not: a screen that waits on after the payment
     // itself is through — a checkout session polls for a minute — would otherwise spend that minute
     // with the gateway's confirmation out of the accessibility tree.

@@ -1,7 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import type { ApiMock } from '../support/api-mock';
 import {
+    contextReported,
     hostEvents,
+    logsReported,
+    subscriptionCancellationModal,
     mountSubscriptionDetails,
     subscriptionDetails,
     type MountOptions,
@@ -192,7 +195,14 @@ test.describe('Subscription details', () => {
                 .getByRole('button', { name: /cancel subscription/i })
                 .last()
                 .click();
-            await api.waitForCall('cancelSubscription');
+
+            // `waitForCall` resolves when the request is recorded, before it is answered, so the
+            // absences below would hold for a screen that has not seen the refusal yet.
+            await expect(subscriptionCancellationModal(page).error).toBeVisible();
+            await expect
+                .poll(() => logsReported(page))
+                .toContain('error:SUBSCRIPTION_CANCELLATION_FAILED');
+            expect(api.calls('cancelSubscription')).toHaveLength(1);
 
             await expect(ui.cancellationSuccess).toHaveCount(0);
             await expect(ui.cancelButton).toBeVisible();
@@ -262,12 +272,19 @@ test.describe('Subscription details', () => {
     // ─── Failure modes ────────────────────────────────────────────────────────
 
     test.describe('failure modes', () => {
-        test('says so when the subscription cannot be loaded', async ({ page }) => {
+        test('says so and reports when the subscription cannot be loaded', async ({ page }) => {
             api = await mountSubscriptionDetails(page, {
                 mocks: { subscription: { status: 404, body: { message: 'Not found' } } },
             });
 
+            // The screen says so first, so the log below belongs to a screen that did mount.
             await expect(subscriptionDetails(page).error).toBeVisible();
+            await expect.poll(() => logsReported(page)).toContain('error:INITIAL_DATA_LOAD_FAILED');
+            // Which screen it was, and which of its four calls lost the race.
+            expect(await contextReported(page, 'INITIAL_DATA_LOAD_FAILED')).toMatchObject({
+                id: 'subscription-details',
+                statusCode: 404,
+            });
         });
 
         test('says so when the wallets cannot be loaded', async ({ page }) => {
@@ -278,16 +295,10 @@ test.describe('Subscription details', () => {
             await expect(page.getByText(/could not load wallet balances/i)).toBeVisible();
             // The rest of the screen is unaffected: one failed block is not the whole screen.
             await expect(subscriptionDetails(page).schedules).toBeVisible();
-        });
-
-        test('reports a failed load to the host', async ({ page }) => {
-            api = await mountSubscriptionDetails(page, {
-                mocks: { subscription: { status: 404, body: { message: 'Not found' } } },
-            });
-
-            await expect
-                .poll(async () => (await hostEvents(page)).logs.map(({ level }) => level))
-                .toContain('error');
+            // The screen handled it, so the host is not told its initial load failed.
+            expect((await hostEvents(page)).logs.map(({ code }) => code)).not.toContain(
+                'INITIAL_DATA_LOAD_FAILED',
+            );
         });
 
         test('refuses a portal object meant for another screen', async ({ page }) => {
@@ -295,6 +306,12 @@ test.describe('Subscription details', () => {
                 portalObject: aCustomerPortalObject({ type: 'INIT_PRICING_PLAN_SUBSCRIPTION' }),
             });
 
+            // The refusal itself first: `page.goto` resolves on the load event, before the
+            // element has mounted anything, so the absences below hold for a page that has not
+            // booted yet.
+            await expect.poll(() => logsReported(page)).toContain('error:PORTAL_TYPE_NOT_ALLOWED');
+            // The element refuses above the session, so the token is never exchanged either.
+            expect(api.calls('accessToken')).toEqual([]);
             await expect(subscriptionDetails(page).screen).toHaveCount(0);
             expect(api.calls('subscription')).toEqual([]);
         });

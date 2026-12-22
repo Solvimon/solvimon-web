@@ -13,7 +13,7 @@ import { useAddPaymentMethodStep } from '@/composables/useAddPaymentMethodStep';
 import { useCustomerPaymentMethodOptions } from '@/composables/useCustomerPaymentMethodOptions';
 
 const props = withDefaults(defineProps<PaymentMethodsModalProps>(), {
-    onMethodStored: () => true,
+    closeOnSuccess: true,
 });
 const emit = defineEmits<PaymentMethodsModalEmits>();
 
@@ -78,12 +78,12 @@ const handleCancel = () => {
 
 /** Back to the list, where the new method shows, unless the modal was opened for just adding it. */
 const handlePaymentSuccess = () => {
-    emit('changed');
+    // Read before the host hears of the method: what it settles on hearing must not decide what
+    // this same success does here.
+    const closes = props.closeOnSuccess;
 
-    // Told whatever step the method was stored from — settling what it means is the host's, and
-    // only whether this modal closes on it is the step's business. Telling them may spend their
-    // answer, so it is asked once here and not again.
-    const closes = props.onMethodStored();
+    emit('changed');
+    emit('stored');
 
     if (openedAt.value === 'ADD_PAYMENT_METHOD' && closes) {
         emit('close');
@@ -168,6 +168,7 @@ const cancelButtonText = computed(() =>
         :is-payment-method-options-pending="isOptionsPending"
         @confirm="handleConfirm"
         @cancel="handleCancel"
+        @abandon="emit('close')"
         @payment-success="handlePaymentSuccess"
         @payment-failed="(error) => emit('payment-failed', error)"
     >

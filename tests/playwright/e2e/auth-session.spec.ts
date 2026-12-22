@@ -3,6 +3,8 @@ import type { ApiMock, EndpointName } from '../support/api-mock';
 import {
     customerOverview,
     hostEvents,
+    codesReported,
+    logsReported,
     mountCustomerOverview,
     type MountOptions,
 } from '../support/customerOverview';
@@ -92,8 +94,10 @@ test.describe('Auth session', () => {
             `Bearer ${tokenOf(refreshed)}`,
         ]);
         expect(api.lastCall('customer')?.headers['cookie']).toBeUndefined();
-        const { logs } = await hostEvents(page);
-        expect(logs.map(({ code }) => code)).not.toContain('REQUEST_FAILED');
+        // Read once the load has gone quiet: the overview's last call is still in flight when the
+        // billing information appears, and a failure reported after this read is one missed.
+        await page.waitForLoadState('networkidle');
+        expect(await codesReported(page)).not.toContain('REQUEST_FAILED');
     });
 
     test('does not hammer identity when the refresh fails', async ({ page }) => {
@@ -144,9 +148,7 @@ test.describe('Auth session', () => {
             portalObject: { ...aCustomerPortalObject(), token: 'not a portal token!' },
         });
 
-        await expect
-            .poll(async () => (await hostEvents(page)).logs.map(({ code }) => code))
-            .toContain('INVALID_TOKEN');
+        await expect.poll(() => logsReported(page)).toContain('error:INVALID_TOKEN');
         await expect(customerOverview(page).screen).toHaveCount(0);
         expect(api.calls('accessToken')).toEqual([]);
         expect(api.calls('customer')).toEqual([]);

@@ -1,7 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
-import type { ApiMock } from '../support/api-mock';
+import { ENDPOINTS, type ApiMock } from '../support/api-mock';
 import {
-    hostEvents,
+    contextReported,
+    logsReported,
+    pathsReported,
     mountPaymentMethodsManagement,
     paymentMethodsManagement,
     type MountOptions,
@@ -287,9 +289,11 @@ test.describe('Payment methods management', () => {
                 mocks: { customer: { status: 404, body: { message: 'Not found' } } },
             });
 
-            await expect
-                .poll(async () => (await hostEvents(page)).logs.map(({ code }) => code))
-                .toContain('INITIAL_DATA_LOAD_FAILED');
+            await expect.poll(() => logsReported(page)).toContain('error:INITIAL_DATA_LOAD_FAILED');
+            expect(await contextReported(page, 'INITIAL_DATA_LOAD_FAILED')).toMatchObject({
+                id: 'payment-methods-management',
+                statusCode: 404,
+            });
             // The screen renders on the customer, so there is nothing to manage without one.
             await expect(paymentMethodsManagement(page).addButton).toHaveCount(0);
             await expect(page.getByText('This could not be loaded')).toBeVisible();
@@ -300,18 +304,30 @@ test.describe('Payment methods management', () => {
                 mocks: { paymentMethods: { status: 500, body: { message: 'Boom' } } },
             });
 
-            // Asserted at error level rather than by code: this one reaches the host as
-            // `UNHANDLED_ERROR` while a failing customer reaches it as `INITIAL_DATA_LOAD_FAILED`,
-            // and which of the two a host sees is not something it can act on differently.
+            // An empty list would read as "you have none", which is not what happened.
+            await expect(page.locator('.sv-payment-methods-management__list-error')).toBeVisible();
+            // Adding one still works: only reading the stored ones failed.
+            await expect(paymentMethodsManagement(page).addButton).toBeVisible();
             await expect
-                .poll(async () => (await hostEvents(page)).logs.map(({ level }) => level))
-                .toContain('error');
+                .poll(() => logsReported(page))
+                .toContain('error:PAYMENT_METHODS_LOAD_FAILED');
+            // The endpoint too, since the request service names the call and the code does not.
+            await expect
+                .poll(() => pathsReported(page))
+                .toContain(`error:${ENDPOINTS.paymentMethods.path}`);
         });
 
         test('refuses a portal object meant for another screen', async ({ page }) => {
             api = await mountPaymentMethodsManagement(page, {
                 portalObject: aCustomerPortalObject({ type: 'INIT_PRICING_PLAN_SUBSCRIPTION' }),
             });
+
+            // The refusal itself first: `page.goto` resolves on the load event, before the
+            // element has mounted anything, so the absences below hold for a page that has not
+            // booted yet.
+            await expect.poll(() => logsReported(page)).toContain('error:PORTAL_TYPE_NOT_ALLOWED');
+            // The element refuses above the session, so the token is never exchanged either.
+            expect(api.calls('accessToken')).toEqual([]);
 
             await expect(paymentMethodsManagement(page).addButton).toHaveCount(0);
             expect(api.calls('customer')).toEqual([]);

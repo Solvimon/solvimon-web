@@ -80,6 +80,7 @@ const NAME_FIELDS = {
 
 /** The form fields each customer path of `missing_fields` stands for. */
 const MISSING_FIELD_PATHS: Record<string, TextField[]> = {
+    type: ['type'],
     email: ['email'],
     'organization.legal_name': ['companyLegalName'],
     'organization.registration_number': ['companyRegistrationNumber'],
@@ -152,15 +153,29 @@ export function getCustomerEdit(
         return Object.keys(parts).length ? parts : undefined;
     };
 
+    // A type the buyer picked travels without a block of either type: the API clears the other
+    // type's block when the type changes, and refuses one sent for a type the customer no longer
+    // has. What they fill in for the new type follows on the next save. Anything that belongs to
+    // no type, such as the email, still rides along, so a refused type holds nothing else back.
+    const pickedType =
+        display.customer_type === 'EDITABLE' && form.type && form.type !== customer.type
+            ? form.type
+            : undefined;
+
     const edit: CheckoutSessionCustomerPatch = {};
+    if (pickedType) {
+        edit.type = pickedType;
+        fields.push('type');
+    }
     const email = isEditable('email', ['email']) ? changedTo('email') : undefined;
     if (email) edit.email = email;
 
-    const address = isEditable('address', Object.values(ADDRESS_FIELDS))
-        ? changedAddress()
-        : undefined;
+    const address =
+        !pickedType && customer.type && isEditable('address', Object.values(ADDRESS_FIELDS))
+            ? changedAddress()
+            : undefined;
 
-    if (customer.type === 'INDIVIDUAL') {
+    if (!pickedType && customer.type === 'INDIVIDUAL') {
         const name = isEditable('customer_details', Object.values(NAME_FIELDS))
             ? changedName()
             : undefined;
@@ -170,7 +185,7 @@ export function getCustomerEdit(
                 ...(address && { residential_address: address }),
             };
         }
-    } else {
+    } else if (!pickedType && customer.type === 'ORGANIZATION') {
         const legalName = isEditable('customer_details', ['companyLegalName'])
             ? changedTo('companyLegalName')
             : undefined;

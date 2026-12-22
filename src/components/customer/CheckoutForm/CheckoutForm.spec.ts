@@ -25,6 +25,7 @@ const mountForm = (
         readOnly = false,
         display = undefined as CheckoutFormDisplay | undefined,
         isTypeLocked = false,
+        title = undefined as string | undefined,
         alsoRequired = [] as (keyof CheckoutFormState)[],
     } = {},
 ) => {
@@ -57,6 +58,7 @@ const mountForm = (
                                 readOnly,
                                 display,
                                 isTypeLocked,
+                                title,
                             }),
                         ),
                     );
@@ -443,6 +445,97 @@ describe('CheckoutForm', () => {
             expect(fieldRoot(wrapper, 'legal_name').exists()).toBe(true);
         });
 
+        it('renders no customer information block when it would be empty', () => {
+            // An empty bordered box under a heading tells the customer about the fields the
+            // merchant took out, which is what hiding them was for.
+            const { wrapper } = mountForm(organization, {
+                display: { email: 'HIDDEN', address: 'HIDDEN', customer_details: 'EDITABLE' },
+            });
+
+            expect(wrapper.text()).not.toContain('Customer information');
+            expect(wrapper.find('section').exists()).toBe(false);
+            expect(fieldRoot(wrapper, 'legal_name').exists()).toBe(true);
+        });
+
+        it('keeps the block for whichever of its fields is left', () => {
+            const withEmail = mountForm(organization, {
+                display: { email: 'READ_ONLY', address: 'HIDDEN' },
+            });
+            const withCountry = mountForm(organization, {
+                display: { email: 'HIDDEN', address: 'EDITABLE' },
+            });
+
+            expect(withEmail.wrapper.text()).toContain('Customer information');
+            expect(withCountry.wrapper.text()).toContain('Customer information');
+        });
+
+        it('renders no form at all when it holds nothing', () => {
+            // A session can keep a customer for their shipping addresses alone, which are a block
+            // of their own. An empty form would still take a row of the column, gap and all.
+            const { wrapper } = mountForm(organization, {
+                isTypeLocked: true,
+                display: {
+                    email: 'HIDDEN',
+                    address: 'HIDDEN',
+                    customer_details: 'HIDDEN',
+                    tax_ids: 'HIDDEN',
+                    customer_type: 'HIDDEN',
+                },
+            });
+
+            expect(wrapper.find('form').exists()).toBe(false);
+        });
+
+        it('keeps naming the customer when their block is gone', () => {
+            // A session with several customers names each form. That name is the title of the
+            // block that is no longer rendered, so without this the forms run together unlabelled.
+            const { wrapper } = mountForm(organization, {
+                title: 'Acme B.V.',
+                isTypeLocked: true,
+                display: { email: 'HIDDEN', address: 'HIDDEN', customer_details: 'EDITABLE' },
+            });
+
+            expect(wrapper.text()).toContain('Acme B.V.');
+            expect(wrapper.text()).not.toContain('Customer information');
+        });
+
+        it('leaves the naming to the block that holds it while it renders', () => {
+            const { wrapper } = mountForm(organization, {
+                title: 'Acme B.V.',
+                isTypeLocked: true,
+                display: { email: 'EDITABLE', customer_details: 'EDITABLE' },
+            });
+
+            expect(wrapper.findAll('h2').filter((h) => h.text() === 'Acme B.V.')).toHaveLength(1);
+        });
+
+        it('leaves a form that was told nothing about its fields alone', () => {
+            expect(mountForm(organization).wrapper.text()).toContain('Customer information');
+        });
+
+        describe('once the checkout is paid', () => {
+            it('shows nothing of the groups that were hidden', () => {
+                const { wrapper } = mountForm(organization, {
+                    readOnly: true,
+                    display: { email: 'HIDDEN', address: 'HIDDEN', customer_details: 'EDITABLE' },
+                });
+
+                expect(wrapper.text()).not.toContain('jane@example.com');
+                expect(wrapper.text()).not.toContain('Netherlands');
+                expect(wrapper.text()).not.toContain('Customer information');
+            });
+
+            it('still sums up what the customer was shown', () => {
+                const { wrapper } = mountForm(organization, {
+                    readOnly: true,
+                    display: { email: 'READ_ONLY', address: 'HIDDEN' },
+                });
+
+                expect(wrapper.text()).toContain('jane@example.com');
+                expect(wrapper.text()).not.toContain('Netherlands');
+            });
+        });
+
         it('does not require a field the customer cannot edit', async () => {
             const { checkoutForm } = mountForm(
                 { type: 'ORGANIZATION' },
@@ -631,6 +724,65 @@ describe('CheckoutForm', () => {
 
             expect(fieldRoot(wrapper, 'address_line_1').exists()).toBe(true);
             expect(wrapper.text()).not.toContain('More billing details');
+        });
+    });
+
+    describe('with the customer type for the buyer to pick', () => {
+        const radios = (wrapper: ReturnType<typeof mountForm>['wrapper']) =>
+            wrapper.findAll('input[type="radio"]');
+
+        it('offers both types with neither picked, and asks nothing that belongs to one', () => {
+            const { wrapper } = mountForm(
+                { type: undefined, email: 'jane@example.com', country: 'NL' as CountryCode },
+                { display: { customer_type: 'EDITABLE', customer_details: 'EDITABLE' } },
+            );
+
+            expect(wrapper.text()).toContain('An individual');
+            expect(wrapper.text()).toContain('A company');
+            expect(
+                radios(wrapper).map((radio) => (radio.element as HTMLInputElement).checked),
+            ).toStrictEqual([false, false]);
+            expect(fieldRoot(wrapper, 'legal_name').exists()).toBe(false);
+            expect(fieldRoot(wrapper, 'first_name').exists()).toBe(false);
+        });
+
+        it("asks for the company's details once the buyer picks a company", async () => {
+            const { wrapper, checkoutForm } = mountForm(
+                { type: undefined, email: 'jane@example.com', country: 'NL' as CountryCode },
+                { display: { customer_type: 'EDITABLE', customer_details: 'EDITABLE' } },
+            );
+
+            await radios(wrapper)[1].setValue();
+
+            expect(checkoutForm.form.value.type).toBe('ORGANIZATION');
+            expect(fieldRoot(wrapper, 'legal_name').exists()).toBe(true);
+        });
+
+        it('shows a type it may not change as text, without the choice', () => {
+            const { wrapper } = mountForm(
+                { type: 'ORGANIZATION', email: 'jane@example.com', country: 'NL' as CountryCode },
+                {
+                    display: {
+                        customer_type: 'READ_ONLY',
+                        customer_details: 'HIDDEN',
+                        tax_ids: 'HIDDEN',
+                    },
+                    isTypeLocked: true,
+                },
+            );
+
+            expect(wrapper.text()).toContain('A company');
+            expect(radios(wrapper)).toHaveLength(0);
+        });
+
+        it('shows neither the choice nor the type when the type is hidden', () => {
+            const { wrapper } = mountForm(
+                { type: 'ORGANIZATION', email: 'jane@example.com', country: 'NL' as CountryCode },
+                { display: { customer_type: 'HIDDEN' }, isTypeLocked: true },
+            );
+
+            expect(wrapper.text()).not.toContain('A company');
+            expect(radios(wrapper)).toHaveLength(0);
         });
     });
 

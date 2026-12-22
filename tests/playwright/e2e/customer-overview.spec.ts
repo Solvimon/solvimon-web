@@ -3,6 +3,8 @@ import type { ApiMock } from '../support/api-mock';
 import {
     customerOverview,
     hostEvents,
+    codesReported,
+    logsReported,
     mountCustomerOverview,
     type MountOptions,
 } from '../support/customerOverview';
@@ -390,6 +392,14 @@ test.describe('Customer overview', () => {
             await expect(page.getByText(/could not load wallet balances/i)).toBeVisible();
             await expect(customerOverview(page).invoices).toBeVisible();
             await expect(customerOverview(page).billingInformation).toBeVisible();
+            // The screen handled it, so the host is not told its initial load failed. One read is
+            // enough: the notice above only renders once the load has settled, which is after the
+            // report a failed load would have made.
+            expect(await codesReported(page)).not.toContain('INITIAL_DATA_LOAD_FAILED');
+            // And the one entry it does get is a warning, not something to be paged for: the
+            // customer has already been told, by the block that asked for the balances.
+            expect(await logsReported(page)).toContain('warn:REQUEST_FAILED');
+            expect(await logsReported(page)).not.toContain('error:REQUEST_FAILED');
         });
 
         test('says so when the subscriptions cannot be loaded', async ({ page }) => {
@@ -405,14 +415,35 @@ test.describe('Customer overview', () => {
             );
         });
 
+        test('says the stored methods could not be read, rather than showing none', async ({
+            page,
+        }) => {
+            api = await mountLoaded(page, {
+                mocks: { paymentMethods: { status: 500, body: { message: 'Boom' } } },
+            });
+            const methods = customerOverview(page).paymentMethods;
+
+            await expect(methods).toContainText(/could not be loaded/i);
+            await expect(methods).not.toContainText(/any payment methods yet/i);
+            await expect
+                .poll(() => logsReported(page))
+                .toContain('error:PAYMENT_METHODS_LOAD_FAILED');
+        });
+
         test('reports invoices that cannot be loaded', async ({ page }) => {
             api = await mountCustomerOverview(page, {
                 mocks: { invoices: { status: 500, body: { message: 'Boom' } } },
             });
 
-            await expect
-                .poll(async () => (await hostEvents(page)).logs.map(({ level }) => level))
-                .toContain('error');
+            // The screen says so first, so the log below belongs to a screen that did mount.
+            await expect(customerOverview(page).invoices).toContainText(
+                /could not load your invoices/i,
+            );
+            // `REQUEST_FAILED` rather than `INITIAL_DATA_LOAD_FAILED`: the list is the screen's own
+            // block, which renders its failure and does not take the load down with it, so the
+            // request service is the only thing that reports this one.
+            await expect.poll(() => logsReported(page)).toContain('error:REQUEST_FAILED');
+            expect(await logsReported(page)).not.toContain('error:INITIAL_DATA_LOAD_FAILED');
         });
 
         test('says so when the next invoices cannot be loaded, and lets the customer retry', async ({
@@ -470,6 +501,13 @@ test.describe('Customer overview', () => {
             api = await mountCustomerOverview(page, {
                 portalObject: aCustomerPortalObject({ type: 'INIT_PRICING_PLAN_SUBSCRIPTION' }),
             });
+
+            // The refusal itself first: `page.goto` resolves on the load event, before the
+            // element has mounted anything, so the absences below hold for a page that has not
+            // booted yet.
+            await expect.poll(() => logsReported(page)).toContain('error:PORTAL_TYPE_NOT_ALLOWED');
+            // The element refuses above the session, so the token is never exchanged either.
+            expect(api.calls('accessToken')).toEqual([]);
 
             await expect(customerOverview(page).screen).toHaveCount(0);
             expect(api.calls('customer')).toEqual([]);

@@ -3,6 +3,7 @@ import type { ApiMock } from '../support/api-mock';
 import {
     checkout,
     hostEvents,
+    logsReported,
     mountCheckout,
     stripeElementsOptions,
     stripeElementsUpdates,
@@ -253,9 +254,7 @@ test.describe('Checkout', () => {
 
             // Dropped rather than passed on, and the country is looked up instead.
             await expect(checkout(page).country).toHaveAttribute('placeholder', 'Belgium');
-            expect((await hostEvents(page)).logs.map(({ code }) => code)).toContain(
-                'INVALID_COUNTRY_CODE',
-            );
+            expect(await logsReported(page)).toContain('error:INVALID_COUNTRY_CODE');
             expect(api.calls('geoLocation').length).toBeGreaterThan(0);
             expect(api.lastCall('paymentMethodOptions')?.body).toMatchObject({ country: 'BE' });
         });
@@ -267,9 +266,7 @@ test.describe('Checkout', () => {
 
             await expect(checkout(page).email).toHaveValue('');
             await expect(checkout(page).email).toBeEnabled();
-            expect((await hostEvents(page)).logs.map(({ code }) => code)).toContain(
-                'INVALID_EMAIL',
-            );
+            expect(await logsReported(page)).toContain('error:INVALID_EMAIL');
         });
 
         test('applies a coupon code passed in the query string', async ({ page }) => {
@@ -968,8 +965,7 @@ test.describe('Checkout', () => {
             await api.waitForCall('authorizePayment');
 
             await expect(checkout(page).paid).toHaveCount(0);
-            const { logs } = await hostEvents(page);
-            expect(logs.map(({ code }) => code)).toContain('PAYMENT_AUTHORIZATION_FAILED');
+            expect(await logsReported(page)).toContain('error:PAYMENT_AUTHORIZATION_FAILED');
         });
 
         test('authorizes once however often the customer submits', async ({ page }) => {
@@ -1290,9 +1286,7 @@ test.describe('Checkout', () => {
                 mocks: { subscription: { status: 404, body: { message: 'Not found' } } },
             });
 
-            await expect
-                .poll(async () => (await hostEvents(page)).logs.map(({ code }) => code))
-                .toContain('SUBSCRIPTION_LOAD_FAILED');
+            await expect.poll(() => logsReported(page)).toContain('error:SUBSCRIPTION_LOAD_FAILED');
             await expect(checkout(page).submit).toHaveCount(0);
             // Nothing can be priced without it, so the screen says so rather than stay a skeleton.
             await expect(checkout(page).unavailable).toBeVisible();
@@ -1305,8 +1299,7 @@ test.describe('Checkout', () => {
             });
 
             await expect(checkout(page).unavailable).toBeVisible();
-            const { logs } = await hostEvents(page);
-            expect(logs.map(({ code }) => code)).toContain('RESOURCE_REVOKED');
+            expect(await logsReported(page)).toContain('error:RESOURCE_REVOKED');
             expect(api.calls('subscription')).toEqual([]);
         });
 
@@ -1316,9 +1309,7 @@ test.describe('Checkout', () => {
                 configuration: { email: 'customer@example.com', countryCode: 'NL' },
             });
 
-            await expect
-                .poll(async () => (await hostEvents(page)).logs.map(({ code }) => code))
-                .toContain('PORTAL_TYPE_NOT_ALLOWED');
+            await expect.poll(() => logsReported(page)).toContain('error:PORTAL_TYPE_NOT_ALLOWED');
             await expect(checkout(page).form).toHaveCount(0);
             expect(api.calls('subscription')).toEqual([]);
 
@@ -1339,9 +1330,7 @@ test.describe('Checkout', () => {
                 mocks: { accessToken: { status: 401, body: { message: 'Unauthorized' } } },
             });
 
-            await expect
-                .poll(async () => (await hostEvents(page)).logs.map(({ code }) => code))
-                .toContain('INVALID_TOKEN');
+            await expect.poll(() => logsReported(page)).toContain('error:INVALID_TOKEN');
             await expect(checkout(page).unavailable).toBeVisible();
             // Nothing is rendered without a token, so nothing is requested with one either.
             await expect(checkout(page).form).toHaveCount(0);
@@ -1361,9 +1350,7 @@ test.describe('Checkout', () => {
                 },
             });
 
-            await expect
-                .poll(async () => (await hostEvents(page)).logs.map(({ code }) => code))
-                .toContain('PORTAL_TOKEN_UNAVAILABLE');
+            await expect.poll(() => logsReported(page)).toContain('error:PORTAL_TOKEN_UNAVAILABLE');
             await page.locator('.sv-portal-unverified').getByRole('button').click();
 
             await expect(checkout(page).form).toBeVisible();

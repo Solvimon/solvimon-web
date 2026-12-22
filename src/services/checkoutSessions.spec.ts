@@ -140,6 +140,8 @@ describe('toCheckoutSessionPatch', () => {
         expect(body.checkout_session.customers).toStrictEqual([
             {
                 customer: {
+                    // Sent only where the session lets the buyer pick it, which the edit decides.
+                    type: 'ORGANIZATION',
                     email: 'a@b.test',
                     individual: {
                         name: { first_name: 'Ada' },

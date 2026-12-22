@@ -308,8 +308,12 @@ export type WarnCode =
  * The portal_url's scope does not allow what was asked: a request the SDK did not send, an
  * action it did not offer, or an element it did not render.
  */
- | 'PORTAL_SCOPE_DENIED' | 'ACTIVE_SCHEDULE_NOT_FOUND' | 'MISSING_REQUIRED_PROPERTIES' | 'UI_COMPONENT_RECOVERED' | 'ADYEN_INVALID_CONFIGURATION' | 'PAYMENT_INTEGRATION_NOT_RENDERABLE' | 'APPLE_PAY_FORM_INCOMPLETE' | 'CHECKOUT_FORM_STATE_NOT_SAVED' | 'CHECKOUT_SESSION_CLOSED' | 'CHECKOUT_SESSION_UPDATE_REFUSED' | 'CHECKOUT_SESSION_EDIT_NOT_APPLIED' | 'CHECKOUT_SESSION_SEVERAL_INVOICES' | 'CHECKOUT_SESSION_COMPLETION_CHECK_FAILED' | 'INVOICE_PREVIEW_SKIPPED' | 'RECURRING_AMOUNT_UNRESOLVED' | 'ON_DEMAND_CHARGE_REFUSED' | 'INVOICE_NO_LONGER_PAYABLE' | 'PAYMENT_OUTCOME_UNCONFIRMED' | 'PROMOTION_CODE_REJECTED' | 'TRANSLATION_LOAD_FAILED' | 'UNSUPPORTED_LOCALE';
-export type ErrorCode = 'REQUEST_FAILED' | 'UNHANDLED_ERROR' | 'RESOURCE_REVOKED' | 'PORTAL_TYPE_NOT_ALLOWED' | 'INVALID_EMAIL' | 'INVALID_COUNTRY_CODE' | 'PAYMENT_INTEGRATION_INITIALIZATION_FAILED' | 'PAYMENT_AUTHORIZATION_FAILED' | 'TOKENIZATION_FAILED' | 'INVALID_TOKEN' | 'SESSION_EXPIRED' | 'PORTAL_URL_EXPIRED' | 'PORTAL_URL_REVOKED' | 'PORTAL_TOKEN_UNAVAILABLE' | 'INVALID_REDIRECT_RESULT' | 'PAYMENT_DETAILS_CALL_FAILED' | 'PAYMENT_METHOD_OPTIONS_LOAD_FAILED' | 'NO_PAYMENT_METHODS_AVAILABLE' | 'INTEGRATION_ERROR' | 'APPLE_PAY_ERROR' | 'APPLE_PAY_AUTHORIZATION_FAILED' | 'PROMOTION_CODE_APPLY_FAILED' | 'PROMOTION_CODE_REMOVE_FAILED' | 'SUBSCRIPTION_UPDATE_FAILED' | 'SHIPPED_SUBSCRIPTIONS_LOAD_FAILED' | 'SHIPPING_ADDRESSES_LOAD_FAILED' | 'SHIPPING_ADDRESS_SAVE_FAILED' | 'SHIPPING_ADDRESS_DELETE_FAILED' | 'SUBSCRIPTION_PLAN_CHANGE_FAILED' | 'SUBSCRIPTION_PAYMENT_METHOD_UPDATE_FAILED' | 'PRICING_PLAN_GROUP_LOAD_FAILED' | 'PAYMENT_ACCEPTORS_LOAD_FAILED' | 'PAYMENT_ACCEPTOR_SAVE_FAILED' | 'PAYMENT_ACCEPTOR_DELETE_FAILED' | 'SUBSCRIPTION_PAYMENT_ACCEPTORS_SAVE_FAILED' | 'SUBSCRIPTION_CANCELLATION_FAILED' | 'INITIAL_DATA_LOAD_FAILED' | 'SUBSCRIPTION_LOAD_FAILED' | 'CHECKOUT_SESSION_LOAD_FAILED' | 'CHECKOUT_SESSION_UPDATE_FAILED' | 'INVOICE_PREVIEW_FAILED' | 'TOP_UP_FAILED' | 'ON_DEMAND_ITEMS_LOAD_FAILED' | 'ON_DEMAND_CHARGE_FAILED' | 'AUTO_TOP_UP_SAVE_FAILED' | 'AUTO_TOP_UP_CANCELLATION_FAILED' | 'REQUEST_PARSE_FAILED' | 'ADYEN_SUBMIT_FAILED' | 'STRIPE_SUBMIT_FAILED' | 'STRIPE_CONFIRMATION_TOKEN_FAILED' | 'STRIPE_ACTION_FAILED' | 'STRIPE_REDIRECT_RETURN_FAILED' | 'ADYEN_PAYMENT_FAILED' | 'PAYMENT_DETAILS_REJECTED' | 'PAYMENT_ACCEPTOR_MISSING';
+ | 'PORTAL_SCOPE_DENIED' | 'ACTIVE_SCHEDULE_NOT_FOUND' | 'MISSING_REQUIRED_PROPERTIES' | 'UI_COMPONENT_RECOVERED' | 'ADYEN_INVALID_CONFIGURATION' | 'PAYMENT_INTEGRATION_NOT_RENDERABLE' | 'APPLE_PAY_FORM_INCOMPLETE'
+/** The buyer's device has no Apple Pay. A domain it is not registered for is `APPLE_PAY_ERROR`. */
+ | 'APPLE_PAY_UNAVAILABLE' | 'CHECKOUT_FORM_STATE_NOT_SAVED' | 'CHECKOUT_SESSION_CLOSED' | 'CHECKOUT_SESSION_UPDATE_REFUSED' | 'CHECKOUT_SESSION_EDIT_NOT_APPLIED' | 'CHECKOUT_SESSION_SEVERAL_INVOICES' | 'CHECKOUT_SESSION_COMPLETION_CHECK_FAILED' | 'INVOICE_PREVIEW_SKIPPED' | 'RECURRING_AMOUNT_UNRESOLVED' | 'ON_DEMAND_CHARGE_REFUSED' | 'INVOICE_NO_LONGER_PAYABLE' | 'PAYMENT_OUTCOME_UNCONFIRMED' | 'PROMOTION_CODE_REJECTED' | 'TRANSLATION_LOAD_FAILED' | 'UNSUPPORTED_LOCALE';
+export type ErrorCode = 'REQUEST_FAILED' | 'UNHANDLED_ERROR' | 'RESOURCE_REVOKED' | 'PORTAL_TYPE_NOT_ALLOWED' | 'INVALID_EMAIL' | 'INVALID_COUNTRY_CODE' | 'PAYMENT_INTEGRATION_INITIALIZATION_FAILED' | 'PAYMENT_AUTHORIZATION_FAILED' | 'TOKENIZATION_FAILED' | 'INVALID_TOKEN' | 'SESSION_EXPIRED' | 'PORTAL_URL_EXPIRED' | 'PORTAL_URL_REVOKED' | 'PORTAL_TOKEN_UNAVAILABLE' | 'INVALID_REDIRECT_RESULT' | 'PAYMENT_DETAILS_CALL_FAILED' | 'COLLECTION_LOAD_FAILED' | 'PAYMENT_METHODS_LOAD_FAILED' | 'PAYMENT_METHOD_OPTIONS_LOAD_FAILED' | 'NO_PAYMENT_METHODS_AVAILABLE' | 'INTEGRATION_ERROR' | 'APPLE_PAY_ERROR' | 'APPLE_PAY_AUTHORIZATION_FAILED' | 'PROMOTION_CODE_APPLY_FAILED' | 'PROMOTION_CODE_REMOVE_FAILED' | 'SUBSCRIPTION_UPDATE_FAILED' | 'SHIPPED_SUBSCRIPTIONS_LOAD_FAILED' | 'SHIPPING_ADDRESSES_LOAD_FAILED' | 'SHIPPING_ADDRESS_SAVE_FAILED' | 'SHIPPING_ADDRESS_DELETE_FAILED' | 'SUBSCRIPTION_PLAN_CHANGE_FAILED' | 'SUBSCRIPTION_PAYMENT_METHOD_UPDATE_FAILED' | 'PRICING_PLAN_GROUP_LOAD_FAILED' | 'PAYMENT_ACCEPTORS_LOAD_FAILED' | 'PAYMENT_ACCEPTOR_SAVE_FAILED' | 'PAYMENT_ACCEPTOR_DELETE_FAILED' | 'SUBSCRIPTION_PAYMENT_ACCEPTORS_SAVE_FAILED' | 'SUBSCRIPTION_CANCELLATION_FAILED' | 'INITIAL_DATA_LOAD_FAILED'
+/** The entry chunk itself never loaded, so no screen was ever drawn to ask for data. */
+ | 'ENTRY_LOAD_FAILED' | 'SUBSCRIPTION_LOAD_FAILED' | 'CHECKOUT_SESSION_LOAD_FAILED' | 'CHECKOUT_SESSION_UPDATE_FAILED' | 'INVOICE_PREVIEW_FAILED' | 'TOP_UP_FAILED' | 'ON_DEMAND_ITEMS_LOAD_FAILED' | 'ON_DEMAND_CHARGE_FAILED' | 'AUTO_TOP_UP_SAVE_FAILED' | 'AUTO_TOP_UP_CANCELLATION_FAILED' | 'REQUEST_PARSE_FAILED' | 'ADYEN_SUBMIT_FAILED' | 'STRIPE_SUBMIT_FAILED' | 'STRIPE_CONFIRMATION_TOKEN_FAILED' | 'STRIPE_ACTION_FAILED' | 'STRIPE_REDIRECT_RETURN_FAILED' | 'ADYEN_PAYMENT_FAILED' | 'PAYMENT_DETAILS_REJECTED' | 'PAYMENT_ACCEPTOR_MISSING';
 
 // types/components/providers/PortalProvider/PortalProvider.types.d.ts
 import { PortalObject } from '../../../types/checkoutSession';
@@ -407,13 +411,7 @@ export type InternalEnvironment = Exclude<Environment, PublicEnvironment>;
 
 // types/index.d.ts
 export { createSolvimonCore, getRegisteredScreenIds, getRegisteredComponentIds, SolvimonTagConflictError, ACTION_REQUEST_SCOPE_CHECKS, getGrantedFields, getListableSubscriptionStatuses, isGranted, getPortalObjectScope, } from './public/core';
-export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, PortalScope, PortalScopeAction, PortalScopeActionCheck, PortalScopeEditAction, PortalScopeField, PortalScopeCheck, PortalScopeResource, SolvimonMountConfig, CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, ActionRequestDetail, ActionRequestEvent, } from './public/core';
-export type { Amount, CheckoutPagePortalUrl, CheckoutPagePortalUrlPayload, CountryCode, CustomerPortalUrl, CustomerPortalUrlPayload, PlatformBranding, PortalUrl, } from './vendor/@solvimon/solvimon-types/index';
-export type { IntlMessages, Environment } from './public/types';
-export type { SolvimonBranding } from './types/branding';
-export type { SolvimonErrorDetail, SolvimonEventListeners, SolvimonPaymentMethodAddedDetail, SolvimonPaymentAcceptorChangedDetail, SolvimonSubscriptionPaymentAcceptorsChangedDetail, SolvimonInvoiceCreatedDetail, SolvimonPaymentSucceededDetail, SolvimonPaymentSucceededEvent, SolvimonErrorEvent, SolvimonEventMap, } from './public/core/events.types';
-export type { PaymentAcceptorAssignment, PaymentAcceptorsConfiguration, SubscriptionPaymentAcceptorsConfiguration, } from './public/types/paymentAcceptors';
-export type { ExperimentalFeature } from './components/providers/ExperimentalFeatureProvider/ExperimentalFeatureProvider.lib';
+export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, PortalScope, PortalScopeAction, PortalScopeActionCheck, PortalScopeEditAction, PortalScopeField, PortalScopeCheck, PortalScopeResource, SolvimonMountConfig, CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, ActionRequestDetail, ActionRequestEvent, Amount, CheckoutPagePortalUrl, CheckoutPagePortalUrlPayload, CountryCode, CustomerPortalUrl, CustomerPortalUrlPayload, PlatformBranding, PortalUrl, IntlMessages, Environment, SolvimonBranding, SolvimonErrorDetail, SolvimonEventListeners, SolvimonPaymentMethodAddedDetail, SolvimonPaymentAcceptorChangedDetail, SolvimonSubscriptionPaymentAcceptorsChangedDetail, SolvimonInvoiceCreatedDetail, SolvimonPaymentSucceededDetail, SolvimonPaymentSucceededEvent, SolvimonErrorEvent, SolvimonEventMap, PaymentAcceptorAssignment, PaymentAcceptorsConfiguration, SubscriptionPaymentAcceptorsConfiguration, ExperimentalFeature, } from './public/core';
 export { defineSolvimonCheckout } from './public/screens/Checkout/Checkout.entry.ce';
 export { defineSolvimonCheckoutSession } from './public/screens/CheckoutSession/CheckoutSession.entry.ce';
 export { defineSolvimonCustomerOverview } from './public/screens/CustomerOverview/CustomerOverview.entry.ce';
@@ -1349,6 +1347,14 @@ export interface CheckoutConfiguration {
      * pricing and has none of these gets its first.
      */
     enabledPricingIds?: string[];
+    /**
+     * Where a buyer paying by Apple Pay manages the subscription afterwards. Apple shows it in
+     * Wallet, under the subscription, and asks for it on every recurring payment. Defaults to the
+     * origin of the page the element is on, which is the merchant's own site or portal; set it to
+     * the page that actually manages a subscription, such as `https://acme.com/account/billing`.
+     * Changing it after the element has mounted rebuilds the express button with the new page.
+     */
+    managementUrl?: string;
 }
 export interface CheckoutProps {
     configuration?: CheckoutConfiguration;
@@ -1420,6 +1426,11 @@ export interface PayInvoiceProps extends BaseScreenProps {
     paymentMethodOptions?: PaymentMethodOptionsResponse;
     /** The customer's stored methods; those this invoice can be charged to are offered first. */
     paymentMethods?: PaymentMethod[];
+    /**
+     * The stored methods could not be read. Offering only the form would ask a customer who has a
+     * card stored to type another one in.
+     */
+    hasPaymentMethodsError?: boolean;
     paymentAttempts?: Payment[];
     countryCode?: string;
     amount?: Amount;
@@ -1691,7 +1702,7 @@ export declare const CHOOSE_PRICINGS_SCOPE_CHECK: {
 export declare const ACTION_REQUEST_SCOPE_CHECKS: Record<ActionRequestDetail['action'], PortalScopeCheck>;
 
 // types/translations/supported.d.ts
-export const SUPPORTED_LOCALES: readonly ["en-US", "nl-NL", "de-DE", "it-IT", "fr-FR"];
+export const SUPPORTED_LOCALES: readonly ["en-US", "nl-NL", "de-DE", "it-IT", "fr-FR", "es-ES", "ca-ES"];
 
 // types/types/EntryBaseProps.d.ts
 import { PortalObject } from './checkoutSession';
@@ -1739,6 +1750,8 @@ export interface CheckoutSessionPortalObject extends Omit<CreatedCheckoutSession
 }
 export type CheckoutSessionFieldDisplay = 'EDITABLE' | 'READ_ONLY' | 'HIDDEN';
 export interface CheckoutSessionEffectiveDisplay {
+    /** Whether the buyer picks whether they buy as a person or for a company. */
+    customer_type: CheckoutSessionFieldDisplay;
     customer_details: CheckoutSessionFieldDisplay;
     shipping_addresses: CheckoutSessionFieldDisplay;
     address: CheckoutSessionFieldDisplay;
@@ -1749,7 +1762,8 @@ export interface CheckoutSessionEffectiveDisplay {
 /** A customer the session creates when it completes. */
 export interface CheckoutSessionNewCustomer {
     reference: string;
-    type: CheckoutSessionNewCustomerType;
+    /** Absent while the buyer has still to pick one; `missing_fields` then lists it. */
+    type?: CheckoutSessionNewCustomerType;
     email?: string;
     locale?: string;
     timezone?: string;
@@ -1886,10 +1900,15 @@ export interface CheckoutSessionShippingAddressPatch {
     address?: ShippingAddressAddress;
 }
 /**
- * The customer keys a buyer may send: the rest (`type`, `reference`, `locale`, …) is refused, and
- * `null` only clears the lists that take it.
+ * The customer keys a buyer may send: the rest (`reference`, `locale`, …) is refused, and `null`
+ * only clears the lists that take it.
  */
 export interface CheckoutSessionCustomerPatch {
+    /**
+     * Only while `customer_type` is editable. The API clears the other type's block, so the session
+     * has to be read again after sending it; a block of the new type may ride along, never alone.
+     */
+    type?: CheckoutSessionNewCustomerType;
     email?: string;
     custom_fields?: Record<string, unknown>[] | null;
     individual?: {
@@ -2032,6 +2051,7 @@ export * from './types/Product';
 export * from './types/ProductCategory';
 export * from './types/ProductInit';
 export * from './types/ProductItem';
+export * from './types/ProductLimitedTo';
 export * from './types/SeatAssignment';
 export * from './types/ResourceStatus';
 export * from './types/TaxCategory';
@@ -2273,13 +2293,18 @@ export interface ApiErrorReasonDetails {
     query_too_expensive?: ApiErrorQueryTooExpensive;
     invalid_state?: ApiErrorInvalidState;
 }
+/** The kind of entity an error is about, when the body names one, e.g. a refused product item. */
+export interface ApiErrorResource {
+    /** An API object type, e.g. `PRODUCT_ITEM`. */
+    resource_type?: string;
+}
 export type ApiErrorResponse = {
     hasError?: boolean;
     statusCode?: number;
     message: string;
     requestId?: string;
     field?: string;
-} & ApiErrorReasonDetails;
+} & ApiErrorReasonDetails & ApiErrorResource;
 export type ApiSuccessResponse<T> = T;
 export type ApiSuccessCollectionResponse<T> = {
     data: T[];
@@ -2325,8 +2350,8 @@ export type Pagination<OrderBy extends string> = {
 };
 
 // types/vendor/@solvimon/solvimon-types/types/ApiError.d.ts
-import type { ApiErrorInvalidState, ApiErrorReason } from './Api';
-export interface ApiError {
+import type { ApiErrorInvalidState, ApiErrorReason, ApiErrorResource } from './Api';
+export interface ApiError extends ApiErrorResource {
     hasError: boolean;
     statusCode: number;
     message: string;
@@ -2598,6 +2623,7 @@ export interface Band {
     minimum_number?: string;
     maximum_number?: string;
     block_size?: BandNumber | BandAmount;
+    price_size?: BandNumber;
 }
 
 // types/vendor/@solvimon/solvimon-types/types/BaseResourceStatus.d.ts
@@ -4118,6 +4144,7 @@ export type Invoice = WithCustomFields<{
     e_invoices?: EInvoice[];
     delivery_date?: string;
     to_be_reprocessed?: Nullable<boolean>;
+    waiting_for?: InvoiceWaitingFor[];
     pricing_amount_type?: PricingPlan['amount_type'];
     auto_rescues?: {
         provider: string;
@@ -4154,6 +4181,14 @@ export type Invoice = WithCustomFields<{
 export interface InvoiceAutoCollection {
     payment_acceptor_id: string;
     payment_method_type: PaymentMethod['type'];
+}
+export type InvoiceWaitingForType = 'INVOICE' | 'APPROVAL' | 'REPROCESSING' | 'SALES_TAX' | 'ON_HOLD';
+export interface InvoiceWaitingFor {
+    type: InvoiceWaitingForType;
+    blocking: boolean;
+    invoice?: {
+        id: Invoice['id'];
+    };
 }
 export interface LinkedInvoice {
     id: Invoice['id'];
@@ -4289,17 +4324,25 @@ export interface Markup {
     pricings?: Nullable<MarkupItem[]>;
     pricing_items?: Nullable<MarkupItem[]>;
     pricing_item_configs?: Nullable<MarkupItem[]>;
+    products?: Nullable<MarkupItem[]>;
+    product_items?: Nullable<MarkupItem[]>;
+    product_item_meter_property_conditions?: Nullable<MarkupItem[]>;
 }
 
 // types/vendor/@solvimon/solvimon-types/types/MarkupItem.d.ts
 import type { Nullable } from '../utils';
 import type { Amount } from './Amount';
 import type { IndexingRoundingMode } from './IndexingSettings';
+import type { MeterConditionExpression } from './MeterConditions';
 export type MarkupApplyTo = 'LINE' | 'PRICE';
+export type MarkupCombinationMode = 'ADD' | 'REPLACE';
 export interface MarkupItem {
+    id?: string;
     ids?: string[];
+    meter_property_condition_expression?: Nullable<MeterConditionExpression>;
     amount?: Nullable<Amount>;
     percentage?: Nullable<string>;
+    combination_mode?: MarkupCombinationMode;
     apply_to?: MarkupApplyTo;
     rounding_mode?: IndexingRoundingMode;
     number_of_decimals?: number;
@@ -5719,6 +5762,11 @@ export interface PortalUrlLink {
 }
 interface BasePortalUrlPayload {
     type: 'CUSTOMER' | 'INIT_PRICING_PLAN_SUBSCRIPTION';
+    /**
+     * Render the link's pages without the hosted-page chrome, for embedding in your own page.
+     * `false` when omitted. Settable on every portal url type, at create only.
+     */
+    embedded?: boolean;
 }
 interface BasePortalUrl {
     object_type: 'PORTAL_URL';
@@ -5747,7 +5795,7 @@ export interface CustomerPortalUrlPayload extends BasePortalUrlPayload {
         scope?: CustomerPortalScope;
     };
 }
-export interface CustomerPortalUrl extends BasePortalUrl, CustomerPortalUrlPayload {
+export interface CustomerPortalUrl extends BasePortalUrl, Omit<CustomerPortalUrlPayload, 'embedded'> {
     token: string;
     url: string;
     widgets: {
@@ -5774,7 +5822,7 @@ export interface CheckoutPagePortalUrlPayload extends BasePortalUrlPayload {
         use_shipping_addresses?: boolean;
     };
 }
-export interface CheckoutPagePortalUrl extends BasePortalUrl, CheckoutPagePortalUrlPayload {
+export interface CheckoutPagePortalUrl extends BasePortalUrl, Omit<CheckoutPagePortalUrlPayload, 'embedded'> {
 }
 export type PortalUrl = CustomerPortalUrl | CheckoutPagePortalUrl;
 /** A portal_url for paying one invoice; reads and payments use `invoice.id`. */
@@ -5826,6 +5874,11 @@ export type CheckoutSessionCustomer = {
  */
 export interface CheckoutSessionPortalUrlPayload {
     type: 'CHECKOUT_SESSION';
+    /**
+     * Render the link's pages without the hosted-page chrome, for embedding in your own page.
+     * `false` when omitted, and it can not be changed afterwards.
+     */
+    embedded?: boolean;
     checkout_session: {
         success_url?: string;
         customers: CheckoutSessionCustomer[];
@@ -5853,6 +5906,7 @@ export interface CheckoutSessionPortalUrl {
     type: 'CHECKOUT_SESSION';
     status: CheckoutSessionPortalUrlStatus;
     authentication: 'SIGNED_TOKEN';
+    embedded: boolean;
     checkout_session: {
         status: CheckoutSessionStatus;
         locale?: string;
@@ -6294,6 +6348,7 @@ export interface PricingItemConfigWalletGrantCreditsGrant {
     conversion?: PricingItemConfigWalletGrantConversion;
 }
 export type PricingItemConfigWalletGrantSource = 'FIXED' | 'SEAT_POOL' | 'PER_SEAT';
+export type WalletGrantWhen = 'IMMEDIATE' | 'INVOICE_PAID';
 export interface PricingItemConfigWalletGrant {
     wallet_type_id: string;
     wallet_type?: WalletType;
@@ -6301,6 +6356,7 @@ export interface PricingItemConfigWalletGrant {
     credits_grant?: PricingItemConfigWalletGrantCreditsGrant;
     expiry_policy?: PricingItemConfigWalletGrantExpiryPolicy;
     source?: PricingItemConfigWalletGrantSource;
+    grant_when?: WalletGrantWhen;
 }
 export interface SplitPricingMeterProperty {
     id: MeterProperty['id'];
@@ -6969,6 +7025,21 @@ export type ProductItemExtended = ProductItem & {
     };
 };
 
+// types/vendor/@solvimon/solvimon-types/types/ProductLimitedTo.d.ts
+import type { Product } from './Product';
+import type { ProductCategory } from './ProductCategory';
+import type { ProductItem } from './ProductItem';
+export interface ProductLimitedTo {
+    product_category_ids?: string[];
+    product_ids?: string[];
+    product_item_ids?: string[];
+    product_categories?: ProductCategory[];
+    products?: Product[];
+    product_items?: ProductItem[];
+}
+export type ProductLimitedToPayload = Pick<ProductLimitedTo, 'product_category_ids' | 'product_ids' | 'product_item_ids'>;
+export type ProductLimitedToExpandable = 'limited_to.product_category_ids' | 'limited_to.product_ids' | 'limited_to.product_item_ids';
+
 // types/vendor/@solvimon/solvimon-types/types/PromotionCodes.d.ts
 import type { ResourceStatus } from '../index';
 export interface PromotionCode {
@@ -7011,6 +7082,7 @@ export type QuoteTemplatePricingPlanSubscription = {
     renewal_term?: QuoteTemplatePeriod;
     auto_renewal?: boolean;
     billing_time?: BillingTime;
+    billing_period?: QuoteTemplatePeriod | null;
 };
 export type QuoteTemplatePricingPlanSchedule = {
     pricing_plan_version_id?: string;
@@ -7052,6 +7124,7 @@ export type QuoteTemplatePayload = {
         renewal_term?: QuoteTemplatePeriod | null;
         auto_renewal?: boolean | null;
         billing_time?: BillingTime | null;
+        billing_period?: QuoteTemplatePeriod | null;
     };
     quote_version?: QuoteTemplateQuoteVersion;
 };
@@ -7333,6 +7406,7 @@ export interface QuoteInitPayload {
         renewal_term: TimePeriod;
         billing_currency?: PricingPlanSubscription['billing_currency'];
         billing_time?: PricingPlanSubscription['billing_time'];
+        billing_period?: PricingPlanSubscription['billing_period'];
         custom_fields?: CustomFieldPayload[];
     };
     pricing_plan_schedule: Pick<PricingPlanSchedule, 'pricing_plan_version_id' | 'start_at' | 'end_at' | 'enabled_pricings' | 'pricing_currency' | 'billing_period'>;
@@ -7917,7 +7991,7 @@ import type { Amount } from './Amount';
 import type { BillingEntity } from './BillingEntity';
 import type { Customer } from './Customers';
 import type { Invoice } from './Invoice';
-import type { Credits } from './PricingItemConfig';
+import type { Credits, WalletGrantWhen } from './PricingItemConfig';
 import type { ProductItem } from './ProductItem';
 import type { ResourceStatus } from './ResourceStatus';
 import type { Wallet, WalletBalanceValue, WalletGrantSource } from './Wallet';
@@ -7939,6 +8013,7 @@ export interface WalletGrant {
     type: WalletGrantType;
     created_at: string;
     source?: WalletGrantSource;
+    grant_when?: WalletGrantWhen;
     origin?: WalletGrantOrigin;
     seat?: {
         customer_id: Customer['id'];
@@ -7962,6 +8037,7 @@ export interface WalletGrantsQueryParams {
 }
 
 // types/vendor/@solvimon/solvimon-types/types/WalletType.d.ts
+import type { ProductLimitedTo, ProductLimitedToExpandable } from './ProductLimitedTo';
 import type { TaxCategory } from './TaxCategory';
 export type WalletTypeStatus = 'DRAFT' | 'ACTIVE' | 'INACTIVE' | 'DEPRECATED' | 'ARCHIVED';
 export type WalletTypeType = 'CREDIT' | 'BALANCE';
@@ -7997,6 +8073,8 @@ export interface WalletTypeBalance {
     default_currency?: string;
     auto_settlement?: WalletTypeBalanceAutoSettlement;
 }
+export type WalletTypeLimitedTo = ProductLimitedTo;
+export type WalletTypeExpandable = ProductLimitedToExpandable;
 interface WalletTypeBase {
     object_type: 'WALLET_TYPE';
     id: string;
@@ -8013,13 +8091,21 @@ export type WalletTypeWithCredit = WalletTypeBase & {
     type: 'CREDIT';
     credit: WalletTypeCredit;
     balance?: never;
+    limited_to?: WalletTypeLimitedTo;
 };
 export type WalletTypeWithBalance = WalletTypeBase & {
     type: 'BALANCE';
     balance: WalletTypeBalance;
     credit?: never;
+    limited_to?: never;
 };
 export type WalletType = WalletTypeWithCredit | WalletTypeWithBalance;
+export interface GetWalletTypesParams {
+    statuses?: WalletTypeStatus[];
+    page?: number;
+    limit?: number;
+    expand?: WalletTypeExpandable[];
+}
 export {};
 
 // types/vendor/@solvimon/solvimon-types/types/Webhook.d.ts
@@ -8409,6 +8495,11 @@ export interface IntlProviderProps {
      * @default true
      */
     showTimezones?: boolean;
+    /**
+     * How amounts name their currency: '$1,000.00' (symbol) or 'USD 1,000.00' (code)
+     * @default 'symbol'
+     */
+    currencyDisplay?: 'symbol' | 'code';
 }
 export type FormatMessage = ({ id, defaultMessage, description, }: {
     id: string;

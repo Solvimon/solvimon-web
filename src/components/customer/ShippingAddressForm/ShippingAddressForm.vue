@@ -6,7 +6,7 @@ import { useShippingAddressFields } from './useShippingAddressFields';
 import type { CheckoutFormState } from '@/components/customer/CheckoutForm/CheckoutForm.types';
 import { toShippingAddressDetails } from '@/components/customer/CheckoutForm/CheckoutForm.lib';
 import { randomUuid } from '@/utils/randomUuid';
-import { toAddress } from '@/utils/shippingAddress';
+import { toAddress, toRecipientFormState } from '@/utils/shippingAddress';
 import type { CreateShippingAddressPayload, ShippingAddress } from '@/types/shippingAddress';
 import { isCountryCode } from '@/utils/countryCode';
 
@@ -36,30 +36,11 @@ const fromCustomer = (): Partial<CheckoutFormState> => ({
     }),
 });
 
-const fromAddress = ({
-    recipient = {},
-    ...stored
-}: ShippingAddress): Partial<CheckoutFormState> => {
-    const address = toAddress(stored.address);
-    const country = isCountryCode(address.country) ? address.country : customerCountry;
-
-    return {
-        type: recipient.type ?? customer.type,
-        email: recipient.email || customer.email,
-        country,
-        shippingCountry: country,
-        companyLegalName: recipient.organization?.company_name,
-        shippingAttentionName: recipient.organization?.attention_name ?? undefined,
-        shippingFirstName: recipient.individual?.name?.first_name,
-        shippingLastName: recipient.individual?.name?.last_name,
-        shippingAddressLine1: address.line1,
-        shippingAddressLine2: address.line2,
-        shippingPostalCode: address.postal_code,
-        shippingCity: address.city,
-        shippingState: address.state,
-        shippingPhoneNumber: recipient.phone_number || undefined,
-    };
-};
+const fromAddress = ({ recipient, address }: ShippingAddress): Partial<CheckoutFormState> =>
+    toRecipientFormState(
+        { recipient, address: toAddress(address) },
+        { type: customer.type, email: customer.email, country: customerCountry },
+    );
 
 const fields = useShippingAddressFields(
     props.address ? fromAddress(props.address) : fromCustomer(),

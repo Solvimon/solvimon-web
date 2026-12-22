@@ -93,6 +93,8 @@ export function scanLogCodes(srcDir, baseDir = ROOT) {
  */
 const DESCRIPTION_OVERRIDES = {
     UNHANDLED_ERROR: 'An error that reached the SDK with no more specific code',
+    // Reported straight to `onLog` from outside the component tree: there is no logger yet.
+    ENTRY_LOAD_FAILED: 'Failed to load the entry for a screen or component',
 };
 
 /** Shown for a code the contract declares but nothing emits. */

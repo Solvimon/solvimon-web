@@ -395,6 +395,18 @@
     "defaultMessage": "Billing country",
     "description": "Placeholder of the billing country select while no country is chosen"
   },
+  "checkout.customer_type.individual": {
+    "defaultMessage": "An individual",
+    "description": "Option for a customer buying for themselves rather than for a company"
+  },
+  "checkout.customer_type.label": {
+    "defaultMessage": "I am buying as",
+    "description": "Label above the choice between buying as a person and buying for a company"
+  },
+  "checkout.customer_type.organization": {
+    "defaultMessage": "A company",
+    "description": "Option for a customer buying on behalf of a company"
+  },
   "checkout.customize_plan_block.title": {
     "defaultMessage": "Customize plan",
     "description": "The title of the customize plan block in the checkout form"
@@ -549,7 +561,7 @@
   },
   "checkout.order_summary_block.usage.rate_per_block": {
     "defaultMessage": "{amount} / {blockSize} {unit}",
-    "description": "A usage price per block of units, e.g. \"$0.02 / 1M tokens\""
+    "description": "A usage price for a number of units, per block or exact, e.g. \"$0.02 / 1M tokens\""
   },
   "checkout.order_summary_block.usage.rate_per_unit": {
     "defaultMessage": "{amount} / {unit}",
@@ -1147,6 +1159,10 @@
     "defaultMessage": "Available on demand items",
     "description": "Title for the block that offers the on-demand items of a subscription"
   },
+  "on_demand_payment_modal.abandon_button.label": {
+    "defaultMessage": "Stop and close",
+    "description": "Label of the button that leaves a payment step the gateway is waiting on the customer for"
+  },
   "pay_button.label.amount_and_payment_method": {
     "defaultMessage": "Pay {amount} with {type}",
     "description": "The label for the pay button when both the amount and the payment method are known"
@@ -1630,6 +1646,10 @@
   "payments.sepa_mandate.title": {
     "defaultMessage": "SEPA Direct Debit mandate — recurring payments",
     "description": "Title of the SEPA direct debit mandate shown inside the SEPA payment form"
+  },
+  "payments.stored_methods_load_failed": {
+    "defaultMessage": "Your saved payment methods could not be loaded. Please try again later.",
+    "description": "Shown in place of the payment methods a customer stored before, when reading them failed"
   },
   "portal.not_available.description": {
     "defaultMessage": "Contact customer support if you think this is a mistake.",

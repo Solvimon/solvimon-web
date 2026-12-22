@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import type { ApiMock } from '../support/api-mock';
-import { hostEvents, mountCheckout } from '../support/checkout';
+import { hostEvents, mountCheckout, logsReported } from '../support/checkout';
 import { mountCustomerOverview, customerOverview } from '../support/customerOverview';
 import { mountSubscriptionManagement } from '../support/subscriptionManagement';
 import { aCustomerPortalObject } from '../support/fixtures';
@@ -37,10 +37,10 @@ test.describe('Error reporting contract', () => {
             mocks: { subscription: { status: 404, body: { message: 'Not found' } } },
         });
 
-        await expect
-            .poll(async () => (await hostEvents(page)).logs.map(({ code }) => code))
-            .toContain('SUBSCRIPTION_LOAD_FAILED');
+        await expect.poll(() => logsReported(page)).toContain('error:SUBSCRIPTION_LOAD_FAILED');
         await page.waitForTimeout(500);
+        // Read once rather than through `codesReported`: both claims are about the same instant,
+        // and a second read could see an error the first half was already answered without.
         const { logs, errors } = await hostEvents(page);
         expect(logs.map(({ code }) => code)).not.toContain('UNHANDLED_ERROR');
         expect(errors).toEqual([]);
@@ -51,9 +51,7 @@ test.describe('Error reporting contract', () => {
     }) => {
         api = await mountSubscriptionManagement(page, { configuration: {} });
 
-        await expect
-            .poll(async () => (await hostEvents(page)).logs.map(({ code }) => code))
-            .toContain('MISSING_REQUIRED_PROPERTIES');
+        await expect.poll(() => logsReported(page)).toContain('warn:MISSING_REQUIRED_PROPERTIES');
         expect(api.calls('subscription')).toEqual([]);
     });
 

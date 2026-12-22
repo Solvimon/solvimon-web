@@ -19,7 +19,7 @@ const { isMobileViewport: isSmallScreen } = useViewport();
 
 <template>
     <Section
-        class="sv-invoice__summary grow"
+        class="sv-invoice__summary"
         :title="
             $t({
                 defaultMessage: 'Invoice',

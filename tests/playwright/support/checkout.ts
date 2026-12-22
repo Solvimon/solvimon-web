@@ -105,6 +105,8 @@ export function checkout(page: Page) {
         paid: page.locator('.sv-checkout--paid'),
         title: page.locator('.sv-checkout__title'),
         orderSummary: page.locator('.sv-checkout__order-summary'),
+        /** The collapsed summary the screen puts above the form when it renders narrow. */
+        narrowOrderSummary: page.locator('.sv-checkout__mobile-order-summary'),
         completedCard: page.locator('.sv-checkout__completed-payment'),
         planCustomization: page.locator('.sv-checkout__plan-customization'),
         seats: page.locator('.sv-plan-customization__seats input[type="number"]').first(),
@@ -148,4 +150,10 @@ export function checkout(page: Page) {
     };
 }
 
-export { hostEvents, stripeElementsOptions, stripeElementsUpdates } from './screen';
+export {
+    hostEvents,
+    stripeElementsOptions,
+    stripeElementsUpdates,
+    logsReported,
+    codesReported,
+} from './screen';

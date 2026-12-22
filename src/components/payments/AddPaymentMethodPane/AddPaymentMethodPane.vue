@@ -64,6 +64,13 @@ defineExpose({
      */
     isSaving: computed(() => !!props.isActive && !!formRef.value?.isPaymentPending),
     /**
+     * Whether the gateway has handed the customer something to do inside the form — a 3DS
+     * challenge, a QR code. A host that owns the chrome around this pane stands back for it: its
+     * cover would put the challenge out of reach, and its actions would be refused until the
+     * challenge is answered. Gated on `isActive` for the reason `isSaving` is.
+     */
+    isAwaitingCustomer: computed(() => !!props.isActive && !!formRef.value?.isAwaitingCustomer),
+    /**
      * Whether the form below is through, so a host that owns the footer can retire its Save: under
      * the gateway's confirmation there is nothing left to save.
      */

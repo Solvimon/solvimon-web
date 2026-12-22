@@ -27,6 +27,7 @@ export function useInvoicesList({
         });
 
     return useIncrementalLoading<Invoice>({
+        id: 'invoices',
         service,
         isAllowed: usePortalScopes().isGranted({ action: 'invoice.view_list' }),
     });

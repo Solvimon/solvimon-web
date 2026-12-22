@@ -4,6 +4,7 @@ import {
     aManageableSubscription,
     aPricingPlanGroup,
     hostEvents,
+    logsReported,
     mountSubscriptionManagement,
     subscriptionManagement,
     type MountOptions,
@@ -256,8 +257,8 @@ test.describe('Subscription management', () => {
             await subscriptionManagement(page).updateButton.click();
 
             await expect
-                .poll(async () => (await hostEvents(page)).logs.map(({ code }) => code))
-                .toContain('SUBSCRIPTION_UPDATE_FAILED');
+                .poll(() => logsReported(page))
+                .toContain('error:SUBSCRIPTION_UPDATE_FAILED');
         });
     });
 
@@ -415,10 +416,9 @@ test.describe('Subscription management', () => {
                 mocks: { subscription: { status: 404, body: { message: 'Not found' } } },
             });
 
-            await expect
-                .poll(async () => (await hostEvents(page)).logs.map(({ level }) => level))
-                .toContain('error');
+            // The screen says so first, so the log below belongs to a screen that did mount.
             await expect(page.locator('.sv-subscription-management__load-error')).toBeVisible();
+            await expect.poll(() => logsReported(page)).toContain('error:INITIAL_DATA_LOAD_FAILED');
             // Nothing to commit without a subscription to commit it against.
             await expect(subscriptionManagement(page).updateButton).toBeDisabled();
         });
@@ -436,6 +436,13 @@ test.describe('Subscription management', () => {
             api = await mountSubscriptionManagement(page, {
                 portalObject: aCustomerPortalObject({ type: 'INIT_PRICING_PLAN_SUBSCRIPTION' }),
             });
+
+            // The refusal itself first: `page.goto` resolves on the load event, before the
+            // element has mounted anything, so the absences below hold for a page that has not
+            // booted yet.
+            await expect.poll(() => logsReported(page)).toContain('error:PORTAL_TYPE_NOT_ALLOWED');
+            // The element refuses above the session, so the token is never exchanged either.
+            expect(api.calls('accessToken')).toEqual([]);
 
             await expect(subscriptionManagement(page).screen).toHaveCount(0);
             expect(api.calls('subscription')).toEqual([]);

@@ -1,13 +1,17 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { defineComponent, h, ref } from 'vue';
+import { Comment, defineComponent, Fragment, h, ref, type Ref, isVNode } from 'vue';
 import type { Customer, PaymentMethodOptionsResponse } from '@solvimon/solvimon-types';
 import AddPaymentMethodModal from './AddPaymentMethodModal.vue';
 
-const { mockUseOptions, mockSubmit, isSaving, isCompleted } = vi.hoisted(() => ({
+const { mockUseOptions, mockSubmit, paneState } = vi.hoisted(() => ({
     mockUseOptions: vi.fn(),
     mockSubmit: vi.fn(),
-    isSaving: { value: false },
-    isCompleted: { value: false },
+    /** Stands in for the pane's own state. Refs, as the real pane's are, so a toggle re-renders. */
+    paneState: {} as {
+        isSaving: Ref<boolean>;
+        isAwaitingCustomer: Ref<boolean>;
+        isCompleted: Ref<boolean>;
+    },
 }));
 
 vi.mock('@/composables/useCustomerPaymentMethodOptions', () => ({
@@ -15,30 +19,34 @@ vi.mock('@/composables/useCustomerPaymentMethodOptions', () => ({
 }));
 
 // Starts a payment gateway; its own spec covers storing the method.
-vi.mock('@/components/payments/AddPaymentMethodPane/AddPaymentMethodPane.vue', () => ({
-    default: defineComponent({
-        name: 'AddPaymentMethodPane',
-        props: {
-            customer: Object,
-            paymentMethodOptions: Array,
-            isLoading: Boolean,
-            isActive: Boolean,
-        },
-        emits: ['success', 'failure'],
-        setup(_, { expose }) {
-            expose({
-                submit: mockSubmit,
-                get isSaving() {
-                    return isSaving.value;
-                },
-                get isCompleted() {
-                    return isCompleted.value;
-                },
-            });
-            return () => h('div', { class: 'add-payment-method-pane-stub' });
-        },
-    }),
-}));
+vi.mock('@/components/payments/AddPaymentMethodPane/AddPaymentMethodPane.vue', () => {
+    // Made here rather than in `setup`, so a test can set them before the first mount.
+    paneState.isSaving = ref(false);
+    paneState.isAwaitingCustomer = ref(false);
+    paneState.isCompleted = ref(false);
+
+    return {
+        default: defineComponent({
+            name: 'AddPaymentMethodPane',
+            props: {
+                customer: Object,
+                paymentMethodOptions: Array,
+                isLoading: Boolean,
+                isActive: Boolean,
+            },
+            emits: ['success', 'failure'],
+            setup(_, { expose }) {
+                expose({
+                    submit: mockSubmit,
+                    isSaving: paneState.isSaving,
+                    isAwaitingCustomer: paneState.isAwaitingCustomer,
+                    isCompleted: paneState.isCompleted,
+                });
+                return () => h('div', { class: 'add-payment-method-pane-stub' });
+            },
+        }),
+    };
+});
 
 vi.mock('@solvimon/solvimon-ui', async () => {
     const { createSolvimonUiMock } = await import('@/test-utils/solvimonUiMock');
@@ -52,13 +60,29 @@ vi.mock('@solvimon/solvimon-ui', async () => {
                 confirmButtonText: String,
                 cancelButtonText: String,
                 isLoading: Boolean,
+                noCloseButton: Boolean,
+                noBackdropClose: Boolean,
             },
             emits: ['confirm', 'close'],
             setup(props, { slots, emit }) {
-                // The real modal draws its own two buttons only for a caller that fills no footer.
-                const footer = () =>
-                    slots.footer
-                        ? [h('div', { class: 'modal__footer' }, slots.footer())]
+                // Vue's own rule, which recurses: a footer slot that renders no element is not an
+                // empty footer — the modal draws its own pair in its place.
+                const hasContent = (nodes: unknown[]): boolean =>
+                    nodes.some((node) => {
+                        if (!isVNode(node)) return false;
+                        if (node.type === Comment) return false;
+                        if (node.type === Fragment) {
+                            return Array.isArray(node.children) && hasContent(node.children);
+                        }
+
+                        return true;
+                    });
+
+                const footer = () => {
+                    const rendered = slots.footer?.() ?? [];
+
+                    return hasContent(rendered)
+                        ? [h('div', { class: 'modal__footer' }, rendered)]
                         : [
                               h(
                                   'button',
@@ -71,6 +95,7 @@ vi.mock('@solvimon/solvimon-ui', async () => {
                                   props.cancelButtonText,
                               ),
                           ];
+                };
 
                 return () =>
                     props.showModal
@@ -110,8 +135,9 @@ describe('AddPaymentMethodModal', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        isSaving.value = false;
-        isCompleted.value = false;
+        paneState.isSaving.value = false;
+        paneState.isAwaitingCustomer.value = false;
+        paneState.isCompleted.value = false;
         onError = undefined;
         mockUseOptions.mockImplementation((args: { onError?: (error: unknown) => void }) => {
             onError = args.onError;
@@ -177,6 +203,16 @@ describe('AddPaymentMethodModal', () => {
         expect(wrapper.emitted('stored')).toHaveLength(1);
     });
 
+    it('reports a refused method, so a host confirming a return can settle it', async () => {
+        const wrapper = mountComponent();
+        const error = new Error('Refused');
+
+        pane(wrapper).vm.$emit('failure', error);
+        await flushPromises();
+
+        expect(wrapper.emitted('payment-failed')).toEqual([[error]]);
+    });
+
     it('closes when the customer cancels', async () => {
         const wrapper = mountComponent();
 
@@ -188,7 +224,7 @@ describe('AddPaymentMethodModal', () => {
     // The gateway owns the save once it is out, so leaving would abandon it half done.
     it('stays open while a save is in flight', async () => {
         const wrapper = mountComponent();
-        isSaving.value = true;
+        paneState.isSaving.value = true;
         await wrapper.setProps({ subTitle: 'refresh' });
 
         await wrapper.find('.modal__cancel').trigger('click');
@@ -196,11 +232,82 @@ describe('AddPaymentMethodModal', () => {
         expect(wrapper.emitted('close')).toBeUndefined();
     });
 
+    describe('the cover over the dialog', () => {
+        const cover = async (wrapper: ReturnType<typeof mountComponent>) => {
+            await wrapper.setProps({ subTitle: 'refresh' });
+
+            return wrapper.findComponent({ name: 'ModalStub' }).props('isLoading');
+        };
+
+        it('covers the dialog while the gateway is working on the save', async () => {
+            const wrapper = mountComponent();
+            paneState.isSaving.value = true;
+
+            expect(await cover(wrapper)).toBe(true);
+        });
+
+        // A 3DS challenge or a QR code is drawn inside the form, and the cover swallows the clicks.
+        it('lifts while the gateway waits on the customer', async () => {
+            const wrapper = mountComponent();
+            paneState.isSaving.value = true;
+            paneState.isAwaitingCustomer.value = true;
+
+            expect(await cover(wrapper)).toBe(false);
+        });
+
+        it('covers again once the gateway takes the answer', async () => {
+            const wrapper = mountComponent();
+            paneState.isSaving.value = true;
+            paneState.isAwaitingCustomer.value = true;
+            expect(await cover(wrapper)).toBe(false);
+
+            paneState.isAwaitingCustomer.value = false;
+
+            expect(await cover(wrapper)).toBe(true);
+        });
+
+        // A Save would be refused until the challenge is answered, and the X is gone — so the one
+        // action left is the way out, which a footer rendering nothing would not have given.
+        // `no-click-away` guards only Escape; the backdrop has a prop of its own, and without it a
+        // stray click beside the dialog would drop a save the gateway is still working on.
+        it('does not let the backdrop drop a save that is out', async () => {
+            const wrapper = mountComponent();
+            paneState.isSaving.value = true;
+            await wrapper.setProps({ subTitle: 'refresh' });
+
+            expect(wrapper.findComponent({ name: 'ModalStub' }).props('noBackdropClose')).toBe(
+                true,
+            );
+
+            paneState.isAwaitingCustomer.value = true;
+            await wrapper.setProps({ subTitle: 'again' });
+
+            // Still out, challenge or not: only the action the customer presses abandons it.
+            expect(wrapper.findComponent({ name: 'ModalStub' }).props('noBackdropClose')).toBe(
+                true,
+            );
+        });
+
+        it('offers one way out while the gateway waits on the customer', async () => {
+            const wrapper = mountComponent();
+            paneState.isSaving.value = true;
+            paneState.isAwaitingCustomer.value = true;
+            await wrapper.setProps({ subTitle: 'refresh' });
+
+            expect(wrapper.findComponent({ name: 'ModalStub' }).props('noCloseButton')).toBe(true);
+            expect(wrapper.find('.modal__confirm').exists()).toBe(false);
+
+            await wrapper.find('.sv-add-payment-method-modal__abandon').trigger('click');
+
+            expect(wrapper.emitted('close')).toHaveLength(1);
+        });
+    });
+
     // Save had nothing left to save, and Cancel read as undoing what the gateway had just done.
     describe('once the gateway has confirmed the method', () => {
         const completed = async () => {
             const wrapper = mountComponent();
-            isCompleted.value = true;
+            paneState.isCompleted.value = true;
             await wrapper.setProps({ subTitle: 'refresh' });
 
             return wrapper;

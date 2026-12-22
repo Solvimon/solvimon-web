@@ -7,6 +7,7 @@ import {
     getCountryNameByCode,
     Input,
     Label,
+    RadioGroupExtended,
     Section,
     Typography,
     useIntl,
@@ -40,6 +41,22 @@ const companyPurchaseModel = computed({
 
 const isCompanyPurchase = computed(() => model.value.type === 'ORGANIZATION');
 
+/**
+ * Only a checkout session carries this group, and only it leaves the type for the buyer to pick;
+ * everywhere else the type is set and `isTypeLocked` says whether the switch shows.
+ */
+const customerTypeDisplay = computed(() => props.display?.customer_type);
+const showsCustomerTypeChoice = computed(() => customerTypeDisplay.value === 'EDITABLE');
+const showsCustomerTypeText = computed(
+    () => customerTypeDisplay.value === 'READ_ONLY' && !!model.value.type,
+);
+const customerType = computed<string | boolean | undefined>({
+    get: () => model.value.type,
+    set: (value) => {
+        model.value.type = value === 'ORGANIZATION' ? 'ORGANIZATION' : 'INDIVIDUAL';
+    },
+});
+
 const fields = reactive({
     email: formControlModel(model, 'email', asOptionalText),
     addressLine1: formControlModel(model, 'addressLine1', asOptionalText),
@@ -70,7 +87,9 @@ const showsOrganizationField = (field: keyof CheckoutFormState, mode: 'EDITABLE'
 /** Only a form told how to show the customer's details asks an individual for their name. */
 const showsIndividualName = computed(
     () =>
-        !isCompanyPurchase.value &&
+        (showsCustomerTypeChoice.value
+            ? model.value.type === 'INDIVIDUAL'
+            : !isCompanyPurchase.value) &&
         !!props.display?.customer_details &&
         displayOf('firstName') !== 'HIDDEN',
 );
@@ -151,8 +170,43 @@ const taxExemptLabel = computed(() =>
     }),
 );
 
+const customerTypeLabel = computed(() =>
+    $t({
+        defaultMessage: 'I am buying as',
+        id: 'checkout.customer_type.label',
+        description: 'Label above the choice between buying as a person and buying for a company',
+    }),
+);
+
+const customerTypeOptions = computed(() => [
+    {
+        label: $t({
+            defaultMessage: 'An individual',
+            id: 'checkout.customer_type.individual',
+            description: 'Option for a customer buying for themselves rather than for a company',
+        }),
+        value: 'INDIVIDUAL',
+    },
+    {
+        label: $t({
+            defaultMessage: 'A company',
+            id: 'checkout.customer_type.organization',
+            description: 'Option for a customer buying on behalf of a company',
+        }),
+        value: 'ORGANIZATION',
+    },
+]);
+
+const customerTypeName = computed(
+    () => customerTypeOptions.value.find(({ value }) => value === model.value.type)?.label,
+);
+
 const readOnlyDetails = computed(() =>
     [
+        showsCustomerTypeText.value && {
+            label: customerTypeLabel.value,
+            value: customerTypeName.value,
+        },
         isCompanyPurchase.value &&
             displayOf('companyLegalName') === 'READ_ONLY' && {
                 label: labels.legalNameLabel,
@@ -189,9 +243,31 @@ const readOnlyDetails = computed(() =>
     ].filter((detail): detail is { label: string; value: string } => !!detail && !!detail.value),
 );
 
+/**
+ * The email and the billing country are all this block holds — the rest of the customer's details
+ * are in the section below it. Hidden, both of them, it would render as a bordered box with a
+ * heading and nothing in it, which tells the customer about the fields the merchant took out.
+ */
+const hasCustomerSection = computed(
+    () =>
+        props.isShippingAddressRequired ||
+        displayOf('email') !== 'HIDDEN' ||
+        displayOf('country') !== 'HIDDEN',
+);
+
+/**
+ * Nothing of the customer to ask for or to show. The form is a grid item in the column that holds
+ * it, so an empty one would still take a row and the gap around it.
+ */
+const hasAnySection = computed(
+    () => hasCustomerSection.value || (!props.readOnly && hasTypeSection.value),
+);
+
 const hasTypeSection = computed(
     () =>
         !props.isTypeLocked ||
+        showsCustomerTypeChoice.value ||
+        showsCustomerTypeText.value ||
         showsIndividualName.value ||
         (isCompanyPurchase.value &&
             (displayOf('companyLegalName') !== 'HIDDEN' ||
@@ -262,11 +338,17 @@ const shippingCountryPlaceholder = computed(() =>
 </script>
 
 <template>
-    <form :id="formId" @submit.prevent="$emit('submit', model)">
+    <form v-if="hasAnySection" :id="formId" @submit.prevent="$emit('submit', model)">
         <div class="grid grid-cols-1 gap-4">
-            <Section :title="customerSectionTitle">
+            <Section v-if="hasCustomerSection" :title="customerSectionTitle">
                 <div v-if="readOnly" class="grid grid-cols-1 gap-2">
-                    <Typography variant="body" tag="span" weight="semibold" no-spacing>
+                    <Typography
+                        v-if="displayOf('email') !== 'HIDDEN'"
+                        variant="body"
+                        tag="span"
+                        weight="semibold"
+                        no-spacing
+                    >
                         {{ model.email }}
                     </Typography>
                     <template v-if="isShippingAddressRequired">
@@ -282,7 +364,13 @@ const shippingCountryPlaceholder = computed(() =>
                             {{ line }}
                         </Typography>
                     </template>
-                    <Typography v-else variant="body-sm" tag="span" color="subtle" no-spacing>
+                    <Typography
+                        v-else-if="displayOf('country') !== 'HIDDEN'"
+                        variant="body-sm"
+                        tag="span"
+                        color="subtle"
+                        no-spacing
+                    >
                         {{ readableCountryName }}
                     </Typography>
                 </div>
@@ -543,9 +631,27 @@ const shippingCountryPlaceholder = computed(() =>
                 </Section>
             </template>
 
-            <Section v-if="!readOnly && hasTypeSection">
+            <!--
+                A session names the customer this form is for when it has several. That name is the
+                title of the block above, so it has to move here when the block does not render;
+                the default title does not, since this section is not what it names.
+            -->
+            <Section
+                v-if="!readOnly && hasTypeSection"
+                :title="hasCustomerSection ? undefined : title"
+            >
+                <RadioGroupExtended
+                    v-if="showsCustomerTypeChoice"
+                    v-model="customerType"
+                    :name="`customer_type-${formId}`"
+                    :label="customerTypeLabel"
+                    :options="customerTypeOptions"
+                    required
+                    direction="row"
+                    :error="validation.value.type.$errors"
+                />
                 <CompanyPurchaseToggle
-                    v-if="!isTypeLocked"
+                    v-else-if="!isTypeLocked"
                     v-model="companyPurchaseModel"
                     no-spacing
                     class="!flex"
@@ -607,6 +713,7 @@ const shippingCountryPlaceholder = computed(() =>
                         <CompanyDetailsFields
                             v-model="model"
                             class="mt-2"
+                            :tax-id-check="taxIdCheck"
                             :errors="{
                                 companyLegalName: validation.value.companyLegalName.$errors,
                                 companyVatNumber: validation.value.companyVatNumber.$errors,

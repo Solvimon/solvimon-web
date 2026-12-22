@@ -258,7 +258,11 @@ const mountComponent = ({
         get: mockFetchSubscription.mockResolvedValue(sub),
         error: ref(null),
     });
-    mockUsePaymentMethods.mockReturnValue({ items: ref(paymentMethods), fetchAll: vi.fn() });
+    mockUsePaymentMethods.mockReturnValue({
+        items: ref(paymentMethods),
+        error: ref(null),
+        fetchAll: vi.fn(),
+    });
     mockUseLoadInitialData.mockReturnValue({ isLoading: ref(false) });
 
     return mount(SubscriptionManagement, {

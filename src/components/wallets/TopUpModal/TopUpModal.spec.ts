@@ -1,5 +1,5 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
-import { defineComponent, nextTick } from 'vue';
+import { defineComponent, nextTick, ref } from 'vue';
 import type {
     Customer,
     CustomerWalletBalanceItem,
@@ -60,6 +60,12 @@ vi.mock('@/composables/usePaymentMethodOptions', async () => {
     };
 });
 
+/** What the gateway is doing inside the form, which only the form knows. */
+const gatewayState = {
+    isPaymentPending: ref(false),
+    isAwaitingCustomer: ref(false),
+};
+
 vi.mock('@/public/components/PaymentMethodForm/PaymentMethodForm.vue', () => ({
     default: defineComponent({
         name: 'PaymentMethodFormStub',
@@ -72,7 +78,11 @@ vi.mock('@/public/components/PaymentMethodForm/PaymentMethodForm.vue', () => ({
         ],
         emits: ['success', 'failure'],
         setup(_props, { expose }) {
-            expose({ submit: mockSubmitPaymentMethod, isPaymentPending: false });
+            expose({
+                submit: mockSubmitPaymentMethod,
+                isPaymentPending: gatewayState.isPaymentPending,
+                isAwaitingCustomer: gatewayState.isAwaitingCustomer,
+            });
         },
         template: '<div data-testid="payment-method-form" />',
     }),
@@ -189,8 +199,12 @@ const storedPaymentMethod = {
     card: { brand: 'VISA', last_four_digits: '4242' },
 } as unknown as PaymentMethod;
 
-const mountModal = (props: Record<string, unknown> = {}) =>
-    mount(TopUpModal, {
+const mountModal = (props: Record<string, unknown> = {}) => {
+    // The gateway's state outlives a mount, so every test starts with it idle.
+    gatewayState.isPaymentPending.value = false;
+    gatewayState.isAwaitingCustomer.value = false;
+
+    return mount(TopUpModal, {
         props: {
             showModal: true,
             customer,
@@ -200,6 +214,7 @@ const mountModal = (props: Record<string, unknown> = {}) =>
         },
         attachTo: document.body,
     });
+};
 
 const trackOffset = (wrapper: ReturnType<typeof mountModal>) =>
     wrapper.find<HTMLElement>('.sv-sliding-panes__track').element.style.transform;
@@ -289,6 +304,36 @@ describe('TopUpModal', () => {
         expect(wrapper.find('[data-testid="confirm"]').text()).toBe(
             'Top up balance with 1000 coins',
         );
+    });
+
+    // The gateway draws its challenge in the form, and the dialog refuses every other way out
+    // while a save is in flight — so without this the customer has nothing left but a page reload.
+    it('leaves a way out of a challenge the gateway never answers for', async () => {
+        const wrapper = mountModal();
+        await startAddingPaymentMethod(wrapper);
+
+        gatewayState.isPaymentPending.value = true;
+        gatewayState.isAwaitingCustomer.value = true;
+        await nextTick();
+
+        const abandon = wrapper.find('.sv-on-demand-modal__abandon');
+        expect(abandon.exists()).toBe(true);
+
+        await abandon.trigger('click');
+
+        expect(wrapper.emitted('close')).toHaveLength(1);
+    });
+
+    it('refuses to close on a save the gateway is working on by itself', async () => {
+        const wrapper = mountModal();
+        await startAddingPaymentMethod(wrapper);
+
+        gatewayState.isPaymentPending.value = true;
+        await nextTick();
+
+        await wrapper.findComponent({ name: 'OnDemandPaymentModalShell' }).vm.$emit('cancel');
+
+        expect(wrapper.emitted('close')).toBeUndefined();
     });
 
     it('builds the payment method form only once it is asked for', async () => {

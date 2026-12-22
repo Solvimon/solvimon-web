@@ -76,7 +76,7 @@ export function createPaymentMethodsService() {
         // status filter, so they are dropped here — the one place every read goes through.
         return {
             ...response,
-            data: (response.data ?? []).filter(({ status }) => status !== 'ARCHIVED'),
+            data: response.data.filter(({ status }) => status !== 'ARCHIVED'),
         };
     }
 

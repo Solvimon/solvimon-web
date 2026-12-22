@@ -727,6 +727,22 @@ describe('ExpressPaymentMethodApplePay', () => {
             expect(mockApplePay).toHaveBeenCalledTimes(2);
         });
 
+        // Wallet lists the subscription with this link, so a page named later has to reach it.
+        it('rebuilds the button when the management page changes', async () => {
+            const wrapper = await mountAndSettle();
+
+            await wrapper.setProps({
+                billingInformation: {
+                    ...mockProps.billingInformation,
+                    managementURL: 'https://acme.test/account/billing',
+                },
+            });
+            await new Promise((resolve) => setTimeout(resolve, 0));
+
+            expect(mockApplePayInstance.unmount).toHaveBeenCalled();
+            expect(mockApplePay).toHaveBeenCalledTimes(2);
+        });
+
         // `amount` is rebuilt by every invoice preview, and the sheet asks for one as it opens.
         it('leaves the button alone when the amount is rebuilt with the same value', async () => {
             const wrapper = await mountAndSettle();
@@ -745,6 +761,69 @@ describe('ExpressPaymentMethodApplePay', () => {
 
             expect(wrapper.emitted('unavailable')).toHaveLength(1);
             expect(wrapper.emitted('ready')).toBeFalsy();
+        });
+
+        // A device without Apple Pay is most devices, and reporting it as a failure buried the
+        // domain that is genuinely set up wrong.
+        it('reports a device that has no Apple Pay as a warning, not a failure', async () => {
+            const { location } = window;
+            Object.defineProperty(window, 'location', {
+                writable: true,
+                configurable: true,
+                value: { ...location, protocol: 'https:' },
+            });
+            mockApplePayInstance.isAvailable.mockRejectedValueOnce(new Error('unavailable'));
+
+            try {
+                await mountAndSettle();
+
+                expect(mockLogger.warn).toHaveBeenCalledWith(
+                    'APPLE_PAY_UNAVAILABLE',
+                    expect.any(String),
+                    expect.objectContaining({ reason: 'APPLE_PAY_DEVICE_UNSUPPORTED' }),
+                );
+                expect(mockLogger.error).not.toHaveBeenCalled();
+            } finally {
+                Object.defineProperty(window, 'location', {
+                    writable: true,
+                    configurable: true,
+                    value: location,
+                });
+            }
+        });
+
+        it('reports a page that is not served over https as the failure it is', async () => {
+            mockApplePayInstance.isAvailable.mockRejectedValueOnce(new Error('unavailable'));
+
+            await mountAndSettle();
+
+            expect(mockLogger.error).toHaveBeenCalledWith(
+                'APPLE_PAY_ERROR',
+                expect.any(String),
+                expect.objectContaining({ reason: 'APPLE_PAY_INSECURE_DOCUMENT' }),
+                expect.anything(),
+            );
+        });
+
+        // Apple refused the page, not the payment, and it is the one Apple Pay failure a merchant
+        // on a new domain causes and can fix.
+        it('names a failed merchant validation rather than filing it as an unexplained error', async () => {
+            await mountAndSettle();
+
+            const { onError } = mockApplePay.mock.calls[0][1];
+            // What the gateway hands on: its own error class, whose extra fields nothing here reads.
+            const error = Object.assign(
+                new Error('ApplePay - Something went wrong on ApplePayService'),
+                { name: 'ERROR', options: {}, cause: undefined },
+            );
+            onError?.(error);
+
+            expect(mockLogger.error).toHaveBeenCalledWith(
+                'APPLE_PAY_ERROR',
+                expect.any(String),
+                expect.objectContaining({ reason: 'APPLE_PAY_MERCHANT_VALIDATION_FAILED' }),
+                expect.anything(),
+            );
         });
 
         it('leaves nothing mounted behind it', async () => {

@@ -28,6 +28,7 @@ import PaymentFeedbackCard from '@/components/payments/PaymentFeedbackCard/Payme
 import type { SelectedPaymentMethod } from '@/components/payments/PaymentIntegrationForm/PaymentIntegrationForm.types';
 import PayButton from '@/components/payments/PayButton/PayButton.vue';
 import PaymentMethodsUnavailableCard from '@/components/payments/PaymentMethodsUnavailableCard/PaymentMethodsUnavailableCard.vue';
+import PaymentMethodsLoadFailedNotice from '@/components/payments/PaymentMethodsLoadFailedNotice.vue';
 import { usePaymentMethodAvailability } from '@/composables/usePaymentMethodAvailability';
 import { usePaymentFormHold } from '@/composables/usePaymentFormHold';
 import { useStoredPaymentMethodPayment } from '@/composables/useStoredPaymentMethodPayment';
@@ -62,10 +63,16 @@ const paymentIntegrationFormRef = ref<InstanceType<typeof PaymentIntegrationForm
 const isPaymentPending = ref(false);
 /** Known from the payment itself, before a refetched invoice can say so. */
 const isPaid = ref(false);
-const { isFormHeld, isFormOutOfReach, handleActionRequired } = usePaymentFormHold(
+const { isFormHeld, isFormOutOfReach, handleActionRequired, handleSubmitting } = usePaymentFormHold(
     isPaymentPending,
     isPaid,
 );
+
+/** The gateway has taken over: the payment is on its way and the form goes back under the hold. */
+const handlePaymentSubmitting = () => {
+    isPaymentPending.value = true;
+    handleSubmitting();
+};
 
 const notPayableMessage = computed(() => {
     if (!props.invoice || isPayable.value) return undefined;
@@ -359,6 +366,13 @@ const handlePaymentFailed = (error?: { code?: string }) => {
                 />
 
                 <div v-else-if="availability === 'READY'" class="grid grid-cols-1 gap-6">
+                    <!-- Told they have none, typing a card in again is the obvious next step. The
+                         form below still pays the invoice, with a method they may already have. -->
+                    <PaymentMethodsLoadFailedNotice
+                        v-if="hasPaymentMethodsError && !storedPaymentMethods.length"
+                        class="sv-pay-invoice__stored-payment-methods-error"
+                    />
+
                     <template v-if="storedPaymentMethods.length">
                         <Section
                             class="sv-pay-invoice__stored-payment-methods"
@@ -450,7 +464,7 @@ const handlePaymentFailed = (error?: { code?: string }) => {
                                 @payment-success="handlePaymentSuccess"
                                 @payment-failed="handlePaymentFailed"
                                 @invalid="handlePaymentNotSubmitted"
-                                @submitting="isPaymentPending = true"
+                                @submitting="handlePaymentSubmitting"
                                 @action-required="handleActionRequired"
                                 @select="handleFormSelect"
                             />

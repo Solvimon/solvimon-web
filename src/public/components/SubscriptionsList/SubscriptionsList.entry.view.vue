@@ -14,6 +14,7 @@ const subscriptions = useSubscriptionsList({ customerId });
 const paymentMethods = usePaymentMethods({ customerId });
 
 const { isLoading } = useLoadInitialData(
+    'subscriptions-list',
     customer.get.execute(),
     subscriptions.fetchInitial(),
     paymentMethods.fetchAll(),

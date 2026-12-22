@@ -5,7 +5,7 @@ import {
     toShippingAddressDetails,
 } from '@/components/customer/CheckoutForm/CheckoutForm.lib';
 import { isCountryCode } from '@/utils/countryCode';
-import { toAddress } from '@/utils/shippingAddress';
+import { toAddress, toRecipientFormState } from '@/utils/shippingAddress';
 import type {
     CheckoutSessionNewCustomer,
     CheckoutSessionShippingAddress,
@@ -49,27 +49,10 @@ export function toShippingFormState(
         };
     }
 
-    const { recipient = {} } = address;
-    const lines = toAddress(address.address);
-    const stored = lines.country;
-    const country = stored && isCountryCode(stored) ? stored : customerCountry;
-
-    return {
-        type: recipient.type ?? customer.type,
-        email: recipient.email || customer.email,
-        country,
-        shippingCountry: country,
-        companyLegalName: recipient.organization?.company_name,
-        shippingAttentionName: recipient.organization?.attention_name ?? undefined,
-        shippingFirstName: recipient.individual?.name?.first_name,
-        shippingLastName: recipient.individual?.name?.last_name,
-        shippingAddressLine1: lines.line1,
-        shippingAddressLine2: lines.line2,
-        shippingPostalCode: lines.postal_code,
-        shippingCity: lines.city,
-        shippingState: lines.state,
-        shippingPhoneNumber: recipient.phone_number || undefined,
-    };
+    return toRecipientFormState(
+        { recipient: address.recipient, address: toAddress(address.address) },
+        { type: customer.type, email: customer.email, country: customerCountry },
+    );
 }
 
 /**

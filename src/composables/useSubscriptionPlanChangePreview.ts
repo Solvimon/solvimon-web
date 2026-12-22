@@ -1,8 +1,7 @@
 import type { Invoice, PricingPlan, PricingPlanSubscription } from '@solvimon/solvimon-types';
-import { ref, type Ref } from 'vue';
+import type { Ref } from 'vue';
 import { createInvoicesService } from '@/services/invoices';
-import { useLogger } from '@/components/providers';
-import { createLatestGuard } from '@/utils/async';
+import { useLatestInvoicePreview } from '@/composables/useLatestInvoicePreview';
 
 /**
  * The invoice a move to another plan would raise, settling the plan being left. Only the newest
@@ -20,60 +19,17 @@ export function useSubscriptionPlanChangePreview(): {
     reset: () => void;
 } {
     const { getChangePlanInvoicePreview } = createInvoicesService();
-    const logger = useLogger();
 
-    const invoice = ref<Invoice>();
-    const isPending = ref(false);
-    const error = ref<unknown>();
-
-    const latestGuard = createLatestGuard();
-
-    const reset = () => {
-        latestGuard();
-        invoice.value = undefined;
-        error.value = undefined;
-        isPending.value = false;
-    };
-
-    const load = async ({
-        subscriptionId,
-        pricingPlanId,
-    }: {
-        subscriptionId: PricingPlanSubscription['id'];
-        pricingPlanId: PricingPlan['id'];
-    }) => {
-        const isLatest = latestGuard();
-
+    return useLatestInvoicePreview({
+        preview: 'PLAN_CHANGE',
         // The previous plan's price must not stand in for this one while it loads.
-        invoice.value = undefined;
-        isPending.value = true;
-        error.value = undefined;
-
-        try {
-            const response = await getChangePlanInvoicePreview({
-                id: subscriptionId,
-                pricingPlanId,
-            });
-
-            if (!isLatest()) return;
-
-            invoice.value = response;
-        } catch (previewError) {
-            if (!isLatest()) return;
-
-            logger.error(
-                'INVOICE_PREVIEW_FAILED',
-                'Failed to load the invoice preview',
-                { preview: 'PLAN_CHANGE' },
-                previewError,
-            );
-            error.value = previewError;
-        } finally {
-            if (isLatest()) {
-                isPending.value = false;
-            }
-        }
-    };
-
-    return { invoice, isPending, error, load, reset };
+        clearWhileLoading: true,
+        request: ({
+            subscriptionId,
+            pricingPlanId,
+        }: {
+            subscriptionId: PricingPlanSubscription['id'];
+            pricingPlanId: PricingPlan['id'];
+        }) => getChangePlanInvoicePreview({ id: subscriptionId, pricingPlanId }),
+    });
 }

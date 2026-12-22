@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import type { ApiMock } from '../support/api-mock';
 import {
-    hostEvents,
+    logsReported,
     mountPayInvoice,
     payInvoice,
     stripeElementsOptions,
@@ -346,23 +346,32 @@ test.describe('Pay invoice', () => {
     });
 
     test.describe('failure modes', () => {
-        test('says so when the invoice cannot be loaded', async ({ page }) => {
+        test('says so and reports when the invoice cannot be loaded', async ({ page }) => {
             api = await mountPayInvoice(page, {
                 mocks: { invoice: { status: 404, body: { message: 'Not found' } } },
             });
 
-            await expect(page.getByText(/something went wrong/i)).toBeVisible();
+            // Matched exactly, because a payment that fails says "Something went wrong while
+            // saving your…" too.
+            await expect(page.getByText('Something went wrong', { exact: true })).toBeVisible();
+            await expect.poll(() => logsReported(page)).toContain('error:INITIAL_DATA_LOAD_FAILED');
+            await expect(payInvoice(page).payButton).toHaveCount(0);
         });
 
-        test('reports an invoice that cannot be loaded', async ({ page }) => {
-            api = await mountPayInvoice(page, {
-                mocks: { invoice: { status: 404, body: { message: 'Not found' } } },
+        test('says the stored methods could not be read, rather than asking for a card again', async ({
+            page,
+        }) => {
+            api = await mountLoaded(page, {
+                mocks: { paymentMethods: { status: 500, body: { message: 'Boom' } } },
             });
+            const ui = payInvoice(page);
 
+            await expect(ui.storedPaymentMethodsError).toBeVisible();
+            // Paying with a new method still works: only reading the stored ones failed.
+            await expect(ui.payButton).toBeVisible();
             await expect
-                .poll(async () => (await hostEvents(page)).logs.map(({ level }) => level))
-                .toContain('error');
-            await expect(payInvoice(page).payButton).toHaveCount(0);
+                .poll(() => logsReported(page))
+                .toContain('error:PAYMENT_METHODS_LOAD_FAILED');
         });
 
         test('refuses a portal object meant for another screen', async ({ page }) => {
@@ -372,6 +381,13 @@ test.describe('Pay invoice', () => {
                     type: 'INIT_PRICING_PLAN_SUBSCRIPTION',
                 },
             });
+
+            // The refusal itself first: `page.goto` resolves on the load event, before the
+            // element has mounted anything, so the absences below hold for a page that has not
+            // booted yet.
+            await expect.poll(() => logsReported(page)).toContain('error:PORTAL_TYPE_NOT_ALLOWED');
+            // The element refuses above the session, so the token is never exchanged either.
+            expect(api.calls('accessToken')).toEqual([]);
 
             await expect(payInvoice(page).payButton).toHaveCount(0);
             expect(api.calls('invoice')).toEqual([]);

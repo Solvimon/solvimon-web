@@ -30,6 +30,7 @@ const payInvoiceScope = ACTION_REQUEST_SCOPE_CHECKS['pay-invoice'];
                     countryCode,
                     paymentMethodOptions,
                     paymentMethods,
+                    hasPaymentMethodsError,
                     paymentAttempts,
                     downloadService,
                     refresh,
@@ -43,6 +44,7 @@ const payInvoiceScope = ACTION_REQUEST_SCOPE_CHECKS['pay-invoice'];
                     :country-code="countryCode"
                     :payment-method-options="paymentMethodOptions"
                     :payment-methods="paymentMethods"
+                    :has-payment-methods-error="hasPaymentMethodsError"
                     :configuration="configuration"
                     :payment-attempts="paymentAttempts ?? []"
                     :download-service="downloadService"

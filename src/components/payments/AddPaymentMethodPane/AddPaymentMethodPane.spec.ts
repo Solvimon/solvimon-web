@@ -8,7 +8,11 @@ import AddPaymentMethodPane from './AddPaymentMethodPane.vue';
 const { mockSubmit, gateway } = vi.hoisted(() => ({
     mockSubmit: vi.fn(),
     /** Stands in for the payment gateway's own state, which the form owns. */
-    gateway: {} as { isPaymentPending: Ref<boolean>; isCompleted: Ref<boolean> },
+    gateway: {} as {
+        isPaymentPending: Ref<boolean>;
+        isCompleted: Ref<boolean>;
+        isAwaitingCustomer: Ref<boolean>;
+    },
 }));
 
 // Starts up the Adyen and Stripe integrations, which are not what this pane is about. Stubbed so the
@@ -31,11 +35,13 @@ vi.mock('@/public/components/PaymentMethodForm/PaymentMethodForm.vue', async () 
                 // A ref, as the real form's is, so what the pane reports off it stays reactive.
                 gateway.isPaymentPending = ref(false);
                 gateway.isCompleted = ref(false);
+                gateway.isAwaitingCustomer = ref(false);
 
                 expose({
                     submit: mockSubmit,
                     isPaymentPending: gateway.isPaymentPending,
                     isCompleted: gateway.isCompleted,
+                    isAwaitingCustomer: gateway.isAwaitingCustomer,
                 });
 
                 return () => h('div', { 'data-testid': 'payment-method-form' });
@@ -129,6 +135,29 @@ describe('AddPaymentMethodPane', () => {
         gateway.isPaymentPending.value = true;
 
         expect(wrapper.vm.isSaving).toBe(true);
+    });
+
+    // The gateway draws a challenge inside the form, so a host covering it would swallow the answer.
+    it('reports the customer being waited on, with the save still going', async () => {
+        const wrapper = await mountPane({ isActive: true });
+        gateway.isPaymentPending.value = true;
+
+        expect(wrapper.vm.isAwaitingCustomer).toBe(false);
+
+        gateway.isAwaitingCustomer.value = true;
+
+        expect(wrapper.vm.isAwaitingCustomer).toBe(true);
+        expect(wrapper.vm.isSaving).toBe(true);
+    });
+
+    it('reports nobody being waited on once the host has moved on', async () => {
+        const wrapper = await mountPane({ isActive: true });
+        gateway.isPaymentPending.value = true;
+        gateway.isAwaitingCustomer.value = true;
+
+        await wrapper.setProps({ isActive: false });
+
+        expect(wrapper.vm.isAwaitingCustomer).toBe(false);
     });
 
     // A host that owns the footer has to retire its save: under the confirmation nothing is left.

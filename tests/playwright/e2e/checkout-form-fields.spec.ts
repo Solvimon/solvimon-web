@@ -168,6 +168,8 @@ test.describe('Checkout form fields', () => {
             ['de-DE', 'Postleitzahl'],
             ['it-IT', 'Codice postale'],
             ['fr-FR', 'Code postal'],
+            ['es-ES', 'Código postal'],
+            ['ca-ES', 'Codi postal'],
         ]) {
             test(`names the postal code exactly "${postal}" in ${locale}`, async ({ page }) => {
                 await forceLocale(page, locale);

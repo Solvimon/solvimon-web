@@ -411,7 +411,7 @@ export type InternalEnvironment = Exclude<Environment, PublicEnvironment>;
 
 // types/index.d.ts
 export { createSolvimonCore, getRegisteredScreenIds, getRegisteredComponentIds, SolvimonTagConflictError, ACTION_REQUEST_SCOPE_CHECKS, getGrantedFields, getListableSubscriptionStatuses, isGranted, getPortalObjectScope, } from './public/core';
-export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, PortalScope, PortalScopeAction, PortalScopeActionCheck, PortalScopeEditAction, PortalScopeField, PortalScopeCheck, PortalScopeResource, SolvimonMountConfig, CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, ActionRequestDetail, ActionRequestEvent, Amount, CheckoutPagePortalUrl, CheckoutPagePortalUrlPayload, CountryCode, CustomerPortalUrl, CustomerPortalUrlPayload, PlatformBranding, PortalUrl, IntlMessages, Environment, SolvimonBranding, SolvimonErrorDetail, SolvimonEventListeners, SolvimonPaymentMethodAddedDetail, SolvimonPaymentAcceptorChangedDetail, SolvimonSubscriptionPaymentAcceptorsChangedDetail, SolvimonInvoiceCreatedDetail, SolvimonPaymentSucceededDetail, SolvimonPaymentSucceededEvent, SolvimonErrorEvent, SolvimonEventMap, PaymentAcceptorAssignment, PaymentAcceptorsConfiguration, SubscriptionPaymentAcceptorsConfiguration, ExperimentalFeature, } from './public/core';
+export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, PortalScope, PortalScopeAction, PortalScopeActionCheck, PortalScopeEditAction, PortalScopeField, PortalScopeCheck, SolvimonMountConfig, CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, ActionRequestDetail, ActionRequestEvent, Amount, CheckoutPagePortalUrl, CheckoutPagePortalUrlPayload, CountryCode, CustomerPortalUrl, CustomerPortalUrlPayload, PlatformBranding, PortalUrl, IntlMessages, Environment, SolvimonBranding, SolvimonErrorDetail, SolvimonEventListeners, SolvimonPaymentMethodAddedDetail, SolvimonPaymentAcceptorChangedDetail, SolvimonSubscriptionPaymentAcceptorsChangedDetail, SolvimonInvoiceCreatedDetail, SolvimonPaymentSucceededDetail, SolvimonPaymentSucceededEvent, SolvimonErrorEvent, SolvimonEventMap, PaymentAcceptorAssignment, PaymentAcceptorsConfiguration, SubscriptionPaymentAcceptorsConfiguration, ExperimentalFeature, } from './public/core';
 export { defineSolvimonCheckout } from './public/screens/Checkout/Checkout.entry.ce';
 export { defineSolvimonCheckoutSession } from './public/screens/CheckoutSession/CheckoutSession.entry.ce';
 export { defineSolvimonCustomerOverview } from './public/screens/CustomerOverview/CustomerOverview.entry.ce';
@@ -1083,8 +1083,8 @@ export { createSolvimonCore } from './configuration';
 export { SolvimonTagConflictError } from './tagConflict';
 export { getRegisteredScreenIds, getRegisteredComponentIds } from './registry';
 export { ACTION_REQUEST_SCOPE_CHECKS, getGrantedFields, getListableSubscriptionStatuses, isGranted, getPortalObjectScope, } from '../../scopes';
-export type { PortalScopeActionCheck, PortalScopeEditAction, PortalScopeField, PortalScopeCheck, } from '../../scopes';
-export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, PortalScope, PortalScopeAction, PortalScopeResource, } from '../../vendor/@solvimon/solvimon-types/index';
+export type { PortalScopeAction, PortalScopeActionCheck, PortalScopeEditAction, PortalScopeField, PortalScopeCheck, } from '../../scopes';
+export type { CustomerPortalScope, InvoicePortalScope, PayInvoicePortalUrl, PortalScope, } from '../../vendor/@solvimon/solvimon-types/index';
 export type { CoreConfiguration, ComponentConfigurationById, ScreenConfigurationById, ComponentMountConfiguration, ScreenMountConfiguration, SolvimonMountConfig, SolvimonMountInstance, SolvimonMountResult, RegisteredScreenId, RegisteredComponentId, } from './types';
 export type { ActionRequestDetail, ActionRequestDetailAddPaymentMethod, ActionRequestDetailEditBillingInformation, ActionRequestDetailManageSubscription, ActionRequestDetailPayInvoice, ActionRequestDetailViewAllPaymentMethods, ActionRequestDetailViewCustomerOverview, ActionRequestDetailViewAllSubscriptions, ActionRequestDetailViewInvoice, ActionRequestDetailViewSubscriptionDetails, ActionRequestEvent, } from './action-request.types';
 export type { Amount, CheckoutPagePortalUrl, CheckoutPagePortalUrlPayload, CountryCode, CustomerPortalUrl, CustomerPortalUrlPayload, PlatformBranding, PortalUrl, } from '../../vendor/@solvimon/solvimon-types/index';
@@ -1552,12 +1552,12 @@ export type PaymentAcceptorAssignment = {
 
 // types/scopes/index.d.ts
 export { getGrantedFields, getListableSubscriptionStatuses, isGranted, pickGrantedFields, getPortalObjectScope, } from './portalScope';
-export type { PortalScopeActionCheck, PortalScopeEditAction, PortalScopeField, PortalScopeCheck, } from './portalScope.types';
+export type { PortalScopeAction, PortalScopeActionCheck, PortalScopeEditAction, PortalScopeField, PortalScopeCheck, } from './portalScope.types';
 export { ACTION_REQUEST_SCOPE_CHECKS, CHANGE_PLAN_SCOPE_CHECK, CHOOSE_PRICINGS_SCOPE_CHECK, } from './portalScopeChecks';
 
 // types/scopes/portalScope.d.ts
-import { PortalScope, PortalScopeAction, PricingPlanSubscription } from '../vendor/@solvimon/solvimon-types/index';
-import { PortalScopeEditAction, PortalScopeRequest, PortalScopeCheck } from './portalScope.types';
+import { PortalScope, PricingPlanSubscription } from '../vendor/@solvimon/solvimon-types/index';
+import { PortalScopeAction, PortalScopeEditAction, PortalScopeRequest, PortalScopeCheck } from './portalScope.types';
 import { PortalObject } from '../types/checkoutSession';
 /**
  * The scope of the portal object an element was given, or `undefined` when it carries none: a
@@ -1596,7 +1596,14 @@ export declare function isRequestGranted(scope: PortalScope | undefined, action:
 export declare function pickGrantedFields<T extends Record<string, unknown>>(body: T, granted: ReadonlySet<string> | undefined): Partial<T>;
 
 // types/scopes/portalScope.types.d.ts
-import { CustomerEditableField, PaymentAcceptorEditableField, PaymentContextType, PaymentMethodEditableField, PortalScopeAction, PricingPlanScheduleEditableField, PricingPlanSubscription, ShippingAddressEditableField } from '../vendor/@solvimon/solvimon-types/index';
+import { CustomerEditableField, CustomerPortalScope, PaymentAcceptorEditableField, PaymentContextType, PaymentMethodEditableField, PricingPlanScheduleEditableField, PricingPlanSubscription, ShippingAddressEditableField } from '../vendor/@solvimon/solvimon-types/index';
+type ScopeResources = Required<CustomerPortalScope>;
+/** The actions of one resource, such as `'view' | 'edit' | …` for `customer`. */
+type ScopeActionName<Resource extends keyof ScopeResources> = Extract<keyof NonNullable<ScopeResources[Resource]>, string>;
+/** Every `<resource>.<action>` a scope can grant, such as `pricing_plan_subscription.view_list`. */
+export type PortalScopeAction = {
+    [Resource in keyof ScopeResources]: `${Resource}.${ScopeActionName<Resource>}`;
+}[keyof ScopeResources];
 /**
  * The edit actions, and the fields each one's grant can list. An edit grant names the fields it
  * may change, such as `{ fields: ['email', 'locale'] }` for `customer.edit`.
@@ -6069,15 +6076,6 @@ export interface InvoicePortalScope {
  * resource or action is denied.
  */
 export type PortalScope = CustomerPortalScope | InvoicePortalScope;
-type PortalScopeResources = Required<CustomerPortalScope>;
-/** A resource of a scope, such as `pricing_plan_subscription`. */
-export type PortalScopeResource = keyof PortalScopeResources;
-/** The actions of one resource, such as `'view' | 'edit' | …` for `customer`. */
-type PortalScopeActionName<R extends PortalScopeResource> = Extract<keyof NonNullable<PortalScopeResources[R]>, string>;
-/** Every `<resource>.<action>` of a scope, such as `pricing_plan_subscription.view_list`. */
-export type PortalScopeAction = {
-    [R in PortalScopeResource]: `${R}.${PortalScopeActionName<R>}`;
-}[PortalScopeResource];
 /** Every wildcard above a field path: `a.b.c` gives `a.*` and `a.b.*`. */
 type FieldWildcard<Field extends string> = Field extends `${infer Parent}.${infer Rest}` ? `${Parent}.*` | `${Parent}.${FieldWildcard<Rest>}` : never;
 type NonEmptyArray<T> = [T, ...T[]];

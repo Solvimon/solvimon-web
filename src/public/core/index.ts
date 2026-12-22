@@ -18,6 +18,7 @@ export {
     getPortalObjectScope,
 } from '@/scopes';
 export type {
+    PortalScopeAction,
     PortalScopeActionCheck,
     PortalScopeEditAction,
     PortalScopeField,
@@ -28,8 +29,6 @@ export type {
     InvoicePortalScope,
     PayInvoicePortalUrl,
     PortalScope,
-    PortalScopeAction,
-    PortalScopeResource,
 } from '@solvimon/solvimon-types';
 export type {
     CoreConfiguration,

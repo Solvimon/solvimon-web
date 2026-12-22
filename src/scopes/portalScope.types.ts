@@ -1,13 +1,27 @@
 import type {
     CustomerEditableField,
+    CustomerPortalScope,
     PaymentAcceptorEditableField,
     PaymentContextType,
     PaymentMethodEditableField,
-    PortalScopeAction,
     PricingPlanScheduleEditableField,
     PricingPlanSubscription,
     ShippingAddressEditableField,
 } from '@solvimon/solvimon-types';
+
+// Every resource of an invoice scope is one of a customer scope, with the same grants.
+type ScopeResources = Required<CustomerPortalScope>;
+
+/** The actions of one resource, such as `'view' | 'edit' | …` for `customer`. */
+type ScopeActionName<Resource extends keyof ScopeResources> = Extract<
+    keyof NonNullable<ScopeResources[Resource]>,
+    string
+>;
+
+/** Every `<resource>.<action>` a scope can grant, such as `pricing_plan_subscription.view_list`. */
+export type PortalScopeAction = {
+    [Resource in keyof ScopeResources]: `${Resource}.${ScopeActionName<Resource>}`;
+}[keyof ScopeResources];
 
 /**
  * The edit actions, and the fields each one's grant can list. An edit grant names the fields it

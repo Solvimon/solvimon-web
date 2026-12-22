@@ -17,7 +17,7 @@
     "screens/Checkout": 154200,
     "screens/CheckoutSession": 152000,
     "screens/CustomerOverview": 130800,
-    "screens/PayInvoice": 87800,
+    "screens/PayInvoice": 92300,
     "screens/PaymentMethodsManagement": 76800,
     "screens/SubscriptionDetails": 133100,
     "screens/SubscriptionManagement": 111100

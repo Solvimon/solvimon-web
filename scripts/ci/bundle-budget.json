@@ -13,7 +13,7 @@
     "components/SubscriptionPaymentAcceptors": 66800,
     "components/SubscriptionSchedules": 109500,
     "components/SubscriptionsList": 67500,
-    "components/WalletBalances": 111900,
+    "components/WalletBalances": 117600,
     "screens/Checkout": 154200,
     "screens/CheckoutSession": 152000,
     "screens/CustomerOverview": 130800,

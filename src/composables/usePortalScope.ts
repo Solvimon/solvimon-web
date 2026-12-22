@@ -14,21 +14,18 @@ import type {
     PortalScopeRequest,
 } from '@/scopes/portalScope.types';
 
-/**
- * The scope of the element's portal_url, for deciding what to load, render, offer and send. Without
- * a scope (outside a PortalProvider, a portal object that carries none, or a portal type the SDK
- * does not check) every check passes, and the API alone decides.
- */
+/** Without a scope every check passes: the API enforces it either way. */
 export function usePortalScope() {
     const portal = inject(PORTAL_INJECTION_KEY, undefined);
-    // Read per check, so that a portal object the host replaces is the one checked.
-    const getScope = () => getPortalObjectScope(portal?.value);
+    // Read once: the API never changes the scope of an existing portal_url, and another token remounts
+    // every caller.
+    const scope = getPortalObjectScope(portal?.value);
 
     return {
-        isGranted: (check: PortalScopeCheck) => isGranted(getScope(), check),
+        isGranted: (check: PortalScopeCheck) => isGranted(scope, check),
         isRequestGranted: (action: PortalScopeAction, request: PortalScopeRequest) =>
-            isRequestGranted(getScope(), action, request),
-        getListableSubscriptionStatuses: () => getListableSubscriptionStatuses(getScope()),
-        getGrantedFields: (action: PortalScopeEditAction) => getGrantedFields(getScope(), action),
+            isRequestGranted(scope, action, request),
+        getListableSubscriptionStatuses: () => getListableSubscriptionStatuses(scope),
+        getGrantedFields: (action: PortalScopeEditAction) => getGrantedFields(scope, action),
     };
 }

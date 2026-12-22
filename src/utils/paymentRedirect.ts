@@ -92,6 +92,17 @@ export function hasPaymentRedirectReturn(intent: PaymentIntent): boolean {
 }
 
 /**
+ * The acceptor a return in the address was sent for, when it was sent for this intent. The form
+ * rendering that acceptor is the one that confirms the return, which lets the others be held off
+ * until it has started up far enough to speak for itself.
+ */
+export function readReturnPaymentAcceptorId(intent: PaymentIntent): string | undefined {
+    if (!hasPaymentRedirectReturn(intent)) return undefined;
+
+    return getQueryParam(PAYMENT_ACCEPTOR_ID_QUERY_STRING) ?? undefined;
+}
+
+/**
  * The Adyen redirect return this form is waiting for. One sent for another acceptor, or for
  * something other than what this form does, is left to the form it belongs to, so of the forms on a
  * page only one ever confirms a return and takes it out of the address.

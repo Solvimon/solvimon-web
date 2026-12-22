@@ -20,6 +20,7 @@ import {
     loadStripePaymentIntegrationForm,
 } from './paymentIntegrationFormLoaders';
 import type { SdkError as PaymentError } from '@/types/errors';
+import { readReturnPaymentAcceptorId } from '@/utils/paymentRedirect';
 
 const PaymentIntegrationFormStripe = defineAsyncComponent(loadStripePaymentIntegrationForm);
 const PaymentIntegrationFormAdyen = defineAsyncComponent(loadAdyenPaymentIntegrationForm);
@@ -157,8 +158,34 @@ const claimRules = new Map<string, boolean>();
  * mounts beside this component, and the screen says so. A record taken here comes first either
  * way: the form that holds it is the one the screen is waiting on, so it always speaks for itself.
  */
-const isHeldOff = (formId: string) =>
-    formInFlight !== undefined ? formInFlight !== formId : props.paymentInFlightElsewhere === true;
+/**
+ * The acceptor the address says the customer came back from, while a return for it is still
+ * unconfirmed. A return is confirmed by the one form it was sent for, and that form can only take
+ * the record once its gateway has started up far enough to say `submitting` — so until then the
+ * others are held off on its behalf. Without it a second gateway failing to start speaks for a
+ * return it knows nothing about, and the screen takes that for the answer the customer came back
+ * for: it stops confirming, and closes over the confirmation the moment it lands.
+ */
+const returnPaymentAcceptorId = readReturnPaymentAcceptorId(props.variant);
+const isAwaitingReturn = ref(returnPaymentAcceptorId !== undefined);
+
+/** Undefined once that form has spoken, or while the acceptor it needs is not on offer. */
+const confirmingFormId = computed(() => {
+    if (!isAwaitingReturn.value) return undefined;
+
+    const option = shownOptions.value.find(
+        ({ payment_acceptor: acceptor }) => acceptor.id === returnPaymentAcceptorId,
+    );
+
+    return option && formKeyOf(option);
+});
+
+const isHeldOff = (formId: string) => {
+    if (formInFlight !== undefined) return formInFlight !== formId;
+    if (confirmingFormId.value !== undefined) return confirmingFormId.value !== formId;
+
+    return props.paymentInFlightElsewhere === true;
+};
 
 /**
  * Every form is held off again once its validation is through, in case another started paying
@@ -206,6 +233,8 @@ watch(
 
 function settle(formId: string) {
     if (formInFlight === formId) formInFlight = undefined;
+    // The return's own form has answered for it, so the others are no longer held off for it.
+    if (confirmingFormId.value === formId) isAwaitingReturn.value = false;
 }
 
 const handleSubmitting = (formId: string) => {

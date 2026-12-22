@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - an element whose main content the scope does not allow shows its `portal-unavailable` slot (by default the portal-not-available notice), and logs `PORTAL_SCOPE_DENIED`;
     - data the scope does not let it read is not loaded, and the block that shows it is left out — subscriptions, invoices, payment methods, wallet balances, payment acceptors and shipping addresses on the customer overview, for example;
     - the subscriptions list shows active subscriptions only when the scope lets a list select them;
-    - an action the scope does not allow is not offered, and no `solvimon-action-request` is sent for it: pay, view, manage, cancel and renew, change plan, choosing pricings, a payment method's default and delete, and adding, editing and deleting shipping addresses and payment acceptors;
+    - an action the scope does not allow is not offered, and no `solvimon-action-request` is sent for it: pay, view, manage, cancel and renew, change plan, choosing pricings, downloading an invoice, ordering on-demand items, topping up a wallet, setting up and stopping an auto top-up, a payment method's default and delete, and adding, editing and deleting shipping addresses and payment acceptors;
     - the billing information form disables the fields the scope does not let it change, holds only the others to their rules, and sends only those.
 
     A portal object without a scope, and every portal type but `CUSTOMER`, keeps working as before: the API alone decides.

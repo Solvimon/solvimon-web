@@ -203,6 +203,16 @@ describe('AddPaymentMethodModal', () => {
         expect(wrapper.emitted('stored')).toHaveLength(1);
     });
 
+    it('reports a refused method, so a host confirming a return can settle it', async () => {
+        const wrapper = mountComponent();
+        const error = new Error('Refused');
+
+        pane(wrapper).vm.$emit('failure', error);
+        await flushPromises();
+
+        expect(wrapper.emitted('payment-failed')).toEqual([[error]]);
+    });
+
     it('closes when the customer cancels', async () => {
         const wrapper = mountComponent();
 

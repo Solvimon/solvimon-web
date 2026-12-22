@@ -496,6 +496,21 @@ describe('CustomerOverview — payment methods', () => {
             expect(closesOnSuccess(wrapper)).toBe(true);
         });
 
+        it('closes on a method stored after a refused confirmation, like any other', async () => {
+            redirectReturn.value = true;
+            optionsState.options = [{ type: 'CARD' }];
+            const wrapper = await mountOverview();
+            preload.resolve();
+            await flushPromises();
+
+            expect(closesOnSuccess(wrapper)).toBe(false);
+
+            modal(wrapper).vm.$emit('payment-failed', new Error('Refused'));
+            await flushPromises();
+
+            expect(closesOnSuccess(wrapper)).toBe(true);
+        });
+
         it('closes on the stored method when adding was started here', async () => {
             optionsState.options = [{ type: 'CARD' }];
             const wrapper = await mountOverview();

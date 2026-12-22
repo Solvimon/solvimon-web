@@ -124,6 +124,7 @@ const handleClose = () => {
                     :is-loading="isPending"
                     :is-active="showModal"
                     @success="emit('stored')"
+                    @failure="(error) => emit('payment-failed', error)"
                 />
             </div>
         </template>

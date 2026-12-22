@@ -288,6 +288,22 @@ describe('CustomerWalletBalances', () => {
         expect(topUpModal(wrapper).exists()).toBe(false);
     });
 
+    it.each([
+        ['setting one up', { create: {} }],
+        ['stopping one', { deactivate: {} }],
+    ])('offers no auto top-up when the scope grants only %s', (_, auto_top_up_config) => {
+        const wrapper = mountBlock({}, [
+            createPortalScopePlugin({ invoice: { charge_on_demand: {} }, auto_top_up_config }),
+        ]);
+
+        expect(rows(wrapper).props()).toMatchObject({
+            showManualTopUp: true,
+            showAutoTopUp: false,
+        });
+        expect(autoTopUpModal(wrapper).exists()).toBe(false);
+        expect(cancellationModal(wrapper).exists()).toBe(false);
+    });
+
     it('offers only the top-ups billed on the subscriptions it is handed', () => {
         const wrapper = mountBlock({
             walletBalances: [walletBalance, otherWallet],

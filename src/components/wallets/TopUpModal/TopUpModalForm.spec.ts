@@ -1,9 +1,11 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { defineComponent, h, nextTick } from 'vue';
+import type { Plugin } from 'vue';
 import type { Amount } from '@solvimon/solvimon-types';
 import type { TopUpPricingItem } from './TopUpModal.lib';
 import TopUpModalForm from './TopUpModalForm.vue';
 import { ApiError } from '@/services/apiError';
+import { createPortalScopePlugin } from '@/test-utils/portalScopePlugin';
 
 enableAutoUnmount(afterEach);
 
@@ -177,8 +179,10 @@ const createUnsupportedItem = () =>
 const mountForm = (
     topUpPricingItems: TopUpPricingItem[] | undefined,
     props: Record<string, unknown> = {},
+    plugins: Plugin[] = [],
 ) =>
     mount(TopUpModalForm, {
+        global: { plugins },
         props: {
             topUpPricingItems,
             paymentMethods: [createPaymentMethod('pm_default', true)],
@@ -989,6 +993,14 @@ describe('TopUpModalForm — what a charge requires', () => {
 
         it('leaves out a wallet that already has a rule', () => {
             const wrapper = mountForm([createFlexibleItem()], { autoTopUpConfig: AUTO_TOP_UP });
+
+            expect(editor(wrapper).exists()).toBe(false);
+        });
+
+        it('leaves the rule out when the scope does not grant saving one', () => {
+            const wrapper = mountForm([createFlexibleItem()], {}, [
+                createPortalScopePlugin({ invoice: { charge_on_demand: {} } }),
+            ]);
 
             expect(editor(wrapper).exists()).toBe(false);
         });

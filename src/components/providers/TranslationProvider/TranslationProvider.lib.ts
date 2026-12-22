@@ -20,7 +20,7 @@ export function isSupportedLocale(locale: string): locale is SupportedLocale {
 }
 
 /**
- * A locale the SDK has no catalogue for — `nl` or `en-GB` rather than `nl-NL` — renders in
+ * A locale the SDK has no catalogue for — `nl` or `en-AU` rather than `nl-NL` — renders in
  * en-US, which a host would otherwise only find out about from a customer.
  */
 export function warnIfUnsupportedLocale(locale: string | undefined, logger: Logger): void {
@@ -35,6 +35,7 @@ export function warnIfUnsupportedLocale(locale: string | undefined, logger: Logg
 type TranslatedLocale = Exclude<SupportedLocale, typeof DEFAULT_LOCALE>;
 
 const APP_LOCALE_IMPORTS: Record<TranslatedLocale, LocaleLoader> = {
+    'en-GB': () => import('@/translations/locales/en-GB.json'),
     'nl-NL': () => import('@/translations/locales/nl-NL.json'),
     'de-DE': () => import('@/translations/locales/de-DE.json'),
     'it-IT': () => import('@/translations/locales/it-IT.json'),
@@ -44,6 +45,7 @@ const APP_LOCALE_IMPORTS: Record<TranslatedLocale, LocaleLoader> = {
 };
 
 const UI_LOCALE_IMPORTS: Record<TranslatedLocale, LocaleLoader> = {
+    'en-GB': () => import('@solvimon/solvimon-ui/translations/en-GB'),
     'nl-NL': () => import('@solvimon/solvimon-ui/translations/nl-NL'),
     'de-DE': () => import('@solvimon/solvimon-ui/translations/de-DE'),
     'it-IT': () => import('@solvimon/solvimon-ui/translations/it-IT'),

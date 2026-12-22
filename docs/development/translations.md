@@ -12,6 +12,7 @@ src/translations/
   supported.js       — exports SUPPORTED_LOCALES array of locale codes that must be fully translated
   locales/
     en-US.json       — compiled English translations (generated from source.json)
+    en-GB.json       — UK English translations
     nl-NL.json       — Dutch translations
     de-DE.json       — German translations
     it-IT.json       — Italian translations

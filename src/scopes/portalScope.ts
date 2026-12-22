@@ -82,7 +82,7 @@ function isSubscriptionListGranted(
     );
 }
 
-// The API treats the deprecated INVOICE as PAY_INVOICE.
+/** The API treats the deprecated INVOICE as PAY_INVOICE. */
 const getCurrentContextType = (type: string): string => (type === 'INVOICE' ? 'PAY_INVOICE' : type);
 
 const isContextTypeGranted = (allowlist: readonly PaymentContextType[], type: string): boolean =>

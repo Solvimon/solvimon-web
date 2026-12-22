@@ -9,7 +9,7 @@ import type {
     ShippingAddressEditableField,
 } from '@solvimon/solvimon-types';
 
-// Covers invoice scopes too: their resources are a subset of these.
+/** Covers invoice scopes too: their resources are a subset of these. */
 type ScopeResources = Required<CustomerPortalScope>;
 
 type ScopeActionName<Resource extends keyof ScopeResources> = Extract<
@@ -71,7 +71,7 @@ type RestrictedScopeAction =
     | SubscriptionListScopeCheck['action']
     | PaymentScopeCheck['action']
     | PortalScopeEditAction
-    // Has no check of its own, because no element uses it.
+    /** Has no check of its own, because no element uses it. */
     | 'signature_request.recipient_action';
 
 /** @example { action: 'invoice.view' } */

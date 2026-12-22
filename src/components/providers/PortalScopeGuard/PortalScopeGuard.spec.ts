@@ -76,7 +76,7 @@ const mountWith = async (portalObject: ProviderProps['portalObject'], slot = Pro
     return wrapper;
 };
 
-describe('PortalScopeProvider', () => {
+describe('PortalScopeGuard', () => {
     const fetchMock = vi.fn<typeof fetch>();
 
     beforeEach(() => {

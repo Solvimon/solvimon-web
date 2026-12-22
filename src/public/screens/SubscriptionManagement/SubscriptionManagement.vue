@@ -26,7 +26,7 @@ import { usePaymentMethods } from '@/composables/usePaymentMethods';
 import { usePaymentMethodOptions } from '@/composables/usePaymentMethodOptions';
 import { isExpiredCard, isPayablePaymentMethod } from '@/utils/paymentMethods';
 import { useLoadInitialData } from '@/composables/useLoadInitialData';
-import { usePortalScopes } from '@/composables/usePortalScopes';
+import { usePortalScope } from '@/composables/usePortalScope';
 import { CHANGE_PLAN_SCOPE_CHECK, CHOOSE_PRICINGS_SCOPE_CHECK } from '@/scopes/portalScopeChecks';
 import { useSubscriptionUpgradePreview } from '@/composables/useSubscriptionUpgradePreview';
 import { useSubscriptionPlanChangePreview } from '@/composables/useSubscriptionPlanChangePreview';
@@ -120,7 +120,7 @@ const {
 
 const { paymentMethodOptions, get: fetchPaymentMethodOptions } = usePaymentMethodOptions();
 
-const { isGranted } = usePortalScopes();
+const { isGranted } = usePortalScope();
 const mayChangePlan = isGranted(CHANGE_PLAN_SCOPE_CHECK);
 const mayChoosePricings = isGranted(CHOOSE_PRICINGS_SCOPE_CHECK);
 

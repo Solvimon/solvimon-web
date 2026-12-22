@@ -2,7 +2,7 @@
 import { getCustomerCountry } from '@solvimon/solvimon-ui';
 import { computed } from 'vue';
 import type { SolvimonPayInvoiceEntryProps } from './PayInvoice.entry.types';
-import { usePortalScopes } from '@/composables/usePortalScopes';
+import { usePortalScope } from '@/composables/usePortalScope';
 import { useLoadInitialData } from '@/composables/useLoadInitialData';
 import { useInvoice } from '@/composables/useInvoice';
 import { usePayments } from '@/composables/usePayments';
@@ -15,7 +15,7 @@ const props = defineProps<
 >();
 
 // Payment history and the ways to pay are each optional to the screen; the scope may withhold them.
-const { isGranted } = usePortalScopes();
+const { isGranted } = usePortalScope();
 const mayReadPayments = isGranted({ action: 'payment.view_list' });
 const mayReadPaymentMethodOptions = isGranted({ action: 'payment.view_method_options' });
 

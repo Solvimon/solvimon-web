@@ -1,6 +1,6 @@
 import { useIntl, type ContextMenuOption } from '@solvimon/solvimon-ui';
 import type { ShippingAddress } from '@/types/shippingAddress';
-import { usePortalScopes } from '@/composables/usePortalScopes';
+import { usePortalScope } from '@/composables/usePortalScope';
 
 /** What can be done with a shipping address, the same wherever its menu is. */
 export function useShippingAddressMenuItems({
@@ -11,7 +11,7 @@ export function useShippingAddressMenuItems({
     onDelete: (address: ShippingAddress) => void;
 }) {
     const { $t } = useIntl();
-    const { isGranted } = usePortalScopes();
+    const { isGranted } = usePortalScope();
     // An edit stores the new address and retires the old one, so orders keep the one they shipped to.
     const canEdit = isGranted({
         all: [{ action: 'shipping_address.create' }, { action: 'shipping_address.deprecate' }],

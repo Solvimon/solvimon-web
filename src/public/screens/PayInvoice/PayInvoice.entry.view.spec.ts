@@ -39,8 +39,8 @@ vi.mock('@/composables/usePayments', () => ({
     usePayments: () => ({ payments: ref([]), get: mockGetPayments.mockResolvedValue([]) }),
 }));
 
-vi.mock('@/composables/usePortalScopes', () => ({
-    usePortalScopes: () => ({
+vi.mock('@/composables/usePortalScope', () => ({
+    usePortalScope: () => ({
         isGranted: ({ action }: { action: string }) => !denied.has(action),
     }),
 }));

@@ -1,7 +1,7 @@
 import type { Customer, PricingPlanSubscriptionExpanded } from '@solvimon/solvimon-types';
 import { useIncrementalLoading } from '@/composables/useIncrementalLoading';
 import { createSubscriptionsService } from '@/services/subscriptions';
-import { usePortalScopes } from '@/composables/usePortalScopes';
+import { usePortalScope } from '@/composables/usePortalScope';
 
 export function useSubscriptionsList({
     customerId,
@@ -11,7 +11,7 @@ export function useSubscriptionsList({
     batchSize?: number;
 }) {
     const subscriptionsService = createSubscriptionsService();
-    const isAllowed = usePortalScopes().isGranted({
+    const isAllowed = usePortalScope().isGranted({
         action: 'pricing_plan_subscription.view_list',
         statuses: ['ACTIVE'],
     });

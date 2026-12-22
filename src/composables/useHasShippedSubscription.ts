@@ -2,7 +2,7 @@ import type { PricingPlanSubscription } from '@solvimon/solvimon-types';
 import { ref, type Ref } from 'vue';
 import { useLogger } from '@/components/providers';
 import { createSubscriptionsService } from '@/services/subscriptions';
-import { usePortalScopes } from '@/composables/usePortalScopes';
+import { usePortalScope } from '@/composables/usePortalScope';
 
 /** Enough for nearly every customer to be answered in one request. */
 const PAGE_SIZE = 50;
@@ -20,7 +20,7 @@ export function useHasShippedSubscription({ customerId }: { customerId: string |
 } {
     const service = createSubscriptionsService();
     const logger = useLogger();
-    const { isGranted, getListableSubscriptionStatuses } = usePortalScopes();
+    const { isGranted, getListableSubscriptionStatuses } = usePortalScope();
     const canList = isGranted({ action: 'pricing_plan_subscription.view_list' });
     const statuses = getListableSubscriptionStatuses();
 

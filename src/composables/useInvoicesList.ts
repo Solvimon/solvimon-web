@@ -1,7 +1,7 @@
 import type { Customer, Invoice } from '@solvimon/solvimon-types';
 import { useIncrementalLoading } from '@/composables/useIncrementalLoading';
 import { createInvoicesService } from '@/services/invoices';
-import { usePortalScopes } from '@/composables/usePortalScopes';
+import { usePortalScope } from '@/composables/usePortalScope';
 
 /** The SDK's documented maximum for `pagination.batchSize`; the API itself allows more. */
 export const MAX_INVOICES_BATCH_SIZE = 50;
@@ -29,6 +29,6 @@ export function useInvoicesList({
     return useIncrementalLoading<Invoice>({
         id: 'invoices',
         service,
-        isAllowed: usePortalScopes().isGranted({ action: 'invoice.view_list' }),
+        isAllowed: usePortalScope().isGranted({ action: 'invoice.view_list' }),
     });
 }

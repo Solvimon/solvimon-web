@@ -1,13 +1,13 @@
 import { ACTION_DISPATCHER_PROVIDER_INJECTION_KEY } from '@/components/providers/ActionDispatchProvider/ActionDispatchProvider.lib';
 import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
-import { usePortalScopes } from '@/composables/usePortalScopes';
+import { usePortalScope } from '@/composables/usePortalScope';
 import type { ActionRequestDetail } from '@/public/core/action-request.types';
 import { ACTION_REQUEST_SCOPE_CHECKS } from '@/scopes/portalScopeChecks';
 import { injectOrThrow } from '@/utils/component';
 
 export function useActionDispatchProvider() {
     const dispatch = injectOrThrow(ACTION_DISPATCHER_PROVIDER_INJECTION_KEY, 'dispatchAction');
-    const { isGranted } = usePortalScopes();
+    const { isGranted } = usePortalScope();
     const logger = useLogger();
 
     /** Whether the portal_url's scope lets the host open the action's destination. */

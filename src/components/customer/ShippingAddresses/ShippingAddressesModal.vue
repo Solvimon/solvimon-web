@@ -21,7 +21,7 @@ import SlidingPanes from '@/components/shared/SlidingPanes/SlidingPanes.vue';
 import { useLogger } from '@/components/providers';
 import type { ShippingAddressReplacement } from '@/composables/useShippingAddresses';
 import { useShippingAddressMenuItems } from '@/composables/useShippingAddressMenuItems';
-import { usePortalScopes } from '@/composables/usePortalScopes';
+import { usePortalScope } from '@/composables/usePortalScope';
 import type { ShippingAddress } from '@/types/shippingAddress';
 
 type Step = ShippingAddressesModalStart['step'];
@@ -168,7 +168,7 @@ const confirmDelete = async () => {
     if (deleted) finish();
 };
 
-const canAdd = usePortalScopes().isGranted({ action: 'shipping_address.create' });
+const canAdd = usePortalScope().isGranted({ action: 'shipping_address.create' });
 
 const { getMenuItems } = useShippingAddressMenuItems({
     onEdit: (address) => goTo({ step: 'EDIT', address }),

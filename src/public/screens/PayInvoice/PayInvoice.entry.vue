@@ -11,7 +11,6 @@ const componentName = getComponentName('pay-invoice');
 
 const props = defineProps<SolvimonPayInvoiceEntryProps>();
 
-/** A `PAY_INVOICE` portal_url is for one invoice, which its API calls are limited to. */
 const invoiceId = computed(() =>
     props.portalObject?.type === 'PAY_INVOICE'
         ? props.portalObject.invoice.id

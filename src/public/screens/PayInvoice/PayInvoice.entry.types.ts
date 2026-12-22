@@ -5,9 +5,6 @@ import type { EntryBaseProps } from '@/types/EntryBaseProps';
 export type SolvimonPayInvoiceEntryProps = EntryBaseProps<
     CustomerPortalUrl | PayInvoicePortalUrl
 > & {
-    /**
-     * Which invoice to pay. A `CUSTOMER` portal_url pays the invoice named here; a `PAY_INVOICE`
-     * portal_url pays its own invoice, and needs no configuration.
-     */
+    /** Required for a `CUSTOMER` portal_url. Ignored for a `PAY_INVOICE` one, which names its invoice. */
     configuration?: Partial<PayInvoiceConfiguration>;
 };

@@ -14,7 +14,6 @@ const props = defineProps<
     Pick<SolvimonPayInvoiceEntryProps, 'portalObject'> & { invoiceId: string }
 >();
 
-// Payment history and the ways to pay are each optional to the screen; the scope may withhold them.
 const { isGranted } = usePortalScope();
 const mayReadPayments = isGranted({ action: 'payment.view_list' });
 const mayReadPaymentMethodOptions = isGranted({ action: 'payment.view_method_options' });

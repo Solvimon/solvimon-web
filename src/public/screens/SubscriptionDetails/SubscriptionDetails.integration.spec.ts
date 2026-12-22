@@ -459,7 +459,7 @@ describe('SubscriptionDetails', () => {
             });
         });
 
-        it('lets the order offer its invoice only when the host can open it', async () => {
+        it('lets the order offer its invoice only when the host can open it and the scope grants it', async () => {
             const findModal = async (props: Record<string, unknown>) => {
                 const wrapper = mountComponent({
                     onDemandItems,
@@ -475,6 +475,11 @@ describe('SubscriptionDetails', () => {
             expect(
                 (await findModal({ showViewInvoiceButton: true })).props('showViewInvoiceButton'),
             ).toBe(true);
+
+            mockCanRequestAction.mockImplementation((action) => action !== 'view-invoice');
+            expect(
+                (await findModal({ showViewInvoiceButton: true })).props('showViewInvoiceButton'),
+            ).toBe(false);
         });
 
         it('asks the host to open the invoice of a placed order', async () => {

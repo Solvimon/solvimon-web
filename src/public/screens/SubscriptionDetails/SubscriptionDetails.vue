@@ -282,7 +282,9 @@ const title = computed<string>(() =>
                 :items="onDemandItems"
                 :customer="customer"
                 :payment-methods="paymentMethods"
-                :show-view-invoice-button="showViewInvoiceButton"
+                :show-view-invoice-button="
+                    showViewInvoiceButton && canRequestAction('view-invoice')
+                "
                 @close="isOnDemandOrderOpen = false"
                 @payment-method-stored="$emit('payment-method-stored')"
                 @invoice-created="

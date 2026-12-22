@@ -2,11 +2,11 @@ import type {
     CustomerPortalScope,
     PaymentContextType,
     PortalScope,
-    PortalScopeAction,
     PortalScopeEditGrant,
     PricingPlanSubscription,
 } from '@solvimon/solvimon-types';
 import type {
+    PortalScopeAction,
     PortalScopeActionCheck,
     PortalScopeEditAction,
     PortalScopeRequest,

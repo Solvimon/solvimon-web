@@ -6,6 +6,7 @@ export {
     getPortalObjectScope,
 } from './portalScope';
 export type {
+    PortalScopeAction,
     PortalScopeActionCheck,
     PortalScopeEditAction,
     PortalScopeField,

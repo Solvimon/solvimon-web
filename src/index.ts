@@ -21,7 +21,6 @@ export type {
     PortalScopeEditAction,
     PortalScopeField,
     PortalScopeCheck,
-    PortalScopeResource,
     SolvimonMountConfig,
     CoreConfiguration,
     ComponentConfigurationById,

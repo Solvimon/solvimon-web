@@ -1,6 +1,6 @@
 import type { Customer } from '@solvimon/solvimon-types';
-import type { PortalScopeAction } from '@solvimon/solvimon-types';
 import type { ApiError } from './apiError';
+import type { PortalScopeAction } from '@/scopes/portalScope.types';
 
 export type GetDefaultHeaders = (params: {
     headers?: Record<string, string | null>;

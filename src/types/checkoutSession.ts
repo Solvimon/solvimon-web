@@ -10,8 +10,6 @@ import type {
     Invoice,
     InvoiceInfo,
     Name,
-    PayInvoicePortalUrl,
-    PortalUrl,
     PricingPlanScheduleInfoExpanded,
     PricingPlanSubscription,
     ShippingAddressAddress,
@@ -269,6 +267,3 @@ export interface CheckoutSessionPreview {
     }[];
     checkout_session: { version: number; missing_fields?: string[] };
 }
-
-/** Every portal object an element can be given. */
-export type PortalObject = PortalUrl | PayInvoicePortalUrl | CheckoutSessionPortalObject;

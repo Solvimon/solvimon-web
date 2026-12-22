@@ -1,5 +1,5 @@
 import type { InjectionKey, Ref } from 'vue';
-import type { PortalObject } from '@/types/checkoutSession';
+import type { PortalObject } from '@/types/portalObject';
 
 export const PORTAL_INJECTION_KEY: InjectionKey<Readonly<Ref<PortalObject>>> =
     Symbol('portalObject');

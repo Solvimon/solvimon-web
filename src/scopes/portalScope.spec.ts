@@ -10,7 +10,7 @@ import {
 } from './portalScope';
 import { ACTION_REQUEST_SCOPE_CHECKS } from './portalScopeChecks';
 import { createTestPortalObject } from '@/test-utils/portalObjectFixture';
-import type { PortalObject } from '@/types/checkoutSession';
+import type { PortalObject } from '@/types/portalObject';
 
 const readOnlyDrafts: CustomerPortalScope = {
     portal_url: { view: {} },

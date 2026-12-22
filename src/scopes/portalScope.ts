@@ -12,7 +12,7 @@ import type {
     PortalScopeRequest,
     PortalScopeCheck,
 } from './portalScope.types';
-import type { PortalObject } from '@/types/checkoutSession';
+import type { PortalObject } from '@/types/portalObject';
 
 /** `undefined` for a portal_url from before scopes, or a type whose scope the SDK does not check. */
 export function getPortalObjectScope(

@@ -11,7 +11,7 @@ import { useCustomer } from '@/composables/useCustomer';
 import SubscriptionsList from '@/public/components/SubscriptionsList/SubscriptionsList.vue';
 import { DEFAULT_PAYMENT_METHOD_FIRST, usePaymentMethods } from '@/composables/usePaymentMethods';
 import BillingInformation from '@/public/components/BillingInformation/BillingInformation.vue';
-import { useLoadInitialData } from '@/composables/useLoadInitialData';
+import { recoverable, useLoadInitialData } from '@/composables/useLoadInitialData';
 import CustomerPaymentMethods from '@/public/components/CustomerPaymentMethods/CustomerPaymentMethods.vue';
 import { DEFAULT_MAX_ITEMS } from '@/public/components/CustomerPaymentMethods/CustomerPaymentMethods.lib';
 import { useCustomerWalletBalances } from '@/composables/useCustomerWalletBalances';
@@ -23,6 +23,7 @@ import LoadFailedNotice from '@/components/shared/LoadFailedNotice.vue';
 import type { PaymentMethodsModalStep } from '@/components/payments/PaymentMethodsModal/PaymentMethodsModal.types';
 import { useAddPaymentMethodRedirectReturn } from '@/composables/useAddPaymentMethodRedirectReturn';
 import { usePortalScopes } from '@/composables/usePortalScopes';
+import { isPaymentAnswerStillComing } from '@/utils/paymentFailure';
 
 /** Only customers with an order that ships see it, so the rest never download it. */
 const CustomerShippingAddresses = defineAsyncComponent(
@@ -112,6 +113,7 @@ const isSelfBilling = computed(
 );
 
 const { isLoading } = useLoadInitialData(
+    'customer-overview',
     customer.get.execute(),
     invoices.fetchInitial(),
     // The active subscriptions answer it for most customers whose order ships. Reading the others
@@ -120,7 +122,7 @@ const { isLoading } = useLoadInitialData(
         .fetchAll()
         .finally(() => void shippedSubscriptions.check(subscriptions.items.value)),
     loadPaymentMethods(),
-    customerWalletBalances.fetch(),
+    recoverable(customerWalletBalances.fetch()),
 );
 
 const paymentMethodOptions = useCustomerPaymentMethodOptions({
@@ -183,13 +185,21 @@ const openPaymentMethodsModal = async (start: PaymentMethodsModalStep): Promise<
     isPaymentMethodsModalShown.value = true;
 };
 
-const { settle: settlePaymentRedirect, settleStoredMethod } = useAddPaymentMethodRedirectReturn({
-    open: async () => {
-        await openPaymentMethodsModal('ADD_PAYMENT_METHOD');
-        // It gives up when the options turn out to offer nothing to add.
-        return isPaymentMethodsModalShown.value;
-    },
-});
+const { settle: settlePaymentRedirect, isConfirming: isConfirmingPaymentRedirect } =
+    useAddPaymentMethodRedirectReturn({
+        open: async () => {
+            await openPaymentMethodsModal('ADD_PAYMENT_METHOD');
+            // It gives up when the options turn out to offer nothing to add.
+            return isPaymentMethodsModalShown.value;
+        },
+    });
+
+/** The gateway turned the return down, so what the customer stores next is an ordinary add. */
+const handlePaymentNotConfirmed = (error: unknown) => {
+    if (isPaymentAnswerStillComing(error)) return;
+
+    settlePaymentRedirect();
+};
 
 const closePaymentMethodsModal = () => {
     isPaymentMethodsModalShown.value = false;
@@ -215,7 +225,9 @@ const handlePaymentMethodStored = () => {
 };
 
 const handleWalletBalancesChanged = () => {
-    void customerWalletBalances.fetch();
+    // The failure is kept in `apiStatus` for the block to show, and reported by the request
+    // service; nothing awaits the call, so without this its rejection reaches the host's page.
+    void customerWalletBalances.fetch().catch(() => {});
 };
 
 useActiveScheduleWarning(subscriptions.items);
@@ -269,6 +281,7 @@ useActiveScheduleWarning(subscriptions.items);
                 :configuration="configuration?.paymentMethods"
                 :is-loading="isLoading"
                 :payment-methods="shownPaymentMethods"
+                :has-error="Boolean(paymentMethods.error.value)"
                 :on-view-all="() => openPaymentMethodsModal('LIST')"
                 :on-add="() => openPaymentMethodsModal('ADD_PAYMENT_METHOD')"
                 :has-no-payment-method-options="hasNoPaymentMethodOptions"
@@ -280,12 +293,14 @@ useActiveScheduleWarning(subscriptions.items);
                 v-if="hasOpenedPaymentMethodsModal"
                 :show-modal="isPaymentMethodsModalShown"
                 :start="paymentMethodsModalStart"
-                :on-method-stored="settleStoredMethod"
+                :close-on-success="!isConfirmingPaymentRedirect"
                 :is-payment-methods-pending="paymentMethods.isPending.value"
                 :customer="customer.customer.value"
                 :payment-methods="orderedPaymentMethods"
                 :payment-method-options="loadedPaymentMethodOptions"
                 @changed="handlePaymentMethodStored"
+                @stored="settlePaymentRedirect"
+                @payment-failed="handlePaymentNotConfirmed"
                 @close="closePaymentMethodsModal"
             />
 

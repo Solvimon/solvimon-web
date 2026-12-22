@@ -29,7 +29,13 @@ export function createWalletsService(): WalletsService {
                 'balance',
             ),
             query: withExpand({ expandParams: EXPAND_ALL }),
-            options: { method: 'POST' },
+            options: {
+                method: 'POST',
+                // Every screen that reads the balances draws the block's own failure and keeps it
+                // out of the load, so a host alerting on error level would be paged for something
+                // the customer has already been told.
+                isExpectedFailure: true,
+            },
             data: {},
         });
     }

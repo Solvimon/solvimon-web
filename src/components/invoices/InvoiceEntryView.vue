@@ -13,7 +13,7 @@ const { $t } = useIntl();
 const invoice = useInvoice({ invoiceId: props.invoiceId });
 const payments = usePayments();
 
-const { isLoading } = useLoadInitialData(invoice.get(), payments.get(props.invoiceId));
+const { isLoading } = useLoadInitialData('invoice', invoice.get(), payments.get(props.invoiceId));
 </script>
 
 <template>

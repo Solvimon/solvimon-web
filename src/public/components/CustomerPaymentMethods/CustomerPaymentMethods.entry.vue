@@ -18,10 +18,11 @@ defineProps<SolvimonCustomerPaymentMethodsEntryProps>();
         :required-scope="{ action: 'payment_method.view_list' }"
     >
         <CustomerPaymentMethodsView v-bind="$props">
-            <template #default="{ paymentMethods, isLoading }">
+            <template #default="{ paymentMethods, hasError, isLoading }">
                 <CustomerPaymentMethods
                     :configuration="configuration"
                     :payment-methods="paymentMethods"
+                    :has-error="hasError"
                     :is-loading="isLoading"
                 />
             </template>

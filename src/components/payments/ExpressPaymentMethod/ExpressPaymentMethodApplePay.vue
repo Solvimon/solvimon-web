@@ -15,6 +15,7 @@ import type {
 import type { ExpressPaymentMethodEmits } from './ExpressPaymentMethod.types';
 import type { ExpressPaymentMethodApplePayProps } from './ExpressPaymentMethodApplePay.types';
 import { createExpressCheckout } from './expressCheckout';
+import { getApplePayAbsence, isApplePayMerchantValidationError } from './applePayAvailability';
 import ExpressPaymentMethodButton from '@/components/payments/ExpressPaymentMethodButton/ExpressPaymentMethodButton.vue';
 import { transformObjectToAdyenObject } from '@/utils/adyen';
 import { createReturnUrl } from '@/utils/paymentRedirect';
@@ -25,6 +26,7 @@ import { createPaymentFailureContext, type PaymentFailureParams } from '@/utils/
 import {
     getAuthorizeOutcome,
     isInvoiceNoLongerPayable,
+    warnIfInvoiceNoLongerPayable,
     isOutcomeUnknownAfterError,
 } from '@/utils/paymentOutcome';
 import { isCountryCode } from '@/utils/countryCode';
@@ -164,21 +166,14 @@ const handleSubmit = async (state: SubmitData, actions: SubmitActions) => {
         );
         fail(new Error(`Apple Pay payment was not authorized (${paymentResult.status})`));
     } catch (error) {
-        const notPayable = isInvoiceNoLongerPayable(error);
         const context = failureContext({
-            reason: notPayable ? 'INVOICE_NO_LONGER_PAYABLE' : 'APPLE_PAY_AUTHORIZATION_FAILED',
+            reason: isInvoiceNoLongerPayable(error)
+                ? 'INVOICE_NO_LONGER_PAYABLE'
+                : 'APPLE_PAY_AUTHORIZATION_FAILED',
             cause: error,
         });
 
-        // Nothing was charged: the invoice itself can no longer be paid.
-        if (notPayable) {
-            logger.warn(
-                'INVOICE_NO_LONGER_PAYABLE',
-                'The invoice can no longer be paid',
-                context,
-                error,
-            );
-        } else {
+        if (!warnIfInvoiceNoLongerPayable(logger, error, context)) {
             logger.error(
                 'APPLE_PAY_AUTHORIZATION_FAILED',
                 'Apple Pay authorization failed',
@@ -276,12 +271,28 @@ const initApplePay = async () => {
             });
         },
         onError: (error) => {
-            logger.error(
-                'APPLE_PAY_ERROR',
-                'Apple Pay error',
-                failureContext({ reason: 'APPLE_PAY_ERROR', cause: error }),
-                error,
-            );
+            if (!isApplePayMerchantValidationError(error)) {
+                logger.error(
+                    'APPLE_PAY_ERROR',
+                    'Apple Pay error',
+                    failureContext({ reason: 'APPLE_PAY_ERROR', cause: error }),
+                    error,
+                );
+            } else {
+                // Apple refused this page, not the payment: the domain is not registered for the
+                // merchant identifier, or its association file is not being served from it. Named
+                // because it is the one Apple Pay failure a merchant on a new domain causes and
+                // can fix, and the entry already carries the origin it was refused for.
+                logger.error(
+                    'APPLE_PAY_ERROR',
+                    'Apple Pay merchant validation failed: this domain may not be registered',
+                    failureContext({
+                        reason: 'APPLE_PAY_MERCHANT_VALIDATION_FAILED',
+                        cause: error,
+                    }),
+                    error,
+                );
+            }
 
             // Adyen gave up on a payment it had taken over, and nothing else is going to report
             // it. Said here, or the screen waits on it and no form on the page can be paid with.
@@ -363,7 +374,31 @@ const initApplePay = async () => {
         applePayInstance = applePay;
         emit('ready');
     } catch (e) {
-        logger.error('APPLE_PAY_ERROR', 'Apple Pay not available on this device', {}, e);
+        const absence = getApplePayAbsence();
+
+        if (absence === 'DEVICE') {
+            // The usual case, and nothing is wrong: this browser has no Apple Pay. Reported as an
+            // error it drowned out the two below, which are a merchant's to fix.
+            logger.warn(
+                'APPLE_PAY_UNAVAILABLE',
+                'Apple Pay is not available on this device',
+                failureContext({ reason: 'APPLE_PAY_DEVICE_UNSUPPORTED' }),
+            );
+        } else if (absence === 'INSECURE_DOCUMENT') {
+            logger.error(
+                'APPLE_PAY_ERROR',
+                'Apple Pay needs the page served over https',
+                failureContext({ reason: 'APPLE_PAY_INSECURE_DOCUMENT', cause: e }),
+                e,
+            );
+        } else {
+            logger.error(
+                'APPLE_PAY_ERROR',
+                'Apple Pay could not be offered on this page',
+                failureContext({ reason: 'APPLE_PAY_UNAVAILABLE', cause: e }),
+                e,
+            );
+        }
 
         // Nothing is mounted, so nothing should be offered: the button is otherwise left visible
         // and dead, and the block it sits in waits on a `ready` that is never coming.
@@ -478,16 +513,21 @@ onMounted(() => {
 });
 
 /**
- * The sheet states the amount and the recurring agreement, both fixed when the button is built, so
- * a promo code or a seat change would otherwise leave the customer authorizing yesterday's total.
+ * The sheet states the amount, the recurring agreement and where the subscription is managed, all
+ * fixed when the button is built, so a promo code or a seat change would otherwise leave the
+ * customer authorizing yesterday's total, and a management page named later would never reach the
+ * buyer's Wallet.
  */
 watch(
     // By value: `amount` is rebuilt by every invoice preview, and `onPaymentMethodSelected` asks
     // for one as the sheet opens — comparing objects would tear down the live session.
     () =>
-        [props.amount.quantity, props.amount.currency, props.billingInformation.agreement].join(
-            '|',
-        ),
+        [
+            props.amount.quantity,
+            props.amount.currency,
+            props.billingInformation.agreement,
+            props.billingInformation.managementURL,
+        ].join('|'),
     () => {
         unmountApplePay();
         void startApplePay();

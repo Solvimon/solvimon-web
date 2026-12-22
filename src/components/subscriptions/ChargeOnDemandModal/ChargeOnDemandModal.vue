@@ -606,6 +606,7 @@ watch(
         :is-payment-method-options-pending="isPaymentMethodOptionsPending"
         @confirm="handleConfirm"
         @cancel="handleCancel"
+        @abandon="emit('close')"
         @payment-success="handlePaymentMethodStored"
         @payment-failed="(error) => $emit('payment-failed', error)"
     >

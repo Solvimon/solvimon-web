@@ -5,6 +5,8 @@ import type { CheckoutFormDisplay } from './CheckoutForm.lib';
 
 export interface CheckoutFormProps {
     validation: ReturnType<typeof useCheckoutForm>['validation'];
+    /** The check of this form's VAT number, which offers it a Check button of its own. */
+    taxIdCheck?: ReturnType<typeof useCheckoutForm>['taxIdCheck'];
     initialState?: Partial<CheckoutFormState>;
     readOnlyEmail?: string;
     showCustomerInfoOnTop?: boolean;
@@ -15,7 +17,10 @@ export interface CheckoutFormProps {
     readOnly?: boolean;
     /** Left out, every group is editable. */
     display?: CheckoutFormDisplay;
-    /** Hides the individual/company switch, keeping the type the form holds. */
+    /**
+     * Hides the individual/company switch, keeping the type the form holds. A form whose `display`
+     * carries `customer_type` is ruled by that instead, and shows the buyer's own choice.
+     */
     isTypeLocked?: boolean;
     /** In place of the default title of the customer's section. */
     title?: string;
@@ -28,7 +33,8 @@ export interface CheckoutFormEmits {
 export interface CheckoutFormState {
     email: string | undefined;
     country: CountryCode | undefined;
-    type: 'INDIVIDUAL' | 'ORGANIZATION';
+    /** Unset only where a checkout session lets the buyer pick it, and they have not yet. */
+    type: 'INDIVIDUAL' | 'ORGANIZATION' | undefined;
     companyLegalName: string | undefined;
     firstName: string | undefined;
     infix: string | undefined;

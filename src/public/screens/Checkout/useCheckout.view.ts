@@ -32,6 +32,7 @@ import {
 import type { CheckoutAuthorizationContext } from '@/components/payments/PaymentIntegrationForm/PaymentIntegrationForm.types';
 import { usePaymentMethodOptions } from '@/composables/usePaymentMethodOptions';
 import { useHostPage } from '@/components/providers/ConfigProvider/composables/useHostPage';
+import { readTaxIdValidation } from '@/composables/useTaxIDValidationCheck';
 import type { CheckoutFormState } from '@/components/customer/CheckoutForm/CheckoutForm.types';
 import {
     getFirstPricingPlanScheduleOfType,
@@ -39,7 +40,7 @@ import {
 } from '@/utils/pricingPlanSchedule';
 import { withPreselectedEnabledPricings } from '@/utils/enabledPricings';
 import { getAddonConfigIds, getQuantityAddons } from '@/utils/addonQuantity';
-import { splitInvoiceByRecurrence } from '@/utils/invoice';
+import { useInvoiceRecurrence } from '@/composables/useInvoiceRecurrence';
 import { getInitialMeterValues } from '@/utils/meterValues';
 import { hasPaymentRedirectReturn } from '@/utils/paymentRedirect';
 import { createRedirectState } from '@/utils/redirectState';
@@ -271,6 +272,8 @@ export function useCheckoutView({
         // The host decides whether the country may be looked up: it is the one request the SDK
         // makes to anyone but Solvimon, and a host that did not ask for it should not field it.
         guessCountry: useHostPage().value.guessCountry,
+        // A getter: the subscription that says so is read after the form is made.
+        taxIdValidation: () => readTaxIdValidation(subscription.value),
         initialState: {
             country: validatedCountry,
             email: validatedEmail,
@@ -337,6 +340,7 @@ export function useCheckoutView({
     );
 
     const authorizationContext = computed<CheckoutAuthorizationContext>(() => {
+        const customerType = checkoutForm.form.value.type ?? 'INDIVIDUAL';
         const name: Name =
             checkoutForm.form.value.firstName ||
             checkoutForm.form.value.infix ||
@@ -463,8 +467,9 @@ export function useCheckoutView({
                 }),
                 customer_details: {
                     email: checkoutForm.form.value.email ?? '',
-                    type: checkoutForm.form.value.type,
-                    ...(checkoutForm.form.value.type === 'INDIVIDUAL'
+                    // This checkout always has a type; only a session lets the buyer leave it unpicked.
+                    type: customerType,
+                    ...(customerType === 'INDIVIDUAL'
                         ? {
                               individual: {
                                   residential_address: billingAddress,
@@ -501,34 +506,11 @@ export function useCheckoutView({
         );
     });
 
-    const invoiceRecurrence = computed(() =>
-        invoicePreview.invoicePreview.value
-            ? splitInvoiceByRecurrence(invoicePreview.invoicePreview.value)
-            : undefined,
-    );
-
-    const hasOneOffCharges = computed(() => invoiceRecurrence.value?.hasOneOff ?? false);
-
-    /**
-     * The only place a screen or a payment sheet should ask what the subscription renews at: should
-     * the API come to return the recurring invoice itself, this is what changes.
-     *
-     * `undefined` where the split cannot account for part of the invoice, rather than a number the
-     * customer would be told — and asked to authorize — as the price of every period to come.
-     */
-    const recurringAmount = computed<Amount | undefined>(() => {
-        const split = invoiceRecurrence.value;
-
-        if (!split) {
-            return undefined;
-        }
-
-        if (!split.hasOneOff) {
-            return invoicePreview.invoicePreview.value?.invoice_amount_including_tax;
-        }
-
-        return split.hasUnattributed ? undefined : split.recurring.includingTax;
-    });
+    const {
+        recurrence: invoiceRecurrence,
+        hasOneOffCharges,
+        recurringAmount,
+    } = useInvoiceRecurrence(invoicePreview.invoicePreview);
 
     /**
      * Reload the payment method options whenever the country or amount changes.
@@ -767,6 +749,7 @@ export function useCheckoutView({
         amount,
         recurringAmount,
         hasOneOffCharges,
+        invoiceRecurrence,
         saveFormStateForRedirect,
         clearSavedFormState,
     };

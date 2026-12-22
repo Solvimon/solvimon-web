@@ -1,6 +1,6 @@
 import { test, expect, type Page, type Request } from '@playwright/test';
 import type { ApiMock, MockResponse } from '../support/api-mock';
-import { customerOverview, mountCustomerOverview } from '../support/customerOverview';
+import { customerOverview, hostEvents, mountCustomerOverview } from '../support/customerOverview';
 import {
     aWalletBalance,
     anInvoiceRecord,
@@ -182,6 +182,24 @@ test.describe('Wallet top-up from the customer overview', () => {
             await expect(amountField(page)).toHaveAttribute('aria-invalid', 'true');
         });
     }
+
+    test('leaves no rejection on the host page when the balance cannot be reloaded', async ({
+        page,
+    }) => {
+        api = await openTopUp(page);
+        await amountField(page).fill('50');
+        await payButton(page).click();
+        const done = page.getByRole('button', { name: /^done$/i });
+        await expect(done).toBeVisible();
+
+        // The balance the receipt sends for: the token expired while the top-up was out.
+        api.on('walletBalances', { status: 500, body: { message: 'Boom' } });
+        await done.click();
+        // The block saying so is the refetch having settled, so an absence read now is a real one.
+        await expect(page.getByText('Could not load wallet balances')).toBeVisible();
+
+        expect((await hostEvents(page)).unhandledRejections).toEqual([]);
+    });
 
     test('says on the receipt when the rule set alongside fails to save', async ({ page }) => {
         api = await openTopUp(page);

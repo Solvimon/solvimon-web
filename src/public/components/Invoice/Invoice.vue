@@ -25,10 +25,21 @@ const { $t } = useIntl();
             :configuration="configuration"
         />
 
-        <div class="sv-invoice__body flex flex-col gap-3 lg:flex-row lg:gap-6">
-            <InvoiceBlock v-if="invoice" class="sv-invoice__main" :invoice="invoice" />
+        <!--
+            The columns wrap on their own widths instead of a breakpoint: this renders in a shadow
+            root inside whatever box the host gives it, which is often far narrower than the window,
+            and a media query there would measure a width the component does not have. The two bases
+            add up to where `lg:` used to split them, so the invoice is never narrower side by side
+            than it was, and it takes all the space beyond that.
+        -->
+        <div class="sv-invoice__body flex flex-wrap gap-x-6 gap-y-3">
+            <InvoiceBlock
+                v-if="invoice"
+                class="sv-invoice__main min-w-0 grow-[999] basis-[44rem]"
+                :invoice="invoice"
+            />
 
-            <div class="sv-invoice__aside flex shrink-0 flex-col gap-8 lg:w-72 lg:gap-6">
+            <div class="sv-invoice__aside flex min-w-0 grow basis-72 flex-col gap-6">
                 <InvoiceDetailsBlock class="sv-invoice__details" :invoice="invoice" />
                 <PaymentHistoryBlock
                     v-if="configuration?.showPaymentAttempts && payments?.length"

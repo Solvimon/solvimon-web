@@ -41,6 +41,7 @@ import {
 } from '@/services/subscriptions';
 import SubscriptionCancellationSuccess from '@/components/subscriptions/SubscriptionCancellationSuccess/SubscriptionCancellationSuccess.vue';
 import SecurePaymentsKPI from '@/components/payments/SecurePaymentsKPI/SecurePaymentsKPI.vue';
+import PaymentMethodsLoadFailedNotice from '@/components/payments/PaymentMethodsLoadFailedNotice.vue';
 import SubscriptionManagementForm from '@/components/subscriptions/SubscriptionManagement/SubscriptionManagementForm.vue';
 import SubscriptionManagementSummary from '@/components/subscriptions/SubscriptionManagement/SubscriptionManagementSummary.vue';
 import SubscriptionManagementSuccess from '@/components/subscriptions/SubscriptionManagement/SubscriptionManagementSuccess.vue';
@@ -54,6 +55,7 @@ import {
 import { hasCustomizedPricings, withScheduleOverrides } from '@/utils/pricingPlanScheduleOverrides';
 import { isOutcomeUnknownAfterError } from '@/utils/paymentOutcome';
 import { useAddPaymentMethodRedirectReturn } from '@/composables/useAddPaymentMethodRedirectReturn';
+import { isPaymentAnswerStillComing } from '@/utils/paymentFailure';
 import { hasPaymentRedirectReturn } from '@/utils/paymentRedirect';
 
 const props = defineProps<SubscriptionManagementProps>();
@@ -108,7 +110,11 @@ const {
     subscriptionId: props.configuration.subscriptionId,
 });
 
-const { items: paymentMethods, fetchAll: fetchPaymentMethods } = usePaymentMethods({
+const {
+    items: paymentMethods,
+    error: paymentMethodsError,
+    fetchAll: fetchPaymentMethods,
+} = usePaymentMethods({
     customerId: portal.value.customer_id,
 });
 
@@ -119,6 +125,7 @@ const mayChangePlan = isGranted(CHANGE_PLAN_SCOPE_CHECK);
 const mayChoosePricings = isGranted(CHOOSE_PRICINGS_SCOPE_CHECK);
 
 const { isLoading } = useLoadInitialData(
+    'subscription-management',
     fetchSubscription(),
     fetchPaymentMethods(),
     fetchPaymentMethodOptions({ customerId: portal.value.customer_id }),
@@ -141,6 +148,14 @@ const refreshSubscription = () =>
  */
 const chargeablePaymentMethods = computed(() =>
     paymentMethods.value.filter((paymentMethod) => isChargeable(paymentMethod, subscription.value)),
+);
+
+/**
+ * Only with nothing to pick from: a reload that fails leaves the methods already read in place,
+ * and an empty picker reads as "you have none", which is not what happened.
+ */
+const hasPaymentMethodsError = computed(
+    () => Boolean(paymentMethodsError.value) && !chargeablePaymentMethods.value.length,
 );
 
 const hasExpiredPaymentMethod = computed(() =>
@@ -730,6 +745,21 @@ const { settle: settlePaymentRedirect, settleStoredMethod } = useAddPaymentMetho
     when: () => canAddPaymentMethod.value,
 });
 
+/**
+ * The gateway turned the return down. There is no confirmation coming, so what the customer stores
+ * next closes the modal as an ordinary add does.
+ *
+ * The kept selection stays: the modal is still open for them to try another method, and that try
+ * can redirect again, which is the trip the selection exists for. It is cleared where it always
+ * was — when the modal closes, or on the method that does get stored — and `take()` drops it on
+ * the next mount regardless.
+ */
+const handlePaymentNotConfirmed = (error: unknown) => {
+    if (isPaymentAnswerStillComing(error)) return;
+
+    settlePaymentRedirect();
+};
+
 /** Reloaded, so the form picks up the stored method and selects it. */
 const handlePaymentMethodStored = () => {
     if (settleStoredMethod()) {
@@ -844,6 +874,12 @@ const submitButtonAttrs = computed(() => {
                 v-if="confirmedVariant"
                 class="sv-subscription-management__cancellation-success"
                 :variant="confirmedVariant"
+            />
+
+            <!-- Above the form, where the method to pay the change with is picked. -->
+            <PaymentMethodsLoadFailedNotice
+                v-if="contentState === 'form' && hasPaymentMethodsError"
+                class="sv-subscription-management__payment-methods-error"
             />
 
             <SubscriptionManagementSuccess
@@ -1024,6 +1060,7 @@ const submitButtonAttrs = computed(() => {
                     })
                 "
                 @stored="handlePaymentMethodStored"
+                @payment-failed="handlePaymentNotConfirmed"
                 @close="closeAddPaymentMethod"
             />
 

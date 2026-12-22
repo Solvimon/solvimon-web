@@ -9,7 +9,7 @@ const customerId = props.portalObject.customer_id;
 
 const customer = useCustomer({ customerId });
 
-const { isLoading } = useLoadInitialData(customer.get.execute());
+const { isLoading } = useLoadInitialData('billing-information', customer.get.execute());
 </script>
 
 <template>

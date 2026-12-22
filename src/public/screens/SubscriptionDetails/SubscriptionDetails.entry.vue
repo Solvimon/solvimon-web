@@ -25,6 +25,7 @@ defineProps<SolvimonSubscriptionDetailsEntryProps>();
                     schedulesData,
                     customer,
                     paymentMethods,
+                    hasPaymentMethodsError,
                     walletBalances,
                     onDemandItems,
                     onDemandScheduleId,
@@ -44,6 +45,7 @@ defineProps<SolvimonSubscriptionDetailsEntryProps>();
                     :show-view-invoice-button="configuration.showViewInvoiceButton"
                     :payment-acceptors="configuration.paymentAcceptors"
                     :payment-methods="paymentMethods"
+                    :has-payment-methods-error="hasPaymentMethodsError"
                     :wallet-balances="walletBalances"
                     :on-demand-items="onDemandItems"
                     :on-demand-schedule-id="onDemandScheduleId"

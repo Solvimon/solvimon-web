@@ -372,6 +372,63 @@ describe('getUsagePriceGroups', () => {
         expect(ratesOf(scheduleInfo)).toEqual([['Cards', '1.4% of transaction value']]);
     });
 
+    it('states a rate for a number of units billed exactly', () => {
+        const scheduleInfo = scheduleInfoOf([
+            category('prca_tokens', 'Tokens', [
+                usagePricing({
+                    id: 'pri_input',
+                    name: 'Input tokens',
+                    unit: 'token',
+                    bands: [{ amount: eur('20.00'), price_size: { number: '1000000' } }],
+                }),
+                usagePricing({
+                    id: 'pri_half',
+                    name: 'Half a unit',
+                    unit: 'token',
+                    bands: [{ amount: eur('20.00'), price_size: { number: '0.5' } }],
+                }),
+                usagePricing({
+                    id: 'pri_one',
+                    name: 'Size of one',
+                    bands: [{ amount: eur('0.05'), price_size: { number: '1' } }],
+                }),
+                usagePricing({
+                    id: 'pri_no_unit',
+                    name: 'No unit',
+                    unit: '',
+                    bands: [{ amount: eur('1.00'), price_size: { number: '1000' } }],
+                }),
+                usagePricing({
+                    id: 'pri_share',
+                    name: 'Share per size',
+                    bands: [{ percentage: '1', price_size: { number: '1000' } }],
+                }),
+                usagePricing({
+                    id: 'pri_long',
+                    name: 'Long size',
+                    unit: 'token',
+                    bands: [{ amount: eur('2.00'), price_size: { number: '1234567' } }],
+                }),
+                usagePricing({
+                    id: 'pri_tiny',
+                    name: 'Tiny size',
+                    unit: 'token',
+                    bands: [{ amount: eur('20.00'), price_size: { number: '0.0001234' } }],
+                }),
+            ]),
+        ]);
+
+        expect(ratesOf(scheduleInfo)).toEqual([
+            ['Input tokens', '\u20ac20.00 / 1M tokens'],
+            ['Half a unit', '\u20ac20.00 / 0.5 tokens'],
+            ['Size of one', '\u20ac0.05 / transaction'],
+            ['No unit', '\u20ac1.00 / 1K units'],
+            ['Share per size', undefined],
+            ['Long size', '\u20ac2.00 / 1,234,567 tokens'],
+            ['Tiny size', '\u20ac20.00 / 0.0001234 tokens'],
+        ]);
+    });
+
     it('states a rate per block of units', () => {
         const singularOnly = usagePricing({
             id: 'pri_singular',

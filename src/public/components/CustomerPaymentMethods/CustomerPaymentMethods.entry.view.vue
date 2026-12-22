@@ -12,9 +12,14 @@ const paymentMethods = usePaymentMethods({
     customerId,
     pageSize: props.configuration?.maxItems || DEFAULT_MAX_ITEMS,
 });
-const { isLoading } = useLoadInitialData(paymentMethods.fetchInitial());
+const { isLoading } = useLoadInitialData('customer-payment-methods', paymentMethods.fetchInitial());
 </script>
 
 <template>
-    <slot name="default" :payment-methods="paymentMethods.items.value" :is-loading="isLoading" />
+    <slot
+        name="default"
+        :payment-methods="paymentMethods.items.value"
+        :has-error="Boolean(paymentMethods.error.value)"
+        :is-loading="isLoading"
+    />
 </template>

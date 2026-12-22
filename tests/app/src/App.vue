@@ -32,13 +32,15 @@ interface TestConfig {
 
 /** What the tests read back, so the host side of the contract can be asserted on too. */
 interface RecordedEvents {
-    logs: { level: string; code: string; message: string }[];
+    logs: Pick<LogEntry, 'level' | 'code' | 'message' | 'context'>[];
     errors: string[];
     ready: number;
     /** The actions a screen hands back to the host, which is where those flows end. */
     actions: { action: string; detail: Record<string, unknown> }[];
     /** The events the host cancelled, in order, as `cancelEvents` asked. */
     cancelled: string[];
+    /** Rejections the SDK left unhandled, which reach the host's page rather than its `onLog`. */
+    unhandledRejections: string[];
 }
 
 declare global {
@@ -50,8 +52,20 @@ declare global {
 
 const screenContainer = ref<HTMLDivElement | null>(null);
 
-const events: RecordedEvents = { logs: [], errors: [], ready: 0, actions: [], cancelled: [] };
+const events: RecordedEvents = {
+    logs: [],
+    errors: [],
+    ready: 0,
+    actions: [],
+    cancelled: [],
+    unhandledRejections: [],
+};
 window.__SOLVIMON_EVENTS__ = events;
+
+window.addEventListener('unhandledrejection', (event) => {
+    const { reason } = event;
+    events.unhandledRejections.push(reason instanceof Error ? reason.message : String(reason));
+});
 
 const testConfig = window.__SOLVIMON_TEST_CONFIG__;
 
@@ -75,10 +89,15 @@ const configuration = testConfig?.configuration ?? {
 };
 
 const handleLog = (entry: LogEntry) => {
-    events.logs.push({ level: entry.level, code: entry.code, message: entry.message });
+    events.logs.push({
+        level: entry.level,
+        code: entry.code,
+        message: entry.message,
+        context: entry.context,
+    });
 
     if (entry.level === 'error') {
-        console.error(entry.code, entry.message);
+        console.error(entry.code, entry.message, ...(entry.context ? [entry.context] : []));
     }
 };
 

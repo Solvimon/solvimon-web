@@ -11,7 +11,7 @@ import {
     useTimePeriod,
     type SelectExtendedOptionEntry,
 } from '@solvimon/solvimon-ui';
-import type { Amount, BillingPeriod, Pricing } from '@solvimon/solvimon-types';
+import type { Amount, BillingPeriod } from '@solvimon/solvimon-types';
 import { computed } from 'vue';
 import SubscriptionSummary from './SubscriptionSummary.vue';
 import OrderSummaryInvoice from './OrderSummaryInvoice.vue';
@@ -166,53 +166,12 @@ const effectiveBillingPeriods = computed<BillingPeriod[]>(() => {
         type: 'DEFAULT',
     });
 
-    const configuredPeriods =
-        scheduleInfo?.pricing_plan_version?.billing_period_settings?.billing_periods ?? [];
-    const periodByKey = new Map<string, BillingPeriod>();
-
-    const registerPeriod = (period?: BillingPeriod) => {
-        if (!period) {
-            return;
-        }
-        periodByKey.set(getBillingPeriodKey(period), period);
-    };
-
-    const registerPeriodsFromPricing = (pricing?: Pricing) => {
-        pricing?.items?.forEach((item) => {
-            item.billing_period_configs?.forEach((periodConfig) =>
-                registerPeriod(periodConfig.billing_period),
-            );
-            item.pricing_currency_configs?.forEach((currencyConfig) => {
-                currencyConfig.billing_period_configs?.forEach((periodConfig) =>
-                    registerPeriod(periodConfig.billing_period),
-                );
-            });
-        });
-    };
-
-    const categories = scheduleInfo?.pricing_plan_version?.pricing_categories ?? [];
-    categories.forEach((category) => {
-        category.pricings?.forEach((pricing) => registerPeriodsFromPricing(pricing));
-        category.pricing_groups?.forEach((group) =>
-            group.pricings?.forEach((pricing) => registerPeriodsFromPricing(pricing)),
-        );
-    });
-
-    if (!periodByKey.size) {
-        return [];
-    }
-
-    // Keep plan settings order where possible, append any extra periods found on items afterwards.
-    const orderedFromSettings = configuredPeriods
-        .map((entry) => periodByKey.get(getBillingPeriodKey(entry.period)))
-        .filter((period): period is BillingPeriod => !!period);
-
-    const configuredKeys = new Set(orderedFromSettings.map(getBillingPeriodKey));
-    const discoveredExtras = [...periodByKey.values()].filter(
-        (period) => !configuredKeys.has(getBillingPeriodKey(period)),
+    // Only the periods the plan version is billed on, in its own order. A period that exists on a
+    // pricing item alone is rejected when the schedule is created, and the invoice preview never
+    // prices it, so offering it leads to a Pay that fails on a price nobody saw.
+    return (scheduleInfo?.pricing_plan_version?.billing_period_settings?.billing_periods ?? []).map(
+        (entry) => entry.period,
     );
-
-    return [...orderedFromSettings, ...discoveredExtras];
 });
 
 const billingPeriodOptions = computed<SelectExtendedOptionEntry[]>(() => {

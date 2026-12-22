@@ -1,4 +1,4 @@
-import type { ComponentInternalInstance, InjectionKey, Ref } from 'vue';
+import { ref, type ComponentInternalInstance, type InjectionKey, type Ref } from 'vue';
 import type { SolvimonEventMap } from '@/public/core/events.types';
 
 export interface HostElementContext {
@@ -10,6 +10,74 @@ export interface HostElementContext {
      * The component name (custom element name) for this tree, from ConfigProvider.
      */
     customElementName: string;
+    /**
+     * How wide the host element is, for the components that render a narrow layout of their own.
+     */
+    hostWidth: HostWidth;
+}
+
+/** Tailwind's `sm` breakpoint: at exactly 640px the `sm:` classes apply, so it is no longer mobile. */
+const SM_BREAKPOINT = 640;
+
+export interface HostWidth {
+    /** Starts measuring if nothing has yet, and reports whether the host box is below `sm`. */
+    observe: () => Ref<boolean>;
+    /** Measures again, for a host element that was not in place when it was first asked for. */
+    refresh: () => void;
+    stop: () => void;
+}
+
+/**
+ * Tracks whether the box the host gives this element is below Tailwind's `sm` breakpoint.
+ *
+ * It measures the element, not the window. The SDK renders in a shadow root inside whatever box the
+ * host gives it, which is often far narrower — the self-serve portal puts a screen beside a brand
+ * column — and a media query there would answer for a width the SDK does not have.
+ *
+ * One of these per element tree rather than one per component that asks, and it observes nothing
+ * until the first of them does: most entries have no narrow layout to switch to.
+ */
+export function createHostWidth(hostRef: Ref<HTMLElement | null>): HostWidth {
+    const isMobileViewport = ref(false);
+    let observer: ResizeObserver | undefined;
+    let wanted = false;
+
+    const measure = (element: HTMLElement) => {
+        const width = element.offsetWidth;
+
+        // A width of 0 is an element that has not been laid out — jsdom reports it for everything —
+        // rather than one that is genuinely narrower than a phone.
+        if (width > 0) isMobileViewport.value = width < SM_BREAKPOINT;
+    };
+
+    const attach = () => {
+        const element = hostRef.value;
+        if (!wanted || !element) return;
+
+        measure(element);
+
+        // Unavailable in jsdom and in older browsers. Without it the width is still measured once,
+        // it just stops following later resizes.
+        if (typeof ResizeObserver === 'undefined') return;
+
+        observer ??= new ResizeObserver((entries) => {
+            const observed = entries[0]?.target;
+            if (observed instanceof HTMLElement) measure(observed);
+        });
+
+        observer.disconnect();
+        observer.observe(element);
+    };
+
+    return {
+        observe: () => {
+            wanted = true;
+            attach();
+            return isMobileViewport;
+        },
+        refresh: attach,
+        stop: () => observer?.disconnect(),
+    };
 }
 
 export const HOST_ELEMENT_PROVIDER_INJECTION_KEY: InjectionKey<HostElementContext> =

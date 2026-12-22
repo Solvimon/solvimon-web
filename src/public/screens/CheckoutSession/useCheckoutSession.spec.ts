@@ -12,6 +12,7 @@ import { MAX_SHIPPING_ADDRESSES } from './sessionShippingAddresses';
 import { ApiError } from '@/services/apiError';
 import type {
     CheckoutSession,
+    CheckoutSessionFieldDisplay,
     CheckoutSessionNewCustomer,
     CheckoutSessionPortalUrlResponse,
     CheckoutSessionPreview,
@@ -95,6 +96,7 @@ const createSession = (overrides: Partial<CheckoutSession> = {}): CheckoutSessio
                 },
             },
             effective_display: {
+                customer_type: 'READ_ONLY',
                 customer_details: 'EDITABLE',
                 address: 'EDITABLE',
                 tax_ids: 'EDITABLE',
@@ -493,6 +495,7 @@ describe('useCheckoutSession', () => {
                         {
                             ...createSession().customers[0],
                             effective_display: {
+                                customer_type: 'READ_ONLY',
                                 customer_details: 'READ_ONLY',
                                 address: 'EDITABLE',
                                 tax_ids: 'HIDDEN',
@@ -1033,6 +1036,103 @@ describe('useCheckoutSession', () => {
         });
     });
 
+    describe('the customer type', () => {
+        /** A customer the platform left the type of to the buyer, so its blocks are empty too. */
+        const unpicked = (
+            display: CheckoutSessionFieldDisplay = 'EDITABLE',
+        ): CheckoutSession['customers'][number] => {
+            const [entry] = createSession().customers;
+            return {
+                ...entry,
+                customer: { reference: 'cust-ref', email: 'billing@acme.test' },
+                effective_display: { ...entry.effective_display!, customer_type: display },
+            };
+        };
+
+        it('leaves the form without a type while the session gives none', async () => {
+            mockGet.mockResolvedValue(portalUrl({ customers: [unpicked()] }));
+            const { source } = await loaded();
+
+            expect(source.checkoutForm.form.value.type).toBeUndefined();
+        });
+
+        it('sends the type the customer picks on its own, before the fields of its block', async () => {
+            mockGet.mockResolvedValue(portalUrl({ customers: [unpicked()] }));
+            mockUpdate.mockResolvedValue(portalUrl({ version: 2 }));
+            const { source } = await loaded();
+
+            source.checkoutForm.form.value.type = 'ORGANIZATION';
+            source.checkoutForm.form.value.companyLegalName = 'Acme';
+            await settleEdits();
+
+            expect(mockUpdate).toHaveBeenCalledWith(PORTAL_URL_ID, {
+                checkout_session: {
+                    expected_version: 1,
+                    customers: [{ customer: { type: 'ORGANIZATION' } }],
+                },
+            });
+        });
+
+        it('puts a refused type back and keeps saving the rest of the customer', async () => {
+            mockGet.mockResolvedValue(portalUrl({ customers: [unpicked()] }));
+            mockUpdate.mockRejectedValueOnce(
+                new ApiError({
+                    statusCode: 400,
+                    field: 'checkout_session.customers.0.customer.type',
+                }),
+            );
+            const { source } = await loaded();
+
+            source.checkoutForm.form.value.type = 'ORGANIZATION';
+            await settleEdits();
+
+            expect(source.checkoutForm.form.value.type).toBeUndefined();
+
+            mockUpdate.mockReset().mockResolvedValue(portalUrl({ version: 2 }));
+            source.checkoutForm.form.value.email = 'new@acme.test';
+            await settleEdits();
+
+            expect(mockUpdate).toHaveBeenCalledWith(PORTAL_URL_ID, {
+                checkout_session: {
+                    expected_version: 1,
+                    customers: [{ customer: { email: 'new@acme.test' } }],
+                },
+            });
+        });
+
+        it('marks an unpicked type the session is waiting for as invalid, like any other', async () => {
+            mockGet.mockResolvedValue(
+                portalUrl({
+                    customers: [unpicked()],
+                    missing_fields: ['checkout_session.customers.0.customer.type'],
+                }),
+            );
+            const { source } = await loaded();
+
+            expect(source.checkoutForm.getIsFieldRequired('type')).toBe(true);
+            expect(source.checkoutForm.validation.value.type.$invalid).toBe(true);
+        });
+
+        it('asks for no shipping address until the buyer has picked a type', async () => {
+            const shipped = unpicked();
+            shipped.effective_display!.shipping_addresses = 'EDITABLE';
+            mockGet.mockResolvedValue(portalUrl({ customers: [shipped] }));
+            const { source } = await loaded();
+
+            expect(source.customerForms!.value[0].shippingAddresses).toBeUndefined();
+        });
+
+        it('keeps a type the session does not let the customer pick', async () => {
+            mockGet.mockResolvedValue(portalUrl({ customers: [unpicked('READ_ONLY')] }));
+            const { source } = await loaded();
+
+            source.checkoutForm.form.value.type = 'ORGANIZATION';
+            await settleEdits();
+
+            expect(mockUpdate).not.toHaveBeenCalled();
+        });
+    });
+
     describe('several customers', () => {
         const individualCustomer: CheckoutSession['customers'][number] = {
             ...createSession().customers[0],
@@ -1078,6 +1178,7 @@ describe('useCheckoutSession', () => {
             const hidden = {
                 ...individualCustomer,
                 effective_display: {
+                    customer_type: 'HIDDEN' as const,
                     customer_details: 'HIDDEN' as const,
                     address: 'HIDDEN' as const,
                     tax_ids: 'HIDDEN' as const,

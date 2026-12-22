@@ -36,6 +36,7 @@ import {
     getAuthorizeOutcome,
     getPaymentDetailsOutcome,
     isInvoiceNoLongerPayable,
+    warnIfInvoiceNoLongerPayable,
     isOutcomeUnknownAfterError,
 } from '@/utils/paymentOutcome';
 import {
@@ -345,7 +346,25 @@ async function mountDropIn() {
         logger.error(
             'PAYMENT_INTEGRATION_INITIALIZATION_FAILED',
             'Failed to mount Adyen web drop-in',
-            failureContext({ reason: 'ADYEN_DROP_IN_MOUNT_FAILED', cause: error }),
+            failureContext({
+                reason: 'ADYEN_DROP_IN_MOUNT_FAILED',
+                cause: error,
+                // Every entry already carries the page's origin. The client key is what that
+                // origin has to be allowed for, and a drop-in that fails to come up on a domain
+                // the key does not list is the likeliest way this goes wrong — so the key the
+                // allowed origins have to be checked against goes in the same entry. It is the
+                // gateway's public key, which the page serves to the browser anyway.
+                extra: {
+                    adyenClientKey: getAdyenClientKeyFromPaymentMethodOptionsResponse(
+                        props.paymentMethodOptionResponseEntry,
+                    ),
+                    // Read off the response rather than through the mapper, which warns about an
+                    // environment it had to default: this is a failure report, not a second setup.
+                    adyenEnvironment:
+                        props.paymentMethodOptionResponseEntry.integration.payment_gateway?.adyen
+                            ?.environment,
+                },
+            }),
             error,
         );
         emitError({
@@ -670,24 +689,15 @@ function handleOnSubmit(
                         }),
                     )
                     .catch((error) => {
-                        const notPayable = isInvoiceNoLongerPayable(error);
                         const context = failureContext({
-                            reason: notPayable
+                            reason: isInvoiceNoLongerPayable(error)
                                 ? 'INVOICE_NO_LONGER_PAYABLE'
                                 : 'PAYMENT_AUTHORIZATION_FAILED',
                             paymentMethodType: state.data.paymentMethod.type,
                             cause: error,
                         });
 
-                        // Nothing was charged: the invoice itself can no longer be paid.
-                        if (notPayable) {
-                            logger.warn(
-                                'INVOICE_NO_LONGER_PAYABLE',
-                                'The invoice can no longer be paid',
-                                context,
-                                error,
-                            );
-                        } else {
+                        if (!warnIfInvoiceNoLongerPayable(logger, error, context)) {
                             logger.error(
                                 'PAYMENT_AUTHORIZATION_FAILED',
                                 `Failed payment authorization for payment acceptor with id ${paymentAcceptorId}`,
@@ -820,6 +830,9 @@ function handleOnAdditionalDetails(
     const paymentDataResult = state.data.paymentData;
 
     if (props.paymentMethodOptionResponseEntry.payment_acceptor.id) {
+        // The customer has answered; confirming that answer is the gateway's work again, and a host
+        // that stood back for the challenge puts its own chrome back for it.
+        emit('submitting');
         void handlePaymentDetails({
             // For the moment: Adyen gives a null value back which is not accepted by Solvimon API, so filter that out
             detailsResult: detailsResult ? removeEmptyValues(detailsResult) : undefined,

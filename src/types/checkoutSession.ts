@@ -35,6 +35,8 @@ export interface CheckoutSessionPortalObject extends Omit<
 export type CheckoutSessionFieldDisplay = 'EDITABLE' | 'READ_ONLY' | 'HIDDEN';
 
 export interface CheckoutSessionEffectiveDisplay {
+    /** Whether the buyer picks whether they buy as a person or for a company. */
+    customer_type: CheckoutSessionFieldDisplay;
     customer_details: CheckoutSessionFieldDisplay;
     shipping_addresses: CheckoutSessionFieldDisplay;
     address: CheckoutSessionFieldDisplay;
@@ -46,7 +48,8 @@ export interface CheckoutSessionEffectiveDisplay {
 /** A customer the session creates when it completes. */
 export interface CheckoutSessionNewCustomer {
     reference: string;
-    type: CheckoutSessionNewCustomerType;
+    /** Absent while the buyer has still to pick one; `missing_fields` then lists it. */
+    type?: CheckoutSessionNewCustomerType;
     email?: string;
     locale?: string;
     timezone?: string;
@@ -187,10 +190,15 @@ export interface CheckoutSessionShippingAddressPatch {
 }
 
 /**
- * The customer keys a buyer may send: the rest (`type`, `reference`, `locale`, …) is refused, and
- * `null` only clears the lists that take it.
+ * The customer keys a buyer may send: the rest (`reference`, `locale`, …) is refused, and `null`
+ * only clears the lists that take it.
  */
 export interface CheckoutSessionCustomerPatch {
+    /**
+     * Only while `customer_type` is editable. The API clears the other type's block, so the session
+     * has to be read again after sending it; a block of the new type may ride along, never alone.
+     */
+    type?: CheckoutSessionNewCustomerType;
     email?: string;
     custom_fields?: Record<string, unknown>[] | null;
     individual?: {

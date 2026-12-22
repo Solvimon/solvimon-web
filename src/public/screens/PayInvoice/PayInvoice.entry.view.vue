@@ -27,7 +27,11 @@ const {
 } = useInvoice({ invoiceId: props.invoiceId });
 const { payments, get: getPayments } = usePayments();
 const { paymentMethodOptions, get: getPaymentMethodOptions } = usePaymentMethodOptions();
-const { items: paymentMethods, fetchAll: getPaymentMethods } = usePaymentMethods({
+const {
+    items: paymentMethods,
+    error: paymentMethodsError,
+    fetchAll: getPaymentMethods,
+} = usePaymentMethods({
     customerId: props.portalObject.customer_id,
     order: DEFAULT_PAYMENT_METHOD_FIRST,
 });
@@ -45,6 +49,7 @@ const getInvoiceAndPaymentMethodOptions = async () => {
 };
 
 const { isLoading } = useLoadInitialData(
+    'pay-invoice',
     getInvoiceAndPaymentMethodOptions(),
     mayReadPayments ? getPayments(props.invoiceId) : Promise.resolve(),
     getPaymentMethods(),
@@ -67,6 +72,7 @@ const countryCode = computed(() =>
         :country-code="countryCode"
         :payment-method-options="paymentMethodOptions"
         :payment-methods="paymentMethods"
+        :has-payment-methods-error="Boolean(paymentMethodsError)"
         :payment-attempts="payments"
         :download-service="downloadInvoicePdf"
         :refresh="refresh"

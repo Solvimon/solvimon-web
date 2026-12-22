@@ -170,6 +170,110 @@ describe('PaymentIntegrationForm', () => {
         });
     });
 
+    describe('while a redirect return is waiting to be confirmed', () => {
+        const twoGateways = [adyen('int_1'), stripe('int_2')];
+
+        /** Puts a return for one acceptor in the address, as a gateway sends the customer back to. */
+        const withReturnFor = (paymentAcceptorId: string) => {
+            const { href } = window.location;
+            window.history.replaceState(
+                {},
+                '',
+                `/?payment_acceptor_id=${paymentAcceptorId}&redirectResult=abc&solvimon_intent=AUTHORIZE`,
+            );
+
+            return () => window.history.replaceState({}, '', href);
+        };
+
+        it('does not let another gateway answer for the return', async () => {
+            // The form the return was sent for only takes the record once its gateway is far
+            // enough along to say `submitting`. A second gateway failing to start before that
+            // would otherwise end a return it knows nothing about.
+            const restore = withReturnFor('pa_int_1');
+
+            try {
+                const wrapper = mountForm({ paymentMethodOptions: twoGateways });
+
+                forms(wrapper)[1]!.vm.$emit('payment-failed', { code: 'AUTHORIZATION_FAILED' });
+                await flushPromises();
+
+                expect(wrapper.emitted('payment-failed')).toBeUndefined();
+            } finally {
+                restore();
+            }
+        });
+
+        it('reports the failure of the form the return was sent for', async () => {
+            const restore = withReturnFor('pa_int_1');
+
+            try {
+                const wrapper = mountForm({ paymentMethodOptions: twoGateways });
+
+                forms(wrapper)[0]!.vm.$emit('payment-failed', { code: 'AUTHORIZATION_FAILED' });
+                await flushPromises();
+
+                expect(wrapper.emitted('payment-failed')).toHaveLength(1);
+            } finally {
+                restore();
+            }
+        });
+
+        it('lets the other gateways speak again once the return has been answered', async () => {
+            const restore = withReturnFor('pa_int_1');
+
+            try {
+                const wrapper = mountForm({ paymentMethodOptions: twoGateways });
+
+                forms(wrapper)[0]!.vm.$emit('payment-failed', { code: 'AUTHORIZATION_FAILED' });
+                await flushPromises();
+                forms(wrapper)[1]!.vm.$emit('payment-failed', { code: 'AUTHORIZATION_FAILED' });
+                await flushPromises();
+
+                expect(wrapper.emitted('payment-failed')).toHaveLength(2);
+            } finally {
+                restore();
+            }
+        });
+
+        it('holds nobody off when the return was sent for an acceptor with no form', async () => {
+            // An acceptor on a gateway this version renders nothing for answers for nothing, and
+            // the other forms would be held off for it for the life of the page.
+            const withoutGateway = adyen('int_1');
+            withoutGateway.integration = { ...withoutGateway.integration };
+            // An integration the API answered with a gateway this version does not know.
+            Reflect.deleteProperty(withoutGateway.integration, 'payment_gateway');
+            const restore = withReturnFor('pa_int_1');
+
+            try {
+                const wrapper = mountForm({
+                    paymentMethodOptions: [withoutGateway, stripe('int_2')],
+                });
+
+                forms(wrapper)[0]!.vm.$emit('payment-failed', { code: 'AUTHORIZATION_FAILED' });
+                await flushPromises();
+
+                expect(wrapper.emitted('payment-failed')).toHaveLength(1);
+            } finally {
+                restore();
+            }
+        });
+
+        it('holds nobody off when the return was sent for an acceptor not on offer', async () => {
+            const restore = withReturnFor('pa_somewhere_else');
+
+            try {
+                const wrapper = mountForm({ paymentMethodOptions: twoGateways });
+
+                forms(wrapper)[1]!.vm.$emit('payment-failed', { code: 'AUTHORIZATION_FAILED' });
+                await flushPromises();
+
+                expect(wrapper.emitted('payment-failed')).toHaveLength(1);
+            } finally {
+                restore();
+            }
+        });
+    });
+
     describe('with several acceptors on one integration', () => {
         const sharedIntegration = [
             createPaymentMethodOptionEntry({ paymentAcceptorId: 'pa_1', integrationId: 'int_1' }),

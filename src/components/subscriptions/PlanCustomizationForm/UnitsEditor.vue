@@ -1,37 +1,21 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import type { ConfiguredMeterValue } from '@solvimon/solvimon-types';
 import { Section, useIntl } from '@solvimon/solvimon-ui';
 import type { UnitsEditorProps } from './UnitsEditor.types';
 import UnitsEditorItem from './UnitsEditorItem.vue';
 import PricingGroupTitle from './PricingGroupTitle.vue';
+import { useMeterValueEditor } from './useMeterValueEditor';
 
 const props = defineProps<UnitsEditorProps>();
 
 const { $t } = useIntl();
 const model = defineModel<ConfiguredMeterValue[]>('modelValue', { required: true });
 
-const itemModel = (index: number) =>
-    computed({
-        get: () => model.value[index],
-        set: (value) => {
-            const next = model.value.slice();
-            next[index] = value;
-            model.value = next;
-        },
-    });
-
-// By config rather than position: the model and the order list it is bounded by may not line up.
-const defaultValueFor = (item: ConfiguredMeterValue) =>
-    props.initialUnitsValues?.find(
-        (value) => value.pricing_item_config_id === item.pricing_item_config_id,
-    );
-
-const maxValueFor = (item: ConfiguredMeterValue) =>
-    props.maxValues?.find((value) => value.pricing_item_config_id === item.pricing_item_config_id);
-
-const isFixed = (item: ConfiguredMeterValue) =>
-    !!props.editableConfigIds && !props.editableConfigIds.includes(item.pricing_item_config_id);
+const { itemModel, defaultValueFor, maxValueFor, isFixed } = useMeterValueEditor(
+    model,
+    props,
+    () => props.initialUnitsValues,
+);
 </script>
 
 <template>

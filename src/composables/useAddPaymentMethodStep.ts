@@ -4,6 +4,8 @@ import { computed, ref, type Ref } from 'vue';
 type AddPaymentMethodHost = {
     submit: () => void;
     isSaving: boolean;
+    /** The gateway is waiting on the customer, inside the pane. A save, but not the host's to hold. */
+    isAwaitingCustomer: boolean;
 };
 
 /**
@@ -28,6 +30,7 @@ export function useAddPaymentMethodStep<TStep extends string>({
         paneRef,
         isActive: computed(() => step.value === name),
         isSaving: computed(() => !!paneRef.value?.isSaving),
+        isAwaitingCustomer: computed(() => !!paneRef.value?.isAwaitingCustomer),
         open: () => {
             step.value = name;
         },

@@ -9,6 +9,8 @@ export {
     isGranted,
     getPortalObjectScope,
 } from './public/core';
+// Everything here comes through core rather than from each type's own module: core already states
+// where every one of them is defined, and two manifests drift apart the moment one of them moves.
 export type {
     CustomerPortalScope,
     InvoicePortalScope,
@@ -32,8 +34,6 @@ export type {
     RegisteredComponentId,
     ActionRequestDetail,
     ActionRequestEvent,
-} from './public/core';
-export type {
     Amount,
     CheckoutPagePortalUrl,
     CheckoutPagePortalUrlPayload,
@@ -42,10 +42,9 @@ export type {
     CustomerPortalUrlPayload,
     PlatformBranding,
     PortalUrl,
-} from '@solvimon/solvimon-types';
-export type { IntlMessages, Environment } from './public/types';
-export type { SolvimonBranding } from '@/types/branding';
-export type {
+    IntlMessages,
+    Environment,
+    SolvimonBranding,
     SolvimonErrorDetail,
     SolvimonEventListeners,
     SolvimonPaymentMethodAddedDetail,
@@ -56,13 +55,11 @@ export type {
     SolvimonPaymentSucceededEvent,
     SolvimonErrorEvent,
     SolvimonEventMap,
-} from '@/public/core/events.types';
-export type {
     PaymentAcceptorAssignment,
     PaymentAcceptorsConfiguration,
     SubscriptionPaymentAcceptorsConfiguration,
-} from '@/public/types/paymentAcceptors';
-export type { ExperimentalFeature } from '@/components/providers/ExperimentalFeatureProvider/ExperimentalFeatureProvider.lib';
+    ExperimentalFeature,
+} from './public/core';
 
 export { defineSolvimonCheckout } from './public/screens/Checkout/Checkout.entry.ce';
 export { defineSolvimonCheckoutSession } from './public/screens/CheckoutSession/CheckoutSession.entry.ce';

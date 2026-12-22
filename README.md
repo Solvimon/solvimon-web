@@ -356,7 +356,9 @@ An element follows the properties you change after it has mounted:
   the customer had typed is lost. Set it before the element mounts where you can.
 
 The checkout reads `email`, `countryCode` and `enabledPricingIds` from its `configuration` when it
-loads, as the values its form starts with, and applies `couponCode` once the subscription is in.
+loads, as the values its form starts with, and applies `couponCode` once the subscription is in. Its
+`managementUrl` applies in place, rebuilding the express button; see
+[The origin a payment form runs on](#the-origin-a-payment-form-runs-on).
 
 A few more are read once, when the element loads, and a later change does not reach it; to change
 one, mount a new element:
@@ -366,7 +368,7 @@ one, mount a new element:
 - the subscription management screen's `configuration.currentPricingId`, which picks the pricing
   it opens on.
 
-The supported locales are `en-US`, `nl-NL`, `de-DE`, `it-IT` and `fr-FR`. Any other — `nl` or `en-GB`, say
+The supported locales are `en-US`, `nl-NL`, `de-DE`, `it-IT`, `fr-FR`, `es-ES` and `ca-ES`. Any other — `nl` or `en-GB`, say
 — renders in `en-US` and logs `UNSUPPORTED_LOCALE`.
 
 ### Navigation requests
@@ -463,6 +465,64 @@ fill in a country the customer has not chosen. Switch it off and nobody is asked
 ```ts
 createSolvimonCore({ environment: 'LIVE', disableCountryLookup: true });
 ```
+
+### The origin a payment form runs on
+
+The SDK itself has no opinion about where it runs: it resolves Solvimon's own hosts from
+`environment`, and everything else from `window.location`. The payment providers do have one. Each
+of them decides whether to work on a page by the page's **origin**, so every origin an element is
+mounted on has to be registered with them — and that is as true of a portal on a domain of your
+own as it is of a product page on your shop.
+
+Register each origin exactly as the browser reports it, scheme included (`https://billing.acme.com`,
+not `billing.acme.com`), and remember that `www.` and the bare domain are two origins. Only `https`
+works: on `http` the card fields never configure and Apple Pay never appears, whatever is
+registered.
+
+| Where                                                                      | What to add                                                                                                  | What happens otherwise                                                                                                                                       |
+| :------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Adyen — the client key's **allowed origins**, in Customer Area             | Every origin a form is mounted on. Wildcards work for one level: `https://*.acme.com` covers the subdomains. | The drop-in mounts but its card fields stay empty. Adyen reports nothing; see [Tracing a failure a customer reports](#tracing-a-failure-a-customer-reports). |
+| Apple — **Apple Pay domain registration**, through Adyen or Apple          | Every domain, one by one. Wildcards are not accepted.                                                        | The button shows and then fails when the customer taps it, logged as `APPLE_PAY_ERROR`.                                                                      |
+| Your server — `/.well-known/apple-developer-merchantid-domain-association` | The file Apple gives you, per domain, byte for byte, as `text/plain`, with no redirect in front of it.       | Same: registration is only complete once Apple can fetch that file from that domain.                                                                         |
+| Stripe — **`payment_method_domains`**, in the Dashboard or over the API    | Every domain on which a wallet is to be offered.                                                             | Apple Pay and Google Pay are left out of the Payment Element; the other methods are unaffected.                                                              |
+
+Apple Pay's two absences are told apart in the log: a buyer whose device simply has no Apple Pay is
+`APPLE_PAY_UNAVAILABLE`, a warning, while a page that is not on `https` and a domain Apple refused
+at merchant validation are both `APPLE_PAY_ERROR`.
+
+A subscription bought with Apple Pay is listed in the buyer's Wallet with a link to manage it, which
+Apple asks the checkout for on every recurring payment. It defaults to the origin of the page the
+element is on — your own site, or your portal's domain. Point it at the page that actually manages a
+subscription with the checkout's `configuration.managementUrl`:
+
+```js
+checkout.configuration = { managementUrl: 'https://acme.com/account/billing' };
+```
+
+### Content Security Policy
+
+The SDK is served from wherever you serve your own bundle, so it needs nothing of its own in
+`script-src` — but it builds each element's stylesheet at runtime and puts it into the element's
+shadow root, which needs `style-src 'unsafe-inline'`. The rest is the gateways':
+
+```
+script-src  'self' https://js.stripe.com
+style-src   'self' 'unsafe-inline'
+connect-src 'self' https://api.solvimon.com https://identity.solvimon.com
+            https://checkoutshopper-live.adyen.com https://checkoutshopper-live.cdn.adyen.com
+            https://api.stripe.com https://api.country.is
+img-src     'self' data: https://checkoutshopper-live.cdn.adyen.com
+frame-src   'self' blob: https://checkoutshopper-live.adyen.com https://js.stripe.com
+```
+
+Take out what you do not use: `js.stripe.com` and `api.stripe.com` only with Stripe, the Adyen
+hosts only with Adyen, `api.country.is` unless `disableCountryLookup` is set. `blob:` in
+`frame-src` is the Stripe form, which runs in a frame of its own. On `TEST`, read
+`checkoutshopper-test` for `checkoutshopper-live` and `test.api.solvimon.com` for
+`api.solvimon.com`; with your own routing (see
+[Routing SDK traffic yourself](#routing-sdk-traffic-yourself)), read your hosts for Solvimon's.
+An Adyen account in another region serves from that region's host —
+`checkoutshopper-live-us.adyen.com` and so on.
 
 ## CSS overrides
 
@@ -694,6 +754,8 @@ The SDK emits structured log entries via the [`onLog`](#error-logging) callback.
 | `AUTO_TOP_UP_SAVE_FAILED`                    | Failed to save the automatic top-up rule                          |
 | `CHECKOUT_SESSION_LOAD_FAILED`               | Failed to load the checkout session                               |
 | `CHECKOUT_SESSION_UPDATE_FAILED`             | Failed to save the checkout session                               |
+| `COLLECTION_LOAD_FAILED`                     | Failed to load a list                                             |
+| `ENTRY_LOAD_FAILED`                          | Failed to load the entry for a screen or component                |
 | `INITIAL_DATA_LOAD_FAILED`                   | Failed to load initial data                                       |
 | `INTEGRATION_ERROR`                          | Unhandled error in payment submission flow                        |
 | `INVALID_COUNTRY_CODE`                       | invalid country code provided:…                                   |
@@ -712,6 +774,7 @@ The SDK emits structured log entries via the [`onLog`](#error-logging) callback.
 | `PAYMENT_DETAILS_CALL_FAILED`                | Failed fetching payment details                                   |
 | `PAYMENT_DETAILS_REJECTED`                   | Payment details returned a failed payment                         |
 | `PAYMENT_INTEGRATION_INITIALIZATION_FAILED`  | Failed to mount Adyen web drop-in                                 |
+| `PAYMENT_METHODS_LOAD_FAILED`                | Failed to load the stored payment methods                         |
 | `PAYMENT_METHOD_OPTIONS_LOAD_FAILED`         | Failed to load the payment methods that can be offered            |
 | `PORTAL_TOKEN_UNAVAILABLE`                   | Could not exchange the portal link handle for a token             |
 | `PORTAL_TYPE_NOT_ALLOWED`                    | This element does not accept a portal object of type…             |
@@ -749,6 +812,7 @@ The SDK emits structured log entries via the [`onLog`](#error-logging) callback.
 | `ACTIVE_SCHEDULE_NOT_FOUND`                | No schedule is currently being billed                                                                        |
 | `ADYEN_INVALID_CONFIGURATION`              | No environment set for adyen advanced flow, defaulted to live                                                |
 | `APPLE_PAY_FORM_INCOMPLETE`                | Apple Pay authorization stopped: the checkout form is incomplete                                             |
+| `APPLE_PAY_UNAVAILABLE`                    | Apple Pay is not available on this device                                                                    |
 | `CHECKOUT_FORM_STATE_NOT_SAVED`            | Could not keep the checkout form for a redirect return                                                       |
 | `CHECKOUT_SESSION_CLOSED`                  | The checkout session of the portal link is closed                                                            |
 | `CHECKOUT_SESSION_COMPLETION_CHECK_FAILED` | Failed to read the checkout session while waiting for it to complete                                         |
@@ -764,7 +828,7 @@ The SDK emits structured log entries via the [`onLog`](#error-logging) callback.
 | `PORTAL_SCOPE_DENIED`                      | The portal_url scope does not allow this element                                                             |
 | `PROMOTION_CODE_REJECTED`                  | The promotion code was not accepted                                                                          |
 | `RECURRING_AMOUNT_UNRESOLVED`              | Could not tell the recurring part of the invoice from the one-off part; the mandate states the invoice total |
-| `REQUEST_FAILED`                           | Request failed with an expected status                                                                       |
+| `REQUEST_FAILED`                           | Request failed, and the block that asked for it says so                                                      |
 | `TRANSLATION_LOAD_FAILED`                  | Failed to load translations for locale…                                                                      |
 | `UI_COMPONENT_RECOVERED`                   | A UI component recovered from an error and carried on                                                        |
 | `UNSUPPORTED_LOCALE`                       | The locale is not supported, showing en-US instead                                                           |

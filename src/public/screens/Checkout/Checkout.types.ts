@@ -18,6 +18,14 @@ export interface CheckoutConfiguration {
      * pricing and has none of these gets its first.
      */
     enabledPricingIds?: string[];
+    /**
+     * Where a buyer paying by Apple Pay manages the subscription afterwards. Apple shows it in
+     * Wallet, under the subscription, and asks for it on every recurring payment. Defaults to the
+     * origin of the page the element is on, which is the merchant's own site or portal; set it to
+     * the page that actually manages a subscription, such as `https://acme.com/account/billing`.
+     * Changing it after the element has mounted rebuilds the express button with the new page.
+     */
+    managementUrl?: string;
 }
 
 export interface CheckoutProps {

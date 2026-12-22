@@ -50,10 +50,8 @@ const isPaymentPending = ref(false);
  * so what is left below it is a submit button with nothing to submit.
  */
 const isCompleted = ref(false);
-const { isFormHeld, isFormOutOfReach, handleActionRequired } = usePaymentFormHold(
-    isPaymentPending,
-    isCompleted,
-);
+const { isFormHeld, isFormOutOfReach, isAwaitingCustomer, handleActionRequired, handleSubmitting } =
+    usePaymentFormHold(isPaymentPending, isCompleted);
 
 function handleSubmit() {
     // A host can call this while the form is still loading; nothing would end the pending state.
@@ -73,7 +71,14 @@ const submitLabel = computed(() =>
 
 // Lets a host submit the form from its own chrome, and mirror the pending state onto its button.
 // `isCompleted` is there for the same reason: a host holding its own button has to retire it too.
-defineExpose({ submit: handleSubmit, isPaymentPending, isCompleted });
+// `isAwaitingCustomer` is what a host stands back for: the gateway draws its challenge inside this
+// form, and a cover or an action over it is one the customer cannot answer.
+defineExpose({ submit: handleSubmit, isPaymentPending, isCompleted, isAwaitingCustomer });
+
+function handlePaymentSubmitting() {
+    isPaymentPending.value = true;
+    handleSubmitting();
+}
 
 function handlePaymentSuccess() {
     isPaymentPending.value = false;
@@ -205,7 +210,7 @@ const paymentIntegrationProps = computed<PaymentIntegrationFormProps>(() => {
                 @payment-success="handlePaymentSuccess"
                 @payment-failed="handlePaymentFailed"
                 @invalid="handleInvalid"
-                @submitting="isPaymentPending = true"
+                @submitting="handlePaymentSubmitting"
                 @action-required="handleActionRequired"
             />
         </div>

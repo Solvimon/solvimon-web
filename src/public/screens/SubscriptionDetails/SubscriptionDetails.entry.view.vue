@@ -6,7 +6,7 @@ import { useSubscription } from '@/composables/useSubscription';
 import { useCustomer } from '@/composables/useCustomer';
 import { usePaymentMethods } from '@/composables/usePaymentMethods';
 import { useCustomerWalletBalances } from '@/composables/useCustomerWalletBalances';
-import { useLoadInitialData } from '@/composables/useLoadInitialData';
+import { recoverable, useLoadInitialData } from '@/composables/useLoadInitialData';
 import { useChargeableOnDemandItems } from '@/composables/useChargeableOnDemandItems';
 import { useLogger } from '@/components/providers';
 import { getSchedulesWithPlanData } from '@/utils/pricingPlanScheduleOverrides';
@@ -39,7 +39,11 @@ const refreshSubscription = () =>
 
 const { customer, get: fetchCustomer } = useCustomer({ customerId });
 
-const { items: paymentMethods, fetchAll: fetchPaymentMethods } = usePaymentMethods({ customerId });
+const {
+    items: paymentMethods,
+    error: paymentMethodsError,
+    fetchAll: fetchPaymentMethods,
+} = usePaymentMethods({ customerId });
 
 const {
     walletBalances,
@@ -48,10 +52,11 @@ const {
 } = useCustomerWalletBalances({ customerId });
 
 const { isLoading } = useLoadInitialData(
+    'subscription-details',
     fetchSubscription(),
     fetchCustomer.execute(),
     fetchPaymentMethods(),
-    fetchWalletBalances(),
+    recoverable(fetchWalletBalances()),
 );
 
 const {
@@ -75,6 +80,13 @@ const walletBalanceItems = computed(() =>
 );
 
 const hasWalletBalancesError = computed(() => walletBalancesApiStatus.value === ApiStatus.Failed);
+
+/**
+ * Handed to the screen, which fires it at an event and forgets it. The failure is kept in
+ * `apiStatus` for the screen to show, and reported by the request service; the rejection itself
+ * would otherwise reach the host's page, where nothing of the SDK can answer for it.
+ */
+const refreshWalletBalances = () => fetchWalletBalances().catch(() => {});
 </script>
 
 <template>
@@ -84,13 +96,14 @@ const hasWalletBalancesError = computed(() => walletBalancesApiStatus.value === 
         :schedules-data="schedulesData"
         :customer="customer"
         :payment-methods="paymentMethods"
+        :has-payment-methods-error="Boolean(paymentMethodsError)"
         :wallet-balances="walletBalanceItems"
         :on-demand-items="onDemandItems"
         :on-demand-schedule-id="onDemandScheduleId"
         :has-wallet-balances-error="hasWalletBalancesError"
         :is-loading="isLoading"
         :error="loadError"
-        :refresh-wallet-balances="fetchWalletBalances"
+        :refresh-wallet-balances="refreshWalletBalances"
         :refresh-payment-methods="fetchPaymentMethods"
         :refresh-subscription="refreshSubscription"
     />

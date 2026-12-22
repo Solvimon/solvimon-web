@@ -10,7 +10,7 @@ const customerId = props.portalObject.customer_id;
 
 const { customer, get, update } = useCustomer({ customerId });
 
-useLoadInitialData(get.execute());
+useLoadInitialData('billing-information-form', get.execute());
 </script>
 
 <template>

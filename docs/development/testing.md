@@ -32,6 +32,8 @@ npm run build:css && SOLVIMON_INTERNAL_ENVIRONMENTS=1 npx vite build
 npm run test:e2e
 ```
 
+Vite strips types without checking them, so neither starting the test app nor running the suite says anything about the types in either. `npm run type-check` covers both: `tests/app` rides along in the root project, which resolves `@solvimon/solvimon-web/core` to the sources behind that entry so no build is needed, and `tests/playwright` is a second `vue-tsc` run because its files need Node's globals and the SDK's must not. `npm run type-check --prefix tests/app` still checks the app against a built `dist`.
+
 ### Browsers
 
 The suite runs in Chromium and in WebKit, Safari's engine, which is where Apple Pay runs. CI runs each as its own job. WebKit takes several minutes longer, so run one browser while working:

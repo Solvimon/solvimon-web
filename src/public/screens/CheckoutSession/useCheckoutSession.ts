@@ -56,6 +56,7 @@ import {
     useShippingAddressFields,
     type ShippingAddressFields,
 } from '@/components/customer/ShippingAddressForm/useShippingAddressFields';
+import { readTaxIdValidation } from '@/composables/useTaxIDValidationCheck';
 import { getInitialState } from '@/components/customer/CheckoutForm/CheckoutForm.lib';
 import { useWatchDebounced } from '@/composables/useWatchDebounced';
 import { usePaymentMethodOptions } from '@/composables/usePaymentMethodOptions';
@@ -68,7 +69,7 @@ import {
     toCheckoutSessionPatch,
 } from '@/services/checkoutSessions';
 import { getFirstPricingPlanScheduleOfType } from '@/utils/pricingPlanSchedule';
-import { splitInvoiceByRecurrence } from '@/utils/invoice';
+import { useInvoiceRecurrence } from '@/composables/useInvoiceRecurrence';
 import { getSubscriptionName } from '@/utils/subscription';
 import { safeUrlRedirect, sanitizeUrl } from '@/utils/url';
 import { hasPaymentRedirectReturn } from '@/utils/paymentRedirect';
@@ -98,6 +99,7 @@ export const COMPLETION_POLL_MAX_DELAY_MS = 15_000;
 export const COMPLETION_POLL_LIMIT_MS = 60_000;
 
 const REFILLED_FIELDS: (keyof CheckoutFormState)[] = [
+    'type',
     'email',
     'companyLegalName',
     'companyRegistrationNumber',
@@ -138,6 +140,7 @@ type CheckoutForm = ReturnType<typeof useCheckoutForm>;
 
 /** A customer that already exists cannot be edited, so its form asks for nothing. */
 const NOTHING_SHOWN: CheckoutSessionEffectiveDisplay = {
+    customer_type: 'HIDDEN',
     customer_details: 'HIDDEN',
     shipping_addresses: 'HIDDEN',
     address: 'HIDDEN',
@@ -254,6 +257,9 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
 
     const { checkTaxID } = createCustomerService();
 
+    /** The subscription a customer buys: one per customer, both in the session's order. */
+    const subscriptionOf = (index: number) => session.value?.pricing_plan_subscriptions[index];
+
     const createForm = (index: number) =>
         useCheckoutForm({
             initialState: {},
@@ -261,6 +267,8 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
             // Every change is saved to the session, not only those that move the price.
             onRequiredFieldChange: () => {},
             display: () => displayOf(index),
+            // The subscription this customer buys, which arrives with the session.
+            taxIdValidation: () => readTaxIdValidation(subscriptionOf(index)),
             alsoRequired: () => missingFormFields.value[index] ?? [],
             // A guess would be saved into the merchant's session as the customer's country.
             guessCountry: false,
@@ -779,6 +787,18 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
             refillForm(index, before, form, fields),
         );
 
+    /**
+     * A refused patch wrote nothing, so a type it carried goes back to what the session holds.
+     * Left standing, it would keep the blocks of the type the customer really has out of every
+     * later edit, and the form would quietly stop saving.
+     */
+    const revertSentTypes = (edit: CheckoutSessionEdit) => {
+        (edit.customers ?? []).forEach((customer, index) => {
+            const form = customer?.type ? forms.value[index]?.form : undefined;
+            if (form) form.value.type = session.value?.customers[index]?.customer?.type;
+        });
+    };
+
     /** Sends what the form changed, against the version last read. Never while the session is closed. */
     const save = async () => {
         if (!session.value || !isOpen.value) return;
@@ -834,7 +854,10 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
                 error.statusCode === 400 &&
                 !isBadRequestOn(error, 'expected_version') &&
                 refusedPromotionCodeIndex(error) === undefined;
-            if (isRefusedEdit) rememberRefused(edit, error.field);
+            if (isRefusedEdit) {
+                rememberRefused(edit, error.field);
+                revertSentTypes(edit);
+            }
             rejectPromotionCodes(error);
             throw error;
         } finally {
@@ -1298,15 +1321,11 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
         const total = preview.value?.total;
         return total ? { quantity: total.amount_incl_tax, currency: total.currency } : undefined;
     });
-    const invoiceRecurrence = computed(() =>
-        invoicePreview.value ? splitInvoiceByRecurrence(invoicePreview.value) : undefined,
-    );
-    const recurringAmount = computed<Amount | undefined>(() => {
-        const split = invoiceRecurrence.value;
-        if (!split) return undefined;
-        if (!split.hasOneOff) return invoicePreview.value?.invoice_amount_including_tax;
-        return split.hasUnattributed ? undefined : split.recurring.includingTax;
-    });
+    const {
+        recurrence: invoiceRecurrence,
+        hasOneOffCharges,
+        recurringAmount,
+    } = useInvoiceRecurrence(invoicePreview);
 
     const isInvoicePreviewStale = computed(() => hasUnsavedEdit.value || isPreviewBehind.value);
 
@@ -1576,9 +1595,11 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
                         key: `${index}`,
                         form,
                         display: customer.effective_display ?? undefined,
+                        // `customer_type` rules the switch here; without it the type stays put.
                         isTypeLocked: true,
                         ...(shown.length > 1 && { title: titleOf(customer.customer) }),
                         ...(shipping &&
+                            customer.customer.type &&
                             shippingDisplayOf(index) !== 'HIDDEN' && {
                                 shippingAddresses: shipping,
                             }),
@@ -1599,7 +1620,8 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
         settleInvoicePreview,
         amount,
         recurringAmount,
-        hasOneOffCharges: computed(() => invoiceRecurrence.value?.hasOneOff ?? false),
+        hasOneOffCharges,
+        invoiceRecurrence,
         pricingCurrency: computed(() => preview.value?.total?.currency),
         promotionCode: promotionCodeOf(() => orderPromotionCodeIndex.value),
         payment,

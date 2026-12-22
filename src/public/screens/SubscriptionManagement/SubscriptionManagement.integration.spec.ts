@@ -123,7 +123,7 @@ vi.mock('@/components/payments/AddPaymentMethodModal/AddPaymentMethodModal.vue',
     default: defineComponent({
         name: 'AddPaymentMethodModal',
         props: { showModal: Boolean, customer: Object, subscription: Object, subTitle: String },
-        emits: ['stored', 'close'],
+        emits: ['stored', 'payment-failed', 'close'],
         setup: () => () => h('div', { class: 'sv-add-payment-method-modal-stub' }),
     }),
 }));
@@ -332,6 +332,7 @@ const mountComponent = ({
     currentPricingId,
     subscription = mockSubscription,
     paymentMethods = [savedPaymentMethod],
+    paymentMethodsError = null,
     isLoading = false,
     extraEnabledPricingIds = [] as string[],
     subscriptionError = null,
@@ -342,6 +343,7 @@ const mountComponent = ({
 }: {
     currentPricingId?: string;
     paymentMethods?: PaymentMethod[];
+    paymentMethodsError?: Error | null;
     isLoading?: boolean;
     extraEnabledPricingIds?: string[];
     subscriptionError?: Error | null;
@@ -390,7 +392,11 @@ const mountComponent = ({
         get: mockGet,
         error: ref(subscriptionError),
     });
-    mockUsePaymentMethods.mockReturnValue({ items: ref(paymentMethods), fetchAll: mockFetchAll });
+    mockUsePaymentMethods.mockReturnValue({
+        items: ref(paymentMethods),
+        error: ref(paymentMethodsError),
+        fetchAll: mockFetchAll,
+    });
     mockUseUpgradePreview.mockReturnValue({
         invoice: preview.invoice ?? ref({ id: 'invo_preview' }),
         isPending: preview.isPending ?? ref(false),
@@ -647,6 +653,29 @@ describe('SubscriptionManagement', () => {
             await flushPromises();
         };
 
+        const listError = (wrapper: ReturnType<typeof mountComponent>) =>
+            wrapper.find('.sv-subscription-management__payment-methods-error');
+
+        it('says the stored methods could not be read, rather than offering an empty picker', () => {
+            const wrapper = mountComponent({
+                currentPricingId: 'pri_5000',
+                paymentMethods: [],
+                paymentMethodsError: new Error('Boom'),
+            });
+
+            expect(listError(wrapper).exists()).toBe(true);
+        });
+
+        // A reload that fails leaves the methods already read in place, and those still pay.
+        it('says nothing when it still has methods to offer', () => {
+            const wrapper = mountComponent({
+                currentPricingId: 'pri_5000',
+                paymentMethodsError: new Error('Boom'),
+            });
+
+            expect(listError(wrapper).exists()).toBe(false);
+        });
+
         it("offers every stored method the API can charge, not only the subscription's own", () => {
             const wrapper = mountComponent({
                 currentPricingId: 'pri_5000',
@@ -844,6 +873,39 @@ describe('SubscriptionManagement', () => {
             await flushPromises();
 
             expect(wrapper.findComponent({ name: 'AddPaymentMethodModal' }).exists()).toBe(false);
+        });
+
+        it('closes on a method stored after a refused confirmation, like any other', async () => {
+            redirectReturn.value = true;
+            const wrapper = mountComponent({ currentPricingId: 'pri_5000' });
+            await flushPromises();
+
+            const modal = () => wrapper.findComponent({ name: 'AddPaymentMethodModal' });
+            modal().vm.$emit('payment-failed', new Error('Refused'));
+            await flushPromises();
+            // Still open: the customer can try another method, which is the point of settling.
+            expect(modal().exists()).toBe(true);
+
+            modal().vm.$emit('stored');
+            await flushPromises();
+
+            expect(modal().exists()).toBe(false);
+        });
+
+        it('keeps confirming while the gateway can still answer for the return', async () => {
+            // The form keeps a return whose call failed, and its "Try again" asks about that same
+            // payment: closing over the confirmation it can still land is the bug this guards.
+            redirectReturn.value = true;
+            const wrapper = mountComponent({ currentPricingId: 'pri_5000' });
+            await flushPromises();
+
+            const modal = () => wrapper.findComponent({ name: 'AddPaymentMethodModal' });
+            modal().vm.$emit('payment-failed', { code: 'PAYMENT_DETAILS_CALL_FAILED' });
+            await flushPromises();
+            modal().vm.$emit('stored');
+            await flushPromises();
+
+            expect(modal().exists()).toBe(true);
         });
 
         it('stays open on the confirmation the customer came back for', async () => {

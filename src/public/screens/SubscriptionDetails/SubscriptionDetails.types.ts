@@ -15,6 +15,8 @@ export interface SubscriptionDetailsProps extends BaseScreenProps {
     schedulesData?: PricingPlanScheduleWithPlanData[];
     customer?: Customer;
     paymentMethods?: PaymentMethod[];
+    /** The stored methods could not be read, so the method this subscription names may be missing. */
+    hasPaymentMethodsError?: boolean;
     walletBalances?: CustomerWalletBalanceItem[];
     onDemandItems?: ChargeOnDemandItem[];
     onDemandScheduleId?: PricingPlanSchedule['id'];

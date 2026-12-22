@@ -29,6 +29,7 @@ import {
     getAuthorizeOutcome,
     getStripeIntentOutcome,
     isInvoiceNoLongerPayable,
+    warnIfInvoiceNoLongerPayable,
     isOutcomeUnknownAfterError,
 } from '@/utils/paymentOutcome';
 import { useLogger } from '@/components/providers';
@@ -221,21 +222,14 @@ async function confirmWithToken(confirmationTokenId: string) {
             });
             await handlePaymentResult(result);
         } catch (error) {
-            const notPayable = isInvoiceNoLongerPayable(error);
             const context = failureContext({
-                reason: notPayable ? 'INVOICE_NO_LONGER_PAYABLE' : 'PAYMENT_AUTHORIZATION_FAILED',
+                reason: isInvoiceNoLongerPayable(error)
+                    ? 'INVOICE_NO_LONGER_PAYABLE'
+                    : 'PAYMENT_AUTHORIZATION_FAILED',
                 cause: error,
             });
 
-            // Nothing was charged: the invoice itself can no longer be paid.
-            if (notPayable) {
-                logger.warn(
-                    'INVOICE_NO_LONGER_PAYABLE',
-                    'The invoice can no longer be paid',
-                    context,
-                    error,
-                );
-            } else {
+            if (!warnIfInvoiceNoLongerPayable(logger, error, context)) {
                 logger.error(
                     'PAYMENT_AUTHORIZATION_FAILED',
                     `Failed payment authorization for payment acceptor with id ${paymentAcceptorId}`,
@@ -572,6 +566,17 @@ onMounted(() => {
                 failureContext({ reason: 'STRIPE_REDIRECT_RETURN_THREW', cause: error }),
                 error,
             );
+
+            // Nothing in there reported it, and the screen is waiting on this form to answer for
+            // the return — every other form with it. Said once: a path that already reported an
+            // outcome and then threw has had its say.
+            if (!showPaymentSuccess.value && !integrationError.value) {
+                emitError({
+                    code: 'PAYMENT_OUTCOME_UNCONFIRMED',
+                    message: 'Payment could not be confirmed',
+                    error,
+                });
+            }
         })
         .finally(() => {
             isConfirmingRedirect.value = false;

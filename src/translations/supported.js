@@ -4,4 +4,6 @@ export const SUPPORTED_LOCALES = /** @type {const} */ ([
     'de-DE',
     'it-IT',
     'fr-FR',
+    'es-ES',
+    'ca-ES',
 ]);

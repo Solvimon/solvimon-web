@@ -52,6 +52,7 @@ export function payInvoice(page: Page) {
         storePaymentMethod: page.getByText(/save this payment method/i),
         storedPaymentMethods: page.locator('.sv-pay-invoice__stored-payment-methods'),
         storedPaymentError: page.locator('.sv-pay-invoice__stored-payment-error'),
+        storedPaymentMethodsError: page.locator('.sv-pay-invoice__stored-payment-methods-error'),
         payButton: page.getByRole('button', { name: /^pay /i }),
         downloadInvoice: page.getByRole('button', { name: /download invoice/i }),
         stripeElement: page
@@ -61,4 +62,4 @@ export function payInvoice(page: Page) {
     };
 }
 
-export { hostEvents, stripeElementsOptions, stripeElementsUpdates } from './screen';
+export { hostEvents, logsReported, stripeElementsOptions, stripeElementsUpdates } from './screen';

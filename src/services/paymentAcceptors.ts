@@ -51,7 +51,7 @@ export function createPaymentAcceptorsService(): PaymentAcceptorsService {
 
         return {
             ...response,
-            data: (response.data ?? []).filter(({ status }) => status === 'ACTIVE'),
+            data: response.data.filter(({ status }) => status === 'ACTIVE'),
         };
     }
 

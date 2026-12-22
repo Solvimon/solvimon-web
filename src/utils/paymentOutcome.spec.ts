@@ -5,8 +5,10 @@ import {
     getStripeIntentOutcome,
     isInvoiceNoLongerPayable,
     isOutcomeUnknownAfterError,
+    warnIfInvoiceNoLongerPayable,
 } from './paymentOutcome';
 import { ApiError } from '@/services/apiError';
+import type { Logger } from '@/components/providers/LoggerProvider/LoggerProvider.types';
 
 const authorizeResponse = (status: string, result?: string) =>
     ({
@@ -107,5 +109,34 @@ describe('isInvoiceNoLongerPayable', () => {
 
     it('is not fooled by a dropped connection', () => {
         expect(isInvoiceNoLongerPayable(new TypeError('Failed to fetch'))).toBe(false);
+    });
+});
+
+describe('warnIfInvoiceNoLongerPayable', () => {
+    const notPayable = new ApiError({
+        statusCode: 422,
+        errorCode: 'INVALID_OPERATION',
+        resourceType: 'INVOICE',
+    });
+    const logger = () => ({ warn: vi.fn(), error: vi.fn() }) as unknown as Logger;
+
+    it('warns rather than errors when the invoice can no longer be paid', () => {
+        const log = logger();
+
+        expect(warnIfInvoiceNoLongerPayable(log, notPayable, { reason: 'X' })).toBe(true);
+        expect(log.warn).toHaveBeenCalledWith(
+            'INVOICE_NO_LONGER_PAYABLE',
+            'The invoice can no longer be paid',
+            { reason: 'X' },
+            notPayable,
+        );
+        expect(log.error).not.toHaveBeenCalled();
+    });
+
+    it('leaves a payment that really failed to the caller', () => {
+        const log = logger();
+
+        expect(warnIfInvoiceNoLongerPayable(log, new TypeError('Failed to fetch'), {})).toBe(false);
+        expect(log.warn).not.toHaveBeenCalled();
     });
 });

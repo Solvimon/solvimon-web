@@ -33,11 +33,8 @@ export const getRequiredFieldsForCountry = (
 };
 
 export type CheckoutFormGroup =
-    | 'customer_details'
-    | 'address'
-    | 'tax_ids'
-    | 'email'
-    | 'custom_fields';
+    /** Whether the buyer picks the customer type; only a checkout session sets it. */
+    'customer_type' | 'customer_details' | 'address' | 'tax_ids' | 'email' | 'custom_fields';
 
 export type CheckoutFormGroupDisplay = 'EDITABLE' | 'READ_ONLY' | 'HIDDEN';
 
@@ -187,6 +184,8 @@ export const toShippingAddressDetails = (
     reference: string,
     format?: AddressFormat,
 ): ShippingAddressDetails => {
+    // Unpicked only on a checkout session, which asks for no shipping address until it is picked.
+    const type = state.type ?? 'INDIVIDUAL';
     const attentionName = cleaned(state.shippingAttentionName);
     const firstName = cleaned(state.shippingFirstName);
     const lastName = cleaned(state.shippingLastName);
@@ -194,8 +193,8 @@ export const toShippingAddressDetails = (
     return {
         reference,
         recipient: {
-            type: state.type,
-            ...(state.type === 'ORGANIZATION'
+            type,
+            ...(type === 'ORGANIZATION'
                 ? {
                       organization: {
                           company_name: state.companyLegalName ?? '',

@@ -178,13 +178,14 @@ const openPaymentMethodsModal = async (start: PaymentMethodsModalStep): Promise<
     isPaymentMethodsModalShown.value = true;
 };
 
-const { settle: settlePaymentRedirect, settleStoredMethod } = useAddPaymentMethodRedirectReturn({
-    open: async () => {
-        await openPaymentMethodsModal('ADD_PAYMENT_METHOD');
-        // It gives up when the options turn out to offer nothing to add.
-        return isPaymentMethodsModalShown.value;
-    },
-});
+const { settle: settlePaymentRedirect, isConfirming: isConfirmingPaymentRedirect } =
+    useAddPaymentMethodRedirectReturn({
+        open: async () => {
+            await openPaymentMethodsModal('ADD_PAYMENT_METHOD');
+            // It gives up when the options turn out to offer nothing to add.
+            return isPaymentMethodsModalShown.value;
+        },
+    });
 
 const closePaymentMethodsModal = () => {
     isPaymentMethodsModalShown.value = false;
@@ -275,12 +276,13 @@ useActiveScheduleWarning(subscriptions.items);
                 v-if="hasOpenedPaymentMethodsModal"
                 :show-modal="isPaymentMethodsModalShown"
                 :start="paymentMethodsModalStart"
-                :on-method-stored="settleStoredMethod"
+                :close-on-success="!isConfirmingPaymentRedirect"
                 :is-payment-methods-pending="paymentMethods.isPending.value"
                 :customer="customer.customer.value"
                 :payment-methods="orderedPaymentMethods"
                 :payment-method-options="loadedPaymentMethodOptions"
                 @changed="handlePaymentMethodStored"
+                @stored="settlePaymentRedirect"
                 @close="closePaymentMethodsModal"
             />
 

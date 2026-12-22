@@ -52,7 +52,7 @@ vi.mock('@/components/payments/PaymentMethodsModal/PaymentMethodsModal.vue', () 
         props: [
             'showModal',
             'start',
-            'onMethodStored',
+            'closeOnSuccess',
             'paymentMethodOptions',
             'paymentMethods',
             'customer',
@@ -390,9 +390,14 @@ describe('CustomerOverview — payment methods', () => {
             wrapper.findComponent({ name: 'CustomerPaymentMethodsStub' });
         const modal = (wrapper: Awaited<ReturnType<typeof mountOverview>>) =>
             wrapper.findComponent({ name: 'PaymentMethodsModalStub' });
-        /** What the modal asks the screen when a method is stored: does this close it? */
-        const settleStoredMethod = (wrapper: Awaited<ReturnType<typeof mountOverview>>) =>
-            (modal(wrapper).props('onMethodStored') as () => boolean)();
+        /** What the screen tells the modal: does a stored method close it? */
+        const closesOnSuccess = (wrapper: Awaited<ReturnType<typeof mountOverview>>) =>
+            modal(wrapper).props('closeOnSuccess') as boolean;
+        /** The modal reporting a stored method, which is where the screen settles the return. */
+        const storeMethod = async (wrapper: Awaited<ReturnType<typeof mountOverview>>) => {
+            modal(wrapper).vm.$emit('stored');
+            await flushPromises();
+        };
 
         // Two first-time imports of a mocked module at once can resolve to the real one.
         beforeAll(
@@ -473,8 +478,8 @@ describe('CustomerOverview — payment methods', () => {
             expect(modal(wrapper).props()).toMatchObject({
                 showModal: true,
                 start: 'ADD_PAYMENT_METHOD',
+                closeOnSuccess: false,
             });
-            expect(settleStoredMethod(wrapper)).toBe(false);
         });
 
         it('closes on a method stored after the confirmation, like any other', async () => {
@@ -484,8 +489,11 @@ describe('CustomerOverview — payment methods', () => {
             preload.resolve();
             await flushPromises();
 
-            expect(settleStoredMethod(wrapper)).toBe(false);
-            expect(settleStoredMethod(wrapper)).toBe(true);
+            expect(closesOnSuccess(wrapper)).toBe(false);
+
+            await storeMethod(wrapper);
+
+            expect(closesOnSuccess(wrapper)).toBe(true);
         });
 
         it('closes on the stored method when adding was started here', async () => {
@@ -497,7 +505,7 @@ describe('CustomerOverview — payment methods', () => {
             preload.resolve();
             await flushPromises();
 
-            expect(settleStoredMethod(wrapper)).toBe(true);
+            expect(closesOnSuccess(wrapper)).toBe(true);
         });
     });
 

@@ -71,13 +71,13 @@ vi.mock('@/components/payments/OnDemandPaymentModalShell/OnDemandPaymentModalShe
 const mountModal = (
     start?: PaymentMethodsModalStep,
     paymentMethods = [{ id: 'pame_1' }] as PaymentMethod[],
-    onMethodStored?: () => boolean,
+    closeOnSuccess?: boolean,
 ) =>
     mount(PaymentMethodsModal, {
         props: {
             showModal: true,
             start,
-            onMethodStored,
+            closeOnSuccess,
             customer: { id: 'cus_1' } as Customer,
             paymentMethods,
         },
@@ -153,11 +153,11 @@ describe('PaymentMethodsModal', () => {
         expect(wrapper.emitted('close')).toHaveLength(1);
     });
 
-    it('shows the stored method in the list instead of closing when the caller says so', async () => {
+    it('shows the stored method in the list instead of closing when the host says so', async () => {
         const wrapper = mountModal(
             'ADD_PAYMENT_METHOD',
             [{ id: 'pame_1' }] as PaymentMethod[],
-            () => false,
+            false,
         );
 
         shell(wrapper).vm.$emit('payment-success');
@@ -176,16 +176,14 @@ describe('PaymentMethodsModal', () => {
         expect(wrapper.emitted('close')).toBeUndefined();
     });
 
-    it('tells the caller of each stored method, so an answer given once is not reused', async () => {
-        // A caller confirming a gateway return: the method that answers it keeps the modal up, and
-        // it has an ordinary add to report after that. Told of only one of the two, it is left
-        // waiting for a confirmation that has already been and gone.
-        const unreported = ['the confirmation', 'the ordinary add'];
-        const onMethodStored = vi.fn(() => unreported.shift() !== 'the confirmation');
+    it('reports every stored method, whichever step it was stored from', async () => {
+        // A host confirming a gateway return settles it on the first method and has an ordinary
+        // add to hear about after that. Told of only one of the two, it is left waiting for a
+        // confirmation that has already been and gone.
         const wrapper = mountModal(
             'ADD_PAYMENT_METHOD',
             [{ id: 'pame_1' }] as PaymentMethod[],
-            onMethodStored,
+            false,
         );
 
         shell(wrapper).vm.$emit('payment-success');
@@ -194,13 +192,13 @@ describe('PaymentMethodsModal', () => {
         shell(wrapper).vm.$emit('payment-success');
         await wrapper.vm.$nextTick();
 
-        expect(unreported).toEqual([]);
-        // The second was stored from the list, where the modal steps back whatever the answer.
+        expect(wrapper.emitted('stored')).toHaveLength(2);
+        // The second was stored from the list, where the modal steps back whatever the host says.
         expect(shell(wrapper).props('step')).toBe('LIST');
         expect(wrapper.emitted('close')).toBeUndefined();
     });
 
-    it('closes on the stored method for a caller that says nothing about it', () => {
+    it('closes on the stored method for a host that says nothing about it', () => {
         const wrapper = mount(PaymentMethodsModal, {
             props: {
                 showModal: true,

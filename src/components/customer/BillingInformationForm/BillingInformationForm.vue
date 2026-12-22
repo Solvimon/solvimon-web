@@ -22,14 +22,14 @@ import { useTaxIDValidationCheck } from '@/composables/useTaxIDValidationCheck';
 import { useHostEvent } from '@/components/providers/HostElementProvider/composables/useHostEvent';
 import { createCustomerService } from '@/services/customer';
 import { asOptionalText, formControlModel } from '@/utils/formControl';
-import { usePortalScopes } from '@/composables/usePortalScopes';
+import { usePortalScope } from '@/composables/usePortalScope';
 
 const props = defineProps<BillingInformationFormProps>();
 const emit = defineEmits<BillingInformationFormEmits>();
 
 const { $t } = useIntl();
 const labels = useCustomerFormLabels();
-const grantedFields = usePortalScopes().getGrantedFields('customer.edit');
+const grantedFields = usePortalScope().getGrantedFields('customer.edit');
 const { validation, form, updateInitialState, submit, hasChanges, isRequired } =
     useBillingInformationForm({
         grantedFields,

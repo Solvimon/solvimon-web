@@ -8,7 +8,7 @@ import type { ShippingAddressesModalStart } from '@/components/customer/Shipping
 import Skeleton from '@/components/shared/Skeleton.vue';
 import { useShippingAddresses } from '@/composables/useShippingAddresses';
 import { useShippingAddressMenuItems } from '@/composables/useShippingAddressMenuItems';
-import { usePortalScopes } from '@/composables/usePortalScopes';
+import { usePortalScope } from '@/composables/usePortalScope';
 
 /** Most customers never open it, so it is not part of the overview until one does. */
 const ShippingAddressesModal = defineAsyncComponent(
@@ -47,7 +47,7 @@ const openModal = (start: ShippingAddressesModalStart) => {
     isModalShown.value = true;
 };
 
-const canAdd = usePortalScopes().isGranted({ action: 'shipping_address.create' });
+const canAdd = usePortalScope().isGranted({ action: 'shipping_address.create' });
 
 const { getMenuItems } = useShippingAddressMenuItems({
     onEdit: (address) => openModal({ step: 'EDIT', address }),

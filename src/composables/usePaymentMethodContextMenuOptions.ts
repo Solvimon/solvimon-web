@@ -1,6 +1,6 @@
 import type { PaymentMethod } from '@solvimon/solvimon-types';
 import { useIntl, type ContextMenuOption, type ContextMenuProps } from '@solvimon/solvimon-ui';
-import { usePortalScopes } from '@/composables/usePortalScopes';
+import { usePortalScope } from '@/composables/usePortalScope';
 
 export function usePaymentMethodContextMenuOptions({
     onSetDefault,
@@ -10,7 +10,7 @@ export function usePaymentMethodContextMenuOptions({
     onSetDefault: (paymentMethod: PaymentMethod) => void;
 }) {
     const { $t } = useIntl();
-    const { isGranted } = usePortalScopes();
+    const { isGranted } = usePortalScope();
     // The fields `setDefaultPaymentMethod` and `archivePaymentMethod` send.
     const canSetDefault = isGranted({ action: 'payment_method.edit', field: 'is_default' });
     const canDelete = isGranted({ action: 'payment_method.edit', field: 'status' });

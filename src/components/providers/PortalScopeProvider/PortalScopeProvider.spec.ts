@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, h, ref } from 'vue';
 import type { CustomerPortalScope, CustomerPortalUrl } from '@solvimon/solvimon-types';
-import { usePortalScope } from '@/composables/usePortalScopes';
+import { usePortalScope } from '@/composables/usePortalScope';
 import Provider from '@/components/providers/Provider/Provider.vue';
 import type { ProviderProps } from '@/components/providers/Provider/Provider.types';
 import { createCustomerService } from '@/services/customer';
@@ -21,8 +21,16 @@ const readOnly: CustomerPortalScope = {
 
 const Probe = defineComponent({
     setup() {
-        const scope = usePortalScope();
-        return () => h('p', { class: 'probe' }, JSON.stringify(scope() ?? null));
+        const { isGranted } = usePortalScope();
+        return () =>
+            h(
+                'p',
+                { class: 'probe' },
+                JSON.stringify({
+                    viewCustomer: isGranted({ action: 'customer.view' }),
+                    listInvoices: isGranted({ action: 'invoice.view_list' }),
+                }),
+            );
     },
 });
 
@@ -95,14 +103,20 @@ describe('PortalScopeProvider', () => {
 
         const wrapper = await mountWith(portalObject);
 
-        expect(JSON.parse(wrapper.find('.probe').text())).toEqual(readOnly);
+        expect(JSON.parse(wrapper.find('.probe').text())).toEqual({
+            viewCustomer: true,
+            listInvoices: false,
+        });
         expect(apiCalls(fetchMock)).toHaveLength(0);
     });
 
     it('checks nothing for a portal object without a scope, and reads nothing', async () => {
         const wrapper = await mountWith(withoutScope('purl_unscoped'));
 
-        expect(JSON.parse(wrapper.find('.probe').text())).toBeNull();
+        expect(JSON.parse(wrapper.find('.probe').text())).toEqual({
+            viewCustomer: true,
+            listInvoices: true,
+        });
         expect(apiCalls(fetchMock)).toHaveLength(0);
     });
 

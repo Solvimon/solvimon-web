@@ -14,8 +14,7 @@ import { useLogger } from '@/components/providers/LoggerProvider/composables/use
 import type { Logger } from '@/components/providers/LoggerProvider/LoggerProvider.types';
 import { getMediaType, Headers, isRefreshCookieEndpoint, MediaType } from '@/services/requests.lib';
 import { useAuth } from '@/components/providers/AuthProvider';
-import { usePortalScope } from '@/composables/usePortalScopes';
-import { isRequestGranted } from '@/scopes/portalScope';
+import { usePortalScope } from '@/composables/usePortalScope';
 
 const ERROR_BODY_KEYS = ['message', 'field', 'resource_type', 'resource_id', 'code'] as const;
 
@@ -79,8 +78,8 @@ export function createRequestService({
     // Resolved here because inject() is only valid during setup, but read per request: the token
     // is refreshed in the background, and a value captured now would never be replaced.
     const auth = enableAccessCheck ? useAuth() : undefined;
-    // Without a scope (the token service, a portal object without one) only the API checks.
-    const scope = enableAccessCheck ? usePortalScope() : undefined;
+    // The token service signs the session in, which no scope covers.
+    const portalScope = enableAccessCheck ? usePortalScope() : undefined;
 
     const getDefaultHeaders: GetDefaultHeaders = ({ headers: overrides = {}, accessToken }) => {
         const headers = {
@@ -210,7 +209,11 @@ export function createRequestService({
         const fullUrl = new URL(url);
         appendQueryParams(fullUrl, query ?? {});
 
-        if (operation && !isRequestGranted(scope?.(), operation, { query, body: data })) {
+        if (
+            operation &&
+            portalScope &&
+            !portalScope.isRequestGranted(operation, { query, body: data })
+        ) {
             // Answered as the API would, so every caller handles it the way it handles the API's
             // own refusal; nothing went out, so it is no failure to report as one.
             logger.warn('PORTAL_SCOPE_DENIED', 'The portal_url scope does not allow this request', {

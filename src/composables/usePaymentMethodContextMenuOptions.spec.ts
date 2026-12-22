@@ -17,10 +17,10 @@ const editableFields = vi.hoisted(() => {
     return { value };
 });
 
-vi.mock('@/composables/usePortalScopes', async () => {
+vi.mock('@/composables/usePortalScope', async () => {
     const { isGranted } = await import('@/scopes');
     return {
-        usePortalScopes: () => ({
+        usePortalScope: () => ({
             isGranted: (check: Parameters<typeof isGranted>[1]) =>
                 isGranted({ payment_method: { edit: { fields: editableFields.value } } }, check),
         }),

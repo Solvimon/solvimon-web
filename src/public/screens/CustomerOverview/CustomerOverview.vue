@@ -22,7 +22,7 @@ import { useCustomerPaymentMethodOptions } from '@/composables/useCustomerPaymen
 import LoadFailedNotice from '@/components/shared/LoadFailedNotice.vue';
 import type { PaymentMethodsModalStep } from '@/components/payments/PaymentMethodsModal/PaymentMethodsModal.types';
 import { useAddPaymentMethodRedirectReturn } from '@/composables/useAddPaymentMethodRedirectReturn';
-import { usePortalScopes } from '@/composables/usePortalScopes';
+import { usePortalScope } from '@/composables/usePortalScope';
 import { isPaymentAnswerStillComing } from '@/utils/paymentFailure';
 
 /** Only customers with an order that ships see it, so the rest never download it. */
@@ -103,7 +103,7 @@ const shownPaymentMethods = computed(() =>
 const shippedSubscriptions = useHasShippedSubscription({ customerId });
 
 /** A block whose data the portal_url's scope does not let it read is left out. */
-const { isGranted } = usePortalScopes();
+const { isGranted } = usePortalScope();
 const mayViewPaymentAcceptors = isGranted({ action: 'payment_acceptor.view_list' });
 const mayViewShippingAddresses = isGranted({ action: 'shipping_address.view_list' });
 

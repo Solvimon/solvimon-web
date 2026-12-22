@@ -1,7 +1,7 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
 import type { Pricing, PricingPlanSubscriptionExpanded } from '@solvimon/solvimon-types';
 import { useActionDispatchProvider } from '@/components/providers';
-import { usePortalScopes } from '@/composables/usePortalScopes';
+import { usePortalScope } from '@/composables/usePortalScope';
 import type { SubscriptionCancellationVariant } from '@/services/subscriptions';
 import {
     getOpenInactivePeriod,
@@ -35,7 +35,7 @@ export function useSubscriptionActions({
 } {
     const { dispatchAction } = useActionDispatchProvider();
     // Ending a subscription and taking the cancellation back are both the `cancel` route.
-    const canCancel = usePortalScopes().isGranted({ action: 'pricing_plan_subscription.cancel' });
+    const canCancel = usePortalScope().isGranted({ action: 'pricing_plan_subscription.cancel' });
 
     /** The API cancels only an active billing subscription, and only once until that is undone. */
     const isCancellable = computed<boolean>(

@@ -20,7 +20,7 @@ import { usePaymentAcceptors } from '@/composables/usePaymentAcceptors';
 import { createSubscriptionsService } from '@/services/subscriptions';
 import { useHostEvent } from '@/components/providers/HostElementProvider/composables/useHostEvent';
 import type { PaymentAcceptorAssignment } from '@/public/types/paymentAcceptors';
-import { usePortalScopes } from '@/composables/usePortalScopes';
+import { usePortalScope } from '@/composables/usePortalScope';
 
 /** Most customers never open it, so it is not part of the screen until one does. */
 const PaymentAcceptorsModal = defineAsyncComponent(
@@ -125,7 +125,7 @@ const openManageModal = (start: 'LIST' | 'ADD') => {
 const manage = () => (props.subscription ? openModal() : openManageModal('LIST'));
 const add = () => (props.subscription ? openModal() : openManageModal('ADD'));
 
-const { isGranted } = usePortalScopes();
+const { isGranted } = usePortalScope();
 /** What managing means here: choosing a subscription's acceptors, or changing the customer's own. */
 const mayManage = computed(() =>
     props.subscription

@@ -8,8 +8,8 @@ const { mockDispatchAction, scope } = vi.hoisted(() => ({
     scope: { canCancel: true },
 }));
 
-vi.mock('@/composables/usePortalScopes', () => ({
-    usePortalScopes: () => ({ isGranted: () => scope.canCancel }),
+vi.mock('@/composables/usePortalScope', () => ({
+    usePortalScope: () => ({ isGranted: () => scope.canCancel }),
 }));
 
 vi.mock('@/components/providers', () => ({

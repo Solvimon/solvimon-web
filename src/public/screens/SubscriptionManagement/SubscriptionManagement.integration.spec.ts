@@ -57,7 +57,7 @@ vi.mock('@/services/subscriptions', () => ({
 
 const deniedOperations = vi.hoisted(() => new Set<string>());
 
-vi.mock('@/composables/usePortalScopes', async () => {
+vi.mock('@/composables/usePortalScope', async () => {
     const { isGranted } = await import('@/scopes');
     const operations = [
         'pricing_plan_subscription.view_pricing_plan_group',
@@ -76,7 +76,7 @@ vi.mock('@/composables/usePortalScopes', async () => {
         return granted;
     };
     return {
-        usePortalScopes: () => ({
+        usePortalScope: () => ({
             isGranted: (check: Parameters<typeof isGranted>[1]) => isGranted(policy(), check),
         }),
     };

@@ -14,7 +14,7 @@ import type {
 } from './portalScope.types';
 import type { PortalObject } from '@/types/portalObject';
 
-/** `undefined` for a portal_url from before scopes, or a type whose scope the SDK does not check. */
+/** `undefined` when the portal object has no scope, or is of a type whose scope the SDK does not check. */
 export function getPortalObjectScope(
     portalObject: PortalObject | undefined,
 ): PortalScope | undefined {

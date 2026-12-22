@@ -1,9 +1,11 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { ref } from 'vue';
+import type { Plugin } from 'vue';
 import type { Invoice, PaymentMethodOptionsResponse } from '@solvimon/solvimon-types';
 import PayInvoiceEntryView from './PayInvoice.entry.view.vue';
 import { createPaymentMethodOptionEntry } from '@/test-utils/paymentMethodOptionsFixture';
 import { createTestPortalObject } from '@/test-utils/portalObjectFixture';
+import { createPortalScopePlugin } from '@/test-utils/portalScopePlugin';
 
 const {
     mockUseInvoice,
@@ -58,7 +60,7 @@ const options: PaymentMethodOptionsResponse = [
 const storedPaymentMethods = [{ id: 'pmet_1', type: 'CARD', status: 'ACTIVE' }];
 
 /** The screen hands its data to the host through a slot; that is what a test reads. */
-const mountEntryView = async (loadedInvoice: Invoice = invoice) => {
+const mountEntryView = async (loadedInvoice: Invoice = invoice, plugins: Plugin[] = []) => {
     mockUseInvoice.mockReturnValue({
         invoice: ref(loadedInvoice),
         get: mockGetInvoice.mockResolvedValue(loadedInvoice),
@@ -83,6 +85,7 @@ const mountEntryView = async (loadedInvoice: Invoice = invoice) => {
             environment: 'TEST',
             configuration: { invoiceId: 'invo_1' },
         },
+        global: { plugins },
         slots: {
             default: (props: Record<string, unknown>) => {
                 slotProps.push(props);
@@ -119,6 +122,18 @@ describe('PayInvoice.entry.view', () => {
 
         expect(mockGetInvoice).toHaveBeenCalled();
         expect(mockGetOptions).not.toHaveBeenCalled();
+    });
+
+    it('offers the download only when the scope grants it', async () => {
+        const granted = await mountEntryView(invoice, [
+            createPortalScopePlugin({ invoice: { view: {}, download: {} } }),
+        ]);
+        const denied = await mountEntryView(invoice, [
+            createPortalScopePlugin({ invoice: { view: {} } }),
+        ]);
+
+        expect(granted.latestSlotProps()?.downloadService).toBeTypeOf('function');
+        expect(denied.latestSlotProps()?.downloadService).toBeUndefined();
     });
 
     it('offers what came back to pay the invoice with', async () => {

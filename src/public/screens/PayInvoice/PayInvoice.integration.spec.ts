@@ -111,6 +111,7 @@ vi.mock('@solvimon/solvimon-ui', async () => {
             `${amount.currency} ${amount.quantity}`,
         InvoiceHeader: defineComponent({
             name: 'InvoiceHeader',
+            props: { showDownloadButton: Boolean },
             template: '<div data-testid="invoice-header" />',
         }),
         InvoiceSummary: defineComponent({
@@ -420,6 +421,16 @@ describe('PayInvoice', () => {
             expect(wrapper.text()).toContain('AIAIAI B.V.');
             expect(wrapper.text()).toContain('Download invoice');
             expect(wrapper.text()).not.toContain('Try again');
+        });
+
+        it('keeps the header, without a download, when there is no download service', async () => {
+            const wrapper = mountWithoutOptions();
+            await waitForAdyenMount();
+
+            const header = wrapper.findComponent({ name: 'InvoiceHeader' });
+            expect(header.exists()).toBe(true);
+            expect(header.props('showDownloadButton')).toBe(false);
+            expect(wrapper.text()).not.toContain('Download invoice');
         });
 
         it('downloads the invoice when that is pressed', async () => {

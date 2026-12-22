@@ -286,10 +286,11 @@ const handlePaymentFailed = (error?: { code?: string }) => {
         <template #header>
             <Skeleton class="min-h-[52px] w-96">
                 <InvoiceHeader
-                    v-if="invoice && downloadService"
+                    v-if="invoice"
                     :invoice="invoice"
                     :payment-attempts="paymentAttempts"
-                    :download-service="() => downloadService!(invoice!)"
+                    :download-service="async () => downloadService?.(invoice!)"
+                    :show-download-button="Boolean(downloadService)"
                 />
             </Skeleton>
         </template>

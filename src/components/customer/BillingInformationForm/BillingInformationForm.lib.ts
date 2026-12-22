@@ -103,7 +103,7 @@ const ADDRESS_FIELD_KEYS = {
     country: 'country',
 } as const;
 
-// Without a type the payload is an individual's, so the address is the residential one.
+/** Without a type the payload is an individual's, so the address is the residential one. */
 export function getCustomerField(
     field: BillingInformationFormField,
     type: 'INDIVIDUAL' | 'ORGANIZATION' | undefined,

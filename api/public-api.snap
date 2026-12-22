@@ -1568,6 +1568,7 @@ export declare function pickGrantedFields<T extends Record<string, unknown>>(bod
 
 // types/scopes/portalScope.types.d.ts
 import { CustomerEditableField, CustomerPortalScope, PaymentAcceptorEditableField, PaymentContextType, PaymentMethodEditableField, PricingPlanScheduleEditableField, PricingPlanSubscription, ShippingAddressEditableField } from '../vendor/@solvimon/solvimon-types/index';
+/** Covers invoice scopes too: their resources are a subset of these. */
 type ScopeResources = Required<CustomerPortalScope>;
 type ScopeActionName<Resource extends keyof ScopeResources> = Extract<keyof NonNullable<ScopeResources[Resource]>, string>;
 /** @example 'pricing_plan_subscription.view_list' */
@@ -1616,7 +1617,9 @@ type EditScopeCheck = {
     };
 }[PortalScopeEditAction];
 /** Their grants carry limits that checking for presence alone would miss. */
-type RestrictedScopeAction = SubscriptionListScopeCheck['action'] | PaymentScopeCheck['action'] | PortalScopeEditAction | 'signature_request.recipient_action';
+type RestrictedScopeAction = SubscriptionListScopeCheck['action'] | PaymentScopeCheck['action'] | PortalScopeEditAction
+/** Has no check of its own, because no element uses it. */
+ | 'signature_request.recipient_action';
 /** @example { action: 'invoice.view' } */
 interface PlainScopeCheck {
     readonly action: Exclude<PortalScopeAction, RestrictedScopeAction>;

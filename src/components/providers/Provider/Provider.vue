@@ -13,7 +13,7 @@ import ConfigProvider from '@/components/providers/ConfigProvider/ConfigProvider
 import RequiredPropertiesGuard from '@/components/providers/RequiredPropertiesGuard/RequiredPropertiesGuard.vue';
 import HostElementProvider from '@/components/providers/HostElementProvider/HostElementProvider.vue';
 import PortalProvider from '@/components/providers/PortalProvider/PortalProvider.vue';
-import PortalScopeProvider from '@/components/providers/PortalScopeProvider/PortalScopeProvider.vue';
+import PortalScopeGuard from '@/components/providers/PortalScopeGuard/PortalScopeGuard.vue';
 import TranslationProvider from '@/components/providers/TranslationProvider/TranslationProvider.vue';
 import { getPortalAuthentication } from '@/utils/token';
 
@@ -84,14 +84,14 @@ defineSlots<ProviderSlots>();
                                                         :authentication="authentication"
                                                         :portal-token="portalToken"
                                                     >
-                                                        <PortalScopeProvider
+                                                        <PortalScopeGuard
                                                             :required-scope="props.requiredScope"
                                                         >
                                                             <slot />
                                                             <template #unavailable>
                                                                 <slot name="portal-unavailable" />
                                                             </template>
-                                                        </PortalScopeProvider>
+                                                        </PortalScopeGuard>
                                                         <!-- The exchange found the link expired,
                                                         revoked or closed. -->
                                                         <template #ended="{ ending }">

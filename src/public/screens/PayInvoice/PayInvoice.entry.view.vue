@@ -17,6 +17,7 @@ const props = defineProps<
 const { isGranted } = usePortalScope();
 const mayReadPayments = isGranted({ action: 'payment.view_list' });
 const mayReadPaymentMethodOptions = isGranted({ action: 'payment.view_method_options' });
+const mayDownload = isGranted({ action: 'invoice.download' });
 
 const {
     invoice,
@@ -73,7 +74,7 @@ const countryCode = computed(() =>
         :payment-methods="paymentMethods"
         :has-payment-methods-error="Boolean(paymentMethodsError)"
         :payment-attempts="payments"
-        :download-service="downloadInvoicePdf"
+        :download-service="mayDownload ? downloadInvoicePdf : undefined"
         :refresh="refresh"
         :error="error"
     />

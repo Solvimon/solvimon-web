@@ -122,6 +122,15 @@ describe('PayInvoice.entry.view', () => {
             expect(mockGetOptions).toHaveBeenCalled();
         });
 
+        it('offers the download only when it may download the invoice', async () => {
+            const granted = await mountEntryView();
+            denied.add('invoice.download');
+            const refused = await mountEntryView();
+
+            expect(granted.latestSlotProps()?.downloadService).toBeTypeOf('function');
+            expect(refused.latestSlotProps()?.downloadService).toBeUndefined();
+        });
+
         it('asks for no ways to pay it may not read', async () => {
             denied.add('payment.view_method_options');
 

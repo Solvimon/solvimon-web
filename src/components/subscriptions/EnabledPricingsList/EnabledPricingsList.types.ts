@@ -8,6 +8,7 @@ import type {
 
 export interface EnabledPricingsListProps {
     pricingPlanSchedule: PricingPlanScheduleInfoExpanded;
+    showUpgradeButton?: boolean;
 }
 
 export interface EnabledPricingsListEntry {

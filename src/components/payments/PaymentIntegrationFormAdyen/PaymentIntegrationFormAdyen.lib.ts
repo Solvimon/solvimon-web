@@ -38,6 +38,10 @@ export const getOverriddenTranslations = (variant: 'TOKENIZE' | 'AUTHORIZE') => 
                 payButton: 'Add payment method',
                 confirmPurchase: 'Add payment method',
             },
+            'en-GB': {
+                payButton: 'Add payment method',
+                confirmPurchase: 'Add payment method',
+            },
             'fr-FR': {
                 payButton: 'Ajouter un moyen de paiement',
                 confirmPurchase: 'Ajouter un moyen de paiement',

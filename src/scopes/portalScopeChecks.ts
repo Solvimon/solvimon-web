@@ -1,7 +1,6 @@
 import type { PortalScopeCheck } from './portalScope.types';
 import type { ActionRequestDetail } from '@/public/core/action-request.types';
 
-/** Changing a subscription to another plan of its group, with a preview of what it costs. */
 export const CHANGE_PLAN_SCOPE_CHECK = {
     all: [
         { action: 'pricing_plan_subscription.view_pricing_plan_group' },
@@ -10,16 +9,11 @@ export const CHANGE_PLAN_SCOPE_CHECK = {
     ],
 } as const satisfies PortalScopeCheck;
 
-/** Choosing the pricings of a subscription for its next period, with a preview of what it costs. */
 export const CHOOSE_PRICINGS_SCOPE_CHECK = {
     all: [{ action: 'invoice.preview' }, { action: 'pricing_plan_schedule.create' }],
 } as const satisfies PortalScopeCheck;
 
-/**
- * What each action an element can request of its host needs from the scope. An element offers an
- * action only when its scope passes this check; a host routing the request applies the same check on
- * arrival.
- */
+/** What the scope must grant for an element to offer each action, and for a host to route it. */
 export const ACTION_REQUEST_SCOPE_CHECKS: Record<ActionRequestDetail['action'], PortalScopeCheck> =
     {
         'view-invoice': { action: 'invoice.view' },

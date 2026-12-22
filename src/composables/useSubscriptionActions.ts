@@ -34,7 +34,7 @@ export function useSubscriptionActions({
     manage: (currentPricingId?: Pricing['id']) => void;
 } {
     const { dispatchAction } = useActionDispatchProvider();
-    // Ending a subscription and taking the cancellation back are both the `cancel` route.
+    // Undoing a cancellation uses the `cancel` route too.
     const canCancel = usePortalScope().isGranted({ action: 'pricing_plan_subscription.cancel' });
 
     /** The API cancels only an active billing subscription, and only once until that is undone. */

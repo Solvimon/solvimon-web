@@ -73,7 +73,6 @@ const canChooseType = computed(() => !hasBillingAddress(props.customer) && isGra
 const areGranted = (fields: readonly BillingInformationFormField[]): boolean =>
     fields.every((field) => isGranted(getCustomerField(field, form.value.type)));
 
-/** A control the portal_url's scope does not let the customer change is shown, but disabled. */
 const isLocked = computed(() => ({
     email: !areGranted(['email']),
     company: !areGranted(['companyLegalName', 'companyVatNumber']),

@@ -10,14 +10,9 @@ export function useActionDispatchProvider() {
     const { isGranted } = usePortalScope();
     const logger = useLogger();
 
-    /** Whether the portal_url's scope lets the host open the action's destination. */
     const canRequestAction = (action: ActionRequestDetail['action']): boolean =>
         isGranted(ACTION_REQUEST_SCOPE_CHECKS[action]);
 
-    /**
-     * Asks the host to handle the action. A control for an action the scope does not allow is not
-     * rendered; this keeps a handler that runs anyway from asking the host for it.
-     */
     const dispatchAction = (detail: ActionRequestDetail): void => {
         if (!canRequestAction(detail.action)) {
             logger.warn('PORTAL_SCOPE_DENIED', 'The portal_url scope does not allow this action', {

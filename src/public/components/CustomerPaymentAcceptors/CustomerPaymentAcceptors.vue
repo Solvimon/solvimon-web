@@ -126,7 +126,6 @@ const manage = () => (props.subscription ? openModal() : openManageModal('LIST')
 const add = () => (props.subscription ? openModal() : openManageModal('ADD'));
 
 const { isGranted } = usePortalScope();
-/** What managing means here: choosing a subscription's acceptors, or changing the customer's own. */
 const mayManage = computed(() =>
     props.subscription
         ? isGranted({ action: 'pricing_plan_subscription.set_payment_acceptors' })

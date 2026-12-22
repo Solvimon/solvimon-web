@@ -43,10 +43,7 @@ interface BaseRequestParams {
     query?: QueryParams;
     data?: object;
     options?: RequestOptions;
-    /**
-     * The scope action the API route checks. Given, a request the portal_url's scope does not allow
-     * is refused here, before it goes out.
-     */
+    /** The scope action the API route checks. A request the scope denies is not sent. */
     operation?: PortalScopeAction;
 }
 

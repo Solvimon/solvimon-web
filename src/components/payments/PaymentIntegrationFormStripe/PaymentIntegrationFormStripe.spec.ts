@@ -685,6 +685,27 @@ describe('PaymentIntegrationFormStripe', () => {
         const failedCodes = (wrapper: ReturnType<typeof mountComponent>) =>
             (wrapper.emitted('payment-failed') ?? []).map(([e]) => (e as { code: string }).code);
 
+        it('claims the payment while it reads the outcome, so nothing else can send one', async () => {
+            returnedWith('succeeded');
+            let answer: (result: unknown) => void = () => {};
+            mockRetrievePaymentIntent.mockReturnValue(
+                new Promise((resolve) => {
+                    answer = resolve;
+                }),
+            );
+
+            const wrapper = mountComponent();
+            await nextTick();
+
+            expect(wrapper.emitted('submitting')).toHaveLength(1);
+            expect(wrapper.emitted('payment-success')).toBeUndefined();
+
+            answer({ paymentIntent: { status: 'succeeded' } });
+            await settle();
+
+            expect(wrapper.emitted('payment-success')).toHaveLength(1);
+        });
+
         it.each([
             ['requires_capture', 'success'],
             ['succeeded', 'success'],

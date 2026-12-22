@@ -17,7 +17,6 @@ export function useCustomerPaymentMethodOptions({
     onError?: (error: unknown) => void;
 }) {
     const { paymentMethodOptions, get, isPending, apiStatus } = usePaymentMethodOptions();
-    // Only adding a method needs them, and that is not offered without them.
     const isAllowed = usePortalScope().isGranted({ action: 'payment.view_method_options' });
 
     /**

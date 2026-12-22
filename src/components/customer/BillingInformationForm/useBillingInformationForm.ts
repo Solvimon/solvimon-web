@@ -34,9 +34,8 @@ export function useBillingInformationForm<TResult>({
 }: {
     initialState?: Partial<CheckoutFormState>;
     /**
-     * The customer fields the portal_url's scope lets the form change. Only those are validated and
-     * sent: the API refuses a body that sets any other, even to the value it already has. Without
-     * it, every field is validated and sent.
+     * The API refuses a body that sets a field outside the scope, even to its current value, so only
+     * these are validated and sent. `undefined`: all fields.
      */
     grantedFields?: ReadonlySet<string>;
     onSubmit: ({
@@ -48,7 +47,6 @@ export function useBillingInformationForm<TResult>({
     }) => Promise<TResult>;
 }) {
     const isOrganizationForm = (): boolean => form.value.type === 'ORGANIZATION';
-    // A control whose field the scope does not grant cannot be changed, so it is not held to a rule.
     const isGranted = (field: BillingInformationFormField): boolean =>
         !grantedFields || grantedFields.has(getCustomerField(field, form.value.type));
     // What the checkout asks of a billing address that is not also shipped to, so a customer is
@@ -123,7 +121,7 @@ export function useBillingInformationForm<TResult>({
             payload: pickGrantedFields(
                 mapFormStateToCustomerPayload(
                     data,
-                    // A hidden VAT number, as in the US, is neither checked nor sent.
+                    // The VAT number is hidden in some countries, such as the US.
                     isVatNumberShown(data) && isVatNumberChanged(data.companyVatNumber)
                         ? getTaxIds(storedTaxIds.value, data.companyVatNumber)
                         : undefined,

@@ -21,7 +21,6 @@ defineEmits<InvoicesListEmits>();
 const { $t } = useIntl();
 const { dispatchAction, canRequestAction } = useActionDispatchProvider();
 
-// A button the portal_url's scope does not allow is not offered, whatever the host configured.
 const configuration = computed(() => {
     const resolved = resolveConfiguration(DEFAULT_CONFIGURATION, props.configuration);
     return {

@@ -102,7 +102,6 @@ const shownPaymentMethods = computed(() =>
 /** Shipping addresses are only shown to a customer with a subscription, of any status, that ships. */
 const shippedSubscriptions = useHasShippedSubscription({ customerId });
 
-/** A block whose data the portal_url's scope does not let it read is left out. */
 const { isGranted } = usePortalScope();
 const mayViewPaymentAcceptors = isGranted({ action: 'payment_acceptor.view_list' });
 const mayViewShippingAddresses = isGranted({ action: 'shipping_address.view_list' });

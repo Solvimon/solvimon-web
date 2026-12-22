@@ -137,7 +137,7 @@ const descriptionWithoutPrice = computed(() =>
     props.trialStartDate
         ? $t(
               {
-                  defaultMessage: 'per {period_name} starting, {startDate, date, long}',
+                  defaultMessage: 'per {period_name}, starting {startDate, date, long}',
                   id: 'checkout.trial_period_description_without_price',
                   description:
                       'The description of the trial period, while the price is still being determined',

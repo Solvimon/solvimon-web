@@ -103,11 +103,7 @@ const ADDRESS_FIELD_KEYS = {
     country: 'country',
 } as const;
 
-/**
- * The customer field a control of the form writes. The address is the registered address of an
- * organization and the residential address of an individual, which a form without a type yet is,
- * as its payload is.
- */
+// Without a type the payload is an individual's, so the address is the residential one.
 export function getCustomerField(
     field: BillingInformationFormField,
     type: 'INDIVIDUAL' | 'ORGANIZATION' | undefined,

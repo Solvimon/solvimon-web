@@ -18,10 +18,7 @@ export function useIncrementalLoading<T>({
     id: string;
     initialData?: T[];
     service: (page: number) => Promise<ApiSuccessCollectionResponse<T>>;
-    /**
-     * False when the portal_url's scope does not allow the list: nothing is requested and the list
-     * stays empty, which `isAllowed` tells apart from a list that came back empty.
-     */
+    /** `false` requests nothing. Returned as well, to tell a denied list from an empty one. */
     isAllowed?: boolean;
     /**
      * For a caller that reports a failed load under a code of its own. Without it the host would

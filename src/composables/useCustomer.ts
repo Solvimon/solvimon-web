@@ -12,7 +12,6 @@ export function useCustomer({ customerId }: { customerId: Customer['id'] }) {
 
     const { data: _getData, ...get } = useService({
         service: async () => {
-            // Without `customer.view` the customer stays unknown and its parts are left out.
             if (!isAllowed) return undefined;
             const result = await getCustomer(customerId);
             customer.value = result;

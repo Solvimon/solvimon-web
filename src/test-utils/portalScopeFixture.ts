@@ -1,6 +1,6 @@
 import type { CustomerPortalScope } from '@solvimon/solvimon-types';
 
-/** Every action of a CUSTOMER scope and every field of its edits, as the API stores an unrestricted one. */
+/** Grants every action and every edit field. */
 export const createFullCustomerScope = (): CustomerPortalScope => ({
     platform: { view_branding: {} },
     portal_url: { view: {} },

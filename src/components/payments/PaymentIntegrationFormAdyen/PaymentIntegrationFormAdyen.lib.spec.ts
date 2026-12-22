@@ -5,6 +5,7 @@ import {
     hasLostSepaNotice,
     SEPA_NOTICE_SELECTOR,
 } from './PaymentIntegrationFormAdyen.lib';
+import { SUPPORTED_LOCALES } from '@/translations/supported';
 
 /**
  * The drop-in as Adyen renders it: a card per payment method, each carrying a modifier built from
@@ -96,6 +97,14 @@ describe('hasLostSepaNotice', () => {
 describe('getOverriddenTranslations', () => {
     it('relabels the pay button when storing a method rather than paying', () => {
         expect(getOverriddenTranslations('TOKENIZE')['en-US'].payButton).toBe('Add payment method');
+    });
+
+    it('relabels it in every locale the SDK ships, so no drop-in falls back to Adyen wording', () => {
+        const translations = getOverriddenTranslations('TOKENIZE');
+
+        for (const locale of SUPPORTED_LOCALES) {
+            expect(translations[locale]?.payButton).toBeTruthy();
+        }
     });
 
     it('leaves the Adyen wording alone when authorizing', () => {

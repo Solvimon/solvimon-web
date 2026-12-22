@@ -41,7 +41,7 @@ interface SubscriptionsService {
         customerId: string;
         page: number;
         pageSize: number;
-        /** Narrows "every status" to the ones a portal_url's scope lets a list select. */
+        /** Under a status allowlist, the API refuses a list that selects any other status. */
         statuses?: readonly PricingPlanSubscription['status'][];
     }): Promise<ApiSuccessCollectionResponse<PricingPlanSubscription>>;
     setSubscriptionCancellation(params: {

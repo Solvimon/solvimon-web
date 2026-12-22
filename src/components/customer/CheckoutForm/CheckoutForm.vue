@@ -255,6 +255,14 @@ const hasCustomerSection = computed(
         displayOf('country') !== 'HIDDEN',
 );
 
+/**
+ * Nothing of the customer to ask for or to show. The form is a grid item in the column that holds
+ * it, so an empty one would still take a row and the gap around it.
+ */
+const hasAnySection = computed(
+    () => hasCustomerSection.value || (!props.readOnly && hasTypeSection.value),
+);
+
 const hasTypeSection = computed(
     () =>
         !props.isTypeLocked ||
@@ -330,7 +338,7 @@ const shippingCountryPlaceholder = computed(() =>
 </script>
 
 <template>
-    <form :id="formId" @submit.prevent="$emit('submit', model)">
+    <form v-if="hasAnySection" :id="formId" @submit.prevent="$emit('submit', model)">
         <div class="grid grid-cols-1 gap-4">
             <Section v-if="hasCustomerSection" :title="customerSectionTitle">
                 <div v-if="readOnly" class="grid grid-cols-1 gap-2">

@@ -423,6 +423,12 @@ async function handleRedirectReturn() {
     const { redirectStatus } = redirectReturn;
     let intentStatus: string;
 
+    // The payment the customer came back from is in flight until Stripe answers for it, so the
+    // screen and the other forms wait on this read as on a submit from here. Without it the page
+    // has only just loaded and nothing is pending anywhere, so a second payment can go out while
+    // the SDK is still finding out whether this one went through.
+    emit('submitting');
+
     try {
         intentStatus = await retrieveIntentStatus(redirectReturn);
     } catch (error) {

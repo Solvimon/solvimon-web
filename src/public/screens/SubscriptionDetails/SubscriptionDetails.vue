@@ -17,6 +17,7 @@ import EmptyStatePlaceholder from '@/components/checkout/EmptyStatePlaceholder.v
 import Skeleton from '@/components/shared/Skeleton.vue';
 import EnabledPricingsList from '@/components/subscriptions/EnabledPricingsList/EnabledPricingsList.vue';
 import OnDemandItemsCard from '@/components/subscriptions/OnDemandItemsCard/OnDemandItemsCard.vue';
+import { usePortalScope } from '@/composables/usePortalScope';
 import SubscriptionCancellationModal from '@/components/subscriptions/SubscriptionCancellationModal/SubscriptionCancellationModal.vue';
 import SubscriptionCancellationSuccess from '@/components/subscriptions/SubscriptionCancellationSuccess/SubscriptionCancellationSuccess.vue';
 
@@ -47,6 +48,8 @@ const props = withDefaults(defineProps<SubscriptionDetailsProps>(), {
 const emit = defineEmits<SubscriptionDetailsEmits>();
 const { dispatch } = useHostEvent();
 const { dispatchAction, canRequestAction } = useActionDispatchProvider();
+
+const canOrderOnDemand = usePortalScope().isGranted({ action: 'invoice.charge_on_demand' });
 
 const { $t } = useIntl();
 
@@ -240,6 +243,7 @@ const title = computed<string>(() =>
             <OnDemandItemsCard
                 v-if="!isLoading && onDemandItems.length > 0"
                 :items="onDemandItems"
+                :show-order-button="canOrderOnDemand"
                 class="sv-subscription-details__on-demand-items"
                 @order="openOnDemandOrder"
             />

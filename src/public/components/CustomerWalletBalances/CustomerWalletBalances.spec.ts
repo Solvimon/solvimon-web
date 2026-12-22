@@ -1,7 +1,9 @@
 import { mount } from '@vue/test-utils';
 import { defineComponent, h, nextTick } from 'vue';
+import type { Plugin } from 'vue';
 import type { CustomerWalletBalanceItem } from '@solvimon/solvimon-types';
 import CustomerWalletBalances from './CustomerWalletBalances.vue';
+import { createPortalScopePlugin } from '@/test-utils/portalScopePlugin';
 
 // Both modals build their own request services, which need providers this mount does not have. The
 vi.mock('@/components/wallets/TopUpModal/TopUpModal.vue', () => ({
@@ -73,8 +75,9 @@ const otherWallet = {
     ],
 } as unknown as CustomerWalletBalanceItem;
 
-const mountBlock = (props: Record<string, unknown> = {}) =>
+const mountBlock = (props: Record<string, unknown> = {}, plugins: Plugin[] = []) =>
     mount(CustomerWalletBalances, {
+        global: { plugins },
         props: {
             hasError: false,
             isLoading: false,
@@ -271,6 +274,18 @@ describe('CustomerWalletBalances', () => {
             showManualTopUp: false,
             showAutoTopUp: false,
         });
+    });
+
+    it('offers no manual top-up when the scope does not grant the charge', () => {
+        const wrapper = mountBlock({}, [
+            createPortalScopePlugin({ auto_top_up_config: { create: {}, deactivate: {} } }),
+        ]);
+
+        expect(rows(wrapper).props()).toMatchObject({
+            showManualTopUp: false,
+            showAutoTopUp: true,
+        });
+        expect(topUpModal(wrapper).exists()).toBe(false);
     });
 
     it('offers only the top-ups billed on the subscriptions it is handed', () => {

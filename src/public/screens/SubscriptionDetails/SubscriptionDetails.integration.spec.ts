@@ -1,11 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, h, ref } from 'vue';
+import type { Plugin } from 'vue';
 import type {
     CustomerWalletBalanceItem,
     PaymentMethod,
     PricingPlanSubscriptionExpanded,
 } from '@solvimon/solvimon-types';
 import SubscriptionDetails from './SubscriptionDetails.vue';
+import { createPortalScopePlugin } from '@/test-utils/portalScopePlugin';
 import { HOST_ELEMENT_PROVIDER_INJECTION_KEY } from '@/components/providers/HostElementProvider/HostElementProvider.lib';
 
 const { mockDispatchAction, mockCanRequestAction } = vi.hoisted(() => ({
@@ -251,10 +253,15 @@ const subscriptionWithPaymentMethod = {
     payment_method_id: 'pmet_subscription',
 } as unknown as PricingPlanSubscriptionExpanded;
 
-const mountComponent = (props: Record<string, unknown> = {}, host?: HTMLElement) =>
+const mountComponent = (
+    props: Record<string, unknown> = {},
+    host?: HTMLElement,
+    plugins: Plugin[] = [],
+) =>
     mount(SubscriptionDetails, {
         props: { isLoading: false, subscription: mockSubscription, ...props },
         global: {
+            plugins,
             provide: host
                 ? {
                       [HOST_ELEMENT_PROVIDER_INJECTION_KEY as symbol]: {
@@ -495,6 +502,17 @@ describe('SubscriptionDetails', () => {
                 action: 'view-invoice',
                 data: { invoiceId: 'inv_1' },
             });
+        });
+
+        it('lists the items without a way to order them when the scope does not grant it', () => {
+            const wrapper = mountComponent(
+                { onDemandItems, onDemandScheduleId: 'ppsc_1' },
+                undefined,
+                [createPortalScopePlugin({ pricing_plan_subscription: { view: {} } })],
+            );
+
+            expect(wrapper.find('.sv-on-demand-items-card__item').exists()).toBe(true);
+            expect(wrapper.find('.sv-on-demand-items-card__order').exists()).toBe(false);
         });
 
         it('hides the block when there is nothing to order', () => {

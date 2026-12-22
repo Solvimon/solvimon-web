@@ -235,6 +235,29 @@ describe('PaymentIntegrationForm', () => {
             }
         });
 
+        it('holds nobody off when the return was sent for an acceptor with no form', async () => {
+            // An acceptor on a gateway this version renders nothing for answers for nothing, and
+            // the other forms would be held off for it for the life of the page.
+            const withoutGateway = adyen('int_1');
+            withoutGateway.integration = { ...withoutGateway.integration };
+            // An integration the API answered with a gateway this version does not know.
+            Reflect.deleteProperty(withoutGateway.integration, 'payment_gateway');
+            const restore = withReturnFor('pa_int_1');
+
+            try {
+                const wrapper = mountForm({
+                    paymentMethodOptions: [withoutGateway, stripe('int_2')],
+                });
+
+                forms(wrapper)[0]!.vm.$emit('payment-failed', { code: 'AUTHORIZATION_FAILED' });
+                await flushPromises();
+
+                expect(wrapper.emitted('payment-failed')).toHaveLength(1);
+            } finally {
+                restore();
+            }
+        });
+
         it('holds nobody off when the return was sent for an acceptor not on offer', async () => {
             const restore = withReturnFor('pa_somewhere_else');
 

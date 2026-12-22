@@ -53,6 +53,7 @@ import {
 import { hasCustomizedPricings, withScheduleOverrides } from '@/utils/pricingPlanScheduleOverrides';
 import { isOutcomeUnknownAfterError } from '@/utils/paymentOutcome';
 import { useAddPaymentMethodRedirectReturn } from '@/composables/useAddPaymentMethodRedirectReturn';
+import { isPaymentAnswerStillComing } from '@/utils/paymentFailure';
 import { hasPaymentRedirectReturn } from '@/utils/paymentRedirect';
 
 const props = defineProps<SubscriptionManagementProps>();
@@ -746,7 +747,11 @@ const { settle: settlePaymentRedirect, settleStoredMethod } = useAddPaymentMetho
  * was — when the modal closes, or on the method that does get stored — and `take()` drops it on
  * the next mount regardless.
  */
-const handlePaymentNotConfirmed = () => settlePaymentRedirect();
+const handlePaymentNotConfirmed = (error: unknown) => {
+    if (isPaymentAnswerStillComing(error)) return;
+
+    settlePaymentRedirect();
+};
 
 /** Reloaded, so the form picks up the stored method and selects it. */
 const handlePaymentMethodStored = () => {

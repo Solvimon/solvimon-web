@@ -100,6 +100,18 @@ export function createPaymentFailureContext({
     };
 }
 
+/**
+ * Whether the gateway's answer to this payment is still coming. The form keeps the redirect result
+ * of a return it could not put through — the call failed, rather than the payment — and its error
+ * card's "Try again" asks about that same payment again, so a screen confirming the return is
+ * still confirming it. Every other failure is the answer.
+ */
+export function isPaymentAnswerStillComing(error: unknown): boolean {
+    if (typeof error !== 'object' || error === null || !('code' in error)) return false;
+
+    return error.code === 'PAYMENT_DETAILS_CALL_FAILED';
+}
+
 /** The failure as the customer-facing card needs it, carrying the reference they can quote. */
 export function createPaymentFailureError(error: Omit<SdkError, 'reference'>): SdkError {
     return { ...error, reference: getSessionReference() };

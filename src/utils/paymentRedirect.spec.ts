@@ -4,6 +4,7 @@ import {
     createReturnUrl,
     hasPaymentRedirectReturn,
     readAdyenRedirectReturn,
+    readReturnPaymentAcceptorId,
     readStripeRedirectReturn,
 } from './paymentRedirect';
 
@@ -202,6 +203,40 @@ describe('paymentRedirect', () => {
             visit('?payment_acceptor_id=paya_1&redirectResult=abc');
 
             expect(readStripeRedirectReturn('paya_1', 'AUTHORIZE')).toBeUndefined();
+        });
+    });
+
+    describe('readReturnPaymentAcceptorId', () => {
+        it.each([
+            ['an Adyen return', '?payment_acceptor_id=paya_1&redirectResult=abc', 'paya_1'],
+            [
+                'a Stripe return',
+                `?payment_acceptor_id=paya_1&redirect_status=succeeded&payment_intent_client_secret=${PI_SECRET}`,
+                'paya_1',
+            ],
+            [
+                // Held off for a form that would never answer, the others would never speak again.
+                'a status no form would act on, which names nobody',
+                '?payment_acceptor_id=paya_1&redirect_status=succeeded',
+                undefined,
+            ],
+            [
+                'a result that is not the shape a gateway sends, which names nobody',
+                '?payment_acceptor_id=paya_1&redirectResult=not%20a%20result',
+                'paya_1',
+            ],
+            ['no return at all', '', undefined],
+        ])('names the acceptor of %s', (_, search, expected) => {
+            visit(search);
+
+            expect(readReturnPaymentAcceptorId('AUTHORIZE')).toBe(expected);
+        });
+
+        it('leaves a return sent for another element on the page alone', () => {
+            visit('?payment_acceptor_id=paya_1&redirectResult=abc&solvimon_intent=TOKENIZE');
+
+            expect(readReturnPaymentAcceptorId('AUTHORIZE')).toBeUndefined();
+            expect(readReturnPaymentAcceptorId('TOKENIZE')).toBe('paya_1');
         });
     });
 

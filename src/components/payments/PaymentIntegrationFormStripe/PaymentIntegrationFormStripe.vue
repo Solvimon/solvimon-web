@@ -566,6 +566,17 @@ onMounted(() => {
                 failureContext({ reason: 'STRIPE_REDIRECT_RETURN_THREW', cause: error }),
                 error,
             );
+
+            // Nothing in there reported it, and the screen is waiting on this form to answer for
+            // the return — every other form with it. Said once: a path that already reported an
+            // outcome and then threw has had its say.
+            if (!showPaymentSuccess.value && !integrationError.value) {
+                emitError({
+                    code: 'PAYMENT_OUTCOME_UNCONFIRMED',
+                    message: 'Payment could not be confirmed',
+                    error,
+                });
+            }
         })
         .finally(() => {
             isConfirmingRedirect.value = false;

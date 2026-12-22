@@ -443,6 +443,57 @@ describe('CheckoutForm', () => {
             expect(fieldRoot(wrapper, 'legal_name').exists()).toBe(true);
         });
 
+        it('renders no customer information block when it would be empty', () => {
+            // An empty bordered box under a heading tells the customer about the fields the
+            // merchant took out, which is what hiding them was for.
+            const { wrapper } = mountForm(organization, {
+                display: { email: 'HIDDEN', address: 'HIDDEN', customer_details: 'EDITABLE' },
+            });
+
+            expect(wrapper.text()).not.toContain('Customer information');
+            expect(wrapper.find('section').exists()).toBe(false);
+            expect(fieldRoot(wrapper, 'legal_name').exists()).toBe(true);
+        });
+
+        it('keeps the block for whichever of its fields is left', () => {
+            const withEmail = mountForm(organization, {
+                display: { email: 'READ_ONLY', address: 'HIDDEN' },
+            });
+            const withCountry = mountForm(organization, {
+                display: { email: 'HIDDEN', address: 'EDITABLE' },
+            });
+
+            expect(withEmail.wrapper.text()).toContain('Customer information');
+            expect(withCountry.wrapper.text()).toContain('Customer information');
+        });
+
+        it('leaves a form that was told nothing about its fields alone', () => {
+            expect(mountForm(organization).wrapper.text()).toContain('Customer information');
+        });
+
+        describe('once the checkout is paid', () => {
+            it('shows nothing of the groups that were hidden', () => {
+                const { wrapper } = mountForm(organization, {
+                    readOnly: true,
+                    display: { email: 'HIDDEN', address: 'HIDDEN', customer_details: 'EDITABLE' },
+                });
+
+                expect(wrapper.text()).not.toContain('jane@example.com');
+                expect(wrapper.text()).not.toContain('Netherlands');
+                expect(wrapper.text()).not.toContain('Customer information');
+            });
+
+            it('still sums up what the customer was shown', () => {
+                const { wrapper } = mountForm(organization, {
+                    readOnly: true,
+                    display: { email: 'READ_ONLY', address: 'HIDDEN' },
+                });
+
+                expect(wrapper.text()).toContain('jane@example.com');
+                expect(wrapper.text()).not.toContain('Netherlands');
+            });
+        });
+
         it('does not require a field the customer cannot edit', async () => {
             const { checkoutForm } = mountForm(
                 { type: 'ORGANIZATION' },

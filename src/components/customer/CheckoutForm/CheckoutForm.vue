@@ -243,6 +243,18 @@ const readOnlyDetails = computed(() =>
     ].filter((detail): detail is { label: string; value: string } => !!detail && !!detail.value),
 );
 
+/**
+ * The email and the billing country are all this block holds — the rest of the customer's details
+ * are in the section below it. Hidden, both of them, it would render as a bordered box with a
+ * heading and nothing in it, which tells the customer about the fields the merchant took out.
+ */
+const hasCustomerSection = computed(
+    () =>
+        props.isShippingAddressRequired ||
+        displayOf('email') !== 'HIDDEN' ||
+        displayOf('country') !== 'HIDDEN',
+);
+
 const hasTypeSection = computed(
     () =>
         !props.isTypeLocked ||
@@ -320,9 +332,15 @@ const shippingCountryPlaceholder = computed(() =>
 <template>
     <form :id="formId" @submit.prevent="$emit('submit', model)">
         <div class="grid grid-cols-1 gap-4">
-            <Section :title="customerSectionTitle">
+            <Section v-if="hasCustomerSection" :title="customerSectionTitle">
                 <div v-if="readOnly" class="grid grid-cols-1 gap-2">
-                    <Typography variant="body" tag="span" weight="semibold" no-spacing>
+                    <Typography
+                        v-if="displayOf('email') !== 'HIDDEN'"
+                        variant="body"
+                        tag="span"
+                        weight="semibold"
+                        no-spacing
+                    >
                         {{ model.email }}
                     </Typography>
                     <template v-if="isShippingAddressRequired">
@@ -338,7 +356,13 @@ const shippingCountryPlaceholder = computed(() =>
                             {{ line }}
                         </Typography>
                     </template>
-                    <Typography v-else variant="body-sm" tag="span" color="subtle" no-spacing>
+                    <Typography
+                        v-else-if="displayOf('country') !== 'HIDDEN'"
+                        variant="body-sm"
+                        tag="span"
+                        color="subtle"
+                        no-spacing
+                    >
                         {{ readableCountryName }}
                     </Typography>
                 </div>

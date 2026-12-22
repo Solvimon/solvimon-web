@@ -16,8 +16,8 @@ vi.mock('@/composables/usePortalScopes', async () => {
                 isGranted(
                     {
                         shipping_address: {
-                            create: granted.has('shipping_address.create') ? {} : null,
-                            deprecate: granted.has('shipping_address.deprecate') ? {} : null,
+                            create: granted.has('shipping_address.create') ? {} : undefined,
+                            deprecate: granted.has('shipping_address.deprecate') ? {} : undefined,
                         },
                     },
                     check,

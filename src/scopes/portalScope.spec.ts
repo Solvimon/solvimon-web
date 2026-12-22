@@ -52,8 +52,8 @@ describe('isGranted', () => {
         expect(isGranted(undefined, { action: 'customer.edit', field: 'email' })).toBe(true);
     });
 
-    it('denies an absent resource, an absent action and a null action', () => {
-        const scope: CustomerPortalScope = { customer: { view: {}, edit: null } };
+    it('denies an absent resource and an absent action', () => {
+        const scope: CustomerPortalScope = { customer: { view: {} } };
         expect(isGranted(scope, { action: 'customer.view' })).toBe(true);
         expect(isGranted(scope, { action: 'customer.edit' })).toBe(false);
         expect(isGranted(scope, { action: 'customer.view_wallet_balances' })).toBe(false);

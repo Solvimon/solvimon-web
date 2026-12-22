@@ -164,6 +164,7 @@ test.describe('Checkout form fields', () => {
 
         for (const [locale, postal] of [
             ['en-US', 'Postal code'],
+            ['en-GB', 'Postcode'],
             ['nl-NL', 'Postcode'],
             ['de-DE', 'Postleitzahl'],
             ['it-IT', 'Codice postale'],

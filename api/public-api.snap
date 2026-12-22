@@ -1534,7 +1534,7 @@ export type PaymentAcceptorAssignment = {
 };
 
 // types/translations/supported.d.ts
-export const SUPPORTED_LOCALES: readonly ["en-US", "nl-NL", "de-DE", "it-IT", "fr-FR", "es-ES", "ca-ES"];
+export const SUPPORTED_LOCALES: readonly ["en-US", "en-GB", "nl-NL", "de-DE", "it-IT", "fr-FR", "es-ES", "ca-ES"];
 
 // types/types/EntryBaseProps.d.ts
 import { PortalObject } from './checkoutSession';

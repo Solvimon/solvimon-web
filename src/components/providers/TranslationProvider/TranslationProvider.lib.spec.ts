@@ -127,7 +127,7 @@ describe('loadLocaleMessages', () => {
 });
 
 describe('warnIfUnsupportedLocale', () => {
-    it.each(['nl', 'en-GB'])('warns that %s falls back to en-US', (locale) => {
+    it.each(['nl', 'en-AU'])('warns that %s falls back to en-US', (locale) => {
         const logger = makeLogger();
 
         warnIfUnsupportedLocale(locale, logger);
@@ -139,7 +139,7 @@ describe('warnIfUnsupportedLocale', () => {
         );
     });
 
-    it.each([undefined, 'nl-NL', 'en-US'])('says nothing about %s', (locale) => {
+    it.each([undefined, 'nl-NL', 'en-US', 'en-GB'])('says nothing about %s', (locale) => {
         const logger = makeLogger();
 
         warnIfUnsupportedLocale(locale, logger);

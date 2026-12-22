@@ -25,6 +25,7 @@ const mountForm = (
         readOnly = false,
         display = undefined as CheckoutFormDisplay | undefined,
         isTypeLocked = false,
+        title = undefined as string | undefined,
         alsoRequired = [] as (keyof CheckoutFormState)[],
     } = {},
 ) => {
@@ -57,6 +58,7 @@ const mountForm = (
                                 readOnly,
                                 display,
                                 isTypeLocked,
+                                title,
                             }),
                         ),
                     );
@@ -482,6 +484,29 @@ describe('CheckoutForm', () => {
             });
 
             expect(wrapper.find('form').exists()).toBe(false);
+        });
+
+        it('keeps naming the customer when their block is gone', () => {
+            // A session with several customers names each form. That name is the title of the
+            // block that is no longer rendered, so without this the forms run together unlabelled.
+            const { wrapper } = mountForm(organization, {
+                title: 'Acme B.V.',
+                isTypeLocked: true,
+                display: { email: 'HIDDEN', address: 'HIDDEN', customer_details: 'EDITABLE' },
+            });
+
+            expect(wrapper.text()).toContain('Acme B.V.');
+            expect(wrapper.text()).not.toContain('Customer information');
+        });
+
+        it('leaves the naming to the block that holds it while it renders', () => {
+            const { wrapper } = mountForm(organization, {
+                title: 'Acme B.V.',
+                isTypeLocked: true,
+                display: { email: 'EDITABLE', customer_details: 'EDITABLE' },
+            });
+
+            expect(wrapper.findAll('h2').filter((h) => h.text() === 'Acme B.V.')).toHaveLength(1);
         });
 
         it('leaves a form that was told nothing about its fields alone', () => {

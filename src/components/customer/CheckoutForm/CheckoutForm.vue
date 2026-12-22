@@ -631,7 +631,15 @@ const shippingCountryPlaceholder = computed(() =>
                 </Section>
             </template>
 
-            <Section v-if="!readOnly && hasTypeSection">
+            <!--
+                A session names the customer this form is for when it has several. That name is the
+                title of the block above, so it has to move here when the block does not render;
+                the default title does not, since this section is not what it names.
+            -->
+            <Section
+                v-if="!readOnly && hasTypeSection"
+                :title="hasCustomerSection ? undefined : title"
+            >
                 <RadioGroupExtended
                     v-if="showsCustomerTypeChoice"
                     v-model="customerType"

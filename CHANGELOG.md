@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-alpha.39] - 2026-12-22
+
 ### Added
 
 - A usage price given for a number of units now says how many. A band with the API's new `price_size` — the price is for that many units, with usage billed exactly, where `block_size` charges per started block — read as `$20.00 / token` in the checkout's order summary whatever the size was. It now reads `$20.00 / 1M tokens`, the same shape the per-block prices already use, and `price_size` wins over `block_size` where both somehow arrive, as it does in `ui`. A size of 1 means the same as no size at all and still reads per unit; only an exact `price_size` may be a fraction, so `0.5` reads `$20.00 / 0.5 tokens` while half a started block stays unshown. Prices with a `block_size`, and prices with neither, are untouched. The self-serve portal's prices and invoices get the same from `ui` 4.6.0.

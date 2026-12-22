@@ -737,6 +737,17 @@ const { settle: settlePaymentRedirect, settleStoredMethod } = useAddPaymentMetho
     when: () => canAddPaymentMethod.value,
 });
 
+/**
+ * The gateway turned the return down. There is no confirmation coming, so what the customer stores
+ * next closes the modal as an ordinary add does.
+ *
+ * The kept selection stays: the modal is still open for them to try another method, and that try
+ * can redirect again, which is the trip the selection exists for. It is cleared where it always
+ * was — when the modal closes, or on the method that does get stored — and `take()` drops it on
+ * the next mount regardless.
+ */
+const handlePaymentNotConfirmed = () => settlePaymentRedirect();
+
 /** Reloaded, so the form picks up the stored method and selects it. */
 const handlePaymentMethodStored = () => {
     if (settleStoredMethod()) {
@@ -1037,6 +1048,7 @@ const submitButtonAttrs = computed(() => {
                     })
                 "
                 @stored="handlePaymentMethodStored"
+                @payment-failed="handlePaymentNotConfirmed"
                 @close="closeAddPaymentMethod"
             />
 

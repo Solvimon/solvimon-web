@@ -96,7 +96,7 @@ vi.mock('@/components/payments/AddPaymentMethodModal/AddPaymentMethodModal.vue',
     default: defineComponent({
         name: 'AddPaymentMethodModal',
         props: { showModal: Boolean, customer: Object, subscription: Object, subTitle: String },
-        emits: ['stored', 'close'],
+        emits: ['stored', 'payment-failed', 'close'],
         setup: () => () => h('div', { class: 'sv-add-payment-method-modal-stub' }),
     }),
 }));
@@ -814,6 +814,23 @@ describe('SubscriptionManagement', () => {
             await flushPromises();
 
             expect(wrapper.findComponent({ name: 'AddPaymentMethodModal' }).exists()).toBe(false);
+        });
+
+        it('closes on a method stored after a refused confirmation, like any other', async () => {
+            redirectReturn.value = true;
+            const wrapper = mountComponent({ currentPricingId: 'pri_5000' });
+            await flushPromises();
+
+            const modal = () => wrapper.findComponent({ name: 'AddPaymentMethodModal' });
+            modal().vm.$emit('payment-failed', new Error('Refused'));
+            await flushPromises();
+            // Still open: the customer can try another method, which is the point of settling.
+            expect(modal().exists()).toBe(true);
+
+            modal().vm.$emit('stored');
+            await flushPromises();
+
+            expect(modal().exists()).toBe(false);
         });
 
         it('stays open on the confirmation the customer came back for', async () => {

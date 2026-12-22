@@ -283,6 +283,7 @@ useActiveScheduleWarning(subscriptions.items);
                 :payment-method-options="loadedPaymentMethodOptions"
                 @changed="handlePaymentMethodStored"
                 @stored="settlePaymentRedirect"
+                @payment-failed="settlePaymentRedirect"
                 @close="closePaymentMethodsModal"
             />
 

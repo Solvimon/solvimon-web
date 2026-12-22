@@ -40,11 +40,10 @@ const withoutScope = (id = 'purl_example'): CustomerPortalUrl => {
     return { ...portalObject, id };
 };
 
-/** The calls to the Solvimon API; the icon sprite is fetched as well. */
+/** Leaves out the icon sprite, which is fetched too. */
 const apiCalls = (fetchMock: ReturnType<typeof vi.fn<typeof fetch>>) =>
     fetchMock.mock.calls.filter(([url]) => String(url).includes('/portal/'));
 
-/** Answers the API through `api`, and anything else (the icon sprite) with an empty body. */
 const stubFetch = (
     fetchMock: ReturnType<typeof vi.fn<typeof fetch>>,
     api: () => Promise<Response>,

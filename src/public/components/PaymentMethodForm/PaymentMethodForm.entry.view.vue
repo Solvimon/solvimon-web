@@ -11,7 +11,7 @@ const customer = useCustomer({ customerId: props.portalObject.customer_id });
 const paymentMethodOptions = usePaymentMethodOptions();
 
 const initialLoad = async (): Promise<void> => {
-    // Without `customer.view` the options are asked for the configured country alone.
+    // `undefined` without `customer.view`.
     const customerResponse = await customer.get.execute();
     const country =
         props.configuration?.countryCode ||

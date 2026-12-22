@@ -78,7 +78,7 @@ export function createRequestService({
     // Resolved here because inject() is only valid during setup, but read per request: the token
     // is refreshed in the background, and a value captured now would never be replaced.
     const auth = enableAccessCheck ? useAuth() : undefined;
-    // The token service signs the session in, which no scope covers.
+    // The token service runs before sign-in, and no scope covers it.
     const portalScope = enableAccessCheck ? usePortalScope() : undefined;
 
     const getDefaultHeaders: GetDefaultHeaders = ({ headers: overrides = {}, accessToken }) => {
@@ -214,8 +214,7 @@ export function createRequestService({
             portalScope &&
             !portalScope.isRequestGranted(operation, { query, body: data })
         ) {
-            // Answered as the API would, so every caller handles it the way it handles the API's
-            // own refusal; nothing went out, so it is no failure to report as one.
+            // Rejects as the API's own 403 does, so callers handle both alike.
             logger.warn('PORTAL_SCOPE_DENIED', 'The portal_url scope does not allow this request', {
                 path: fullUrl.pathname,
                 method: options.method,

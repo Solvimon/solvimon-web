@@ -57,9 +57,8 @@ interface SharedTokenState {
     /** Fetches an identity token again, after the first attempt got no answer. */
     retrySignIn?: () => void;
     /**
-     * The identity token user this session signs in as. The refresh cookie is the browser's, not
-     * the session's: another portal_url signing in on the same page replaces it, and a refresh then
-     * answers with that portal_url's token user.
+     * The token user this session signed in as. Sessions on one page share the refresh cookie, so a
+     * refresh can return a token for another session's user.
      */
     tokenUserName?: string;
 }
@@ -144,10 +143,7 @@ function expireSession(state: SharedTokenState, err: unknown) {
     );
 }
 
-/**
- * The token user an identity access token was issued to, from its `email` claim. Read only to
- * tell sessions apart; the API verifies the token.
- */
+/** Reads the `email` claim unverified: only for telling sessions apart, never for access. */
 export function readTokenUserName(accessToken: string): string | undefined {
     try {
         const payload = accessToken.split('.')[1];
@@ -161,9 +157,8 @@ export function readTokenUserName(accessToken: string): string | undefined {
 }
 
 /**
- * A refreshed token for this session's own token user. One issued to another (the cookie belongs
- * to the portal_url that signed in last) is dropped, and the session signs in again with its own
- * token user, which also takes the cookie back.
+ * The refresh cookie belongs to the portal_url that signed in last. When it returns another user's
+ * token, signing in again gets this session's own.
  */
 async function refreshOwnToken(state: SharedTokenState): Promise<Token> {
     const token = await state.tokens.refreshAccessToken();

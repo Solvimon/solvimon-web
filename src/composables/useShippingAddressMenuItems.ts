@@ -12,7 +12,7 @@ export function useShippingAddressMenuItems({
 }) {
     const { $t } = useIntl();
     const { isGranted } = usePortalScope();
-    // An edit stores the new address and retires the old one, so orders keep the one they shipped to.
+    // An edit creates a new address and deprecates the old one, so past orders keep theirs.
     const canEdit = isGranted({
         all: [{ action: 'shipping_address.create' }, { action: 'shipping_address.deprecate' }],
     });

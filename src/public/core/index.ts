@@ -9,7 +9,6 @@ export { createSolvimonCore } from './configuration';
 // A host that mounts two SDK bundles catches this to tell a tag clash from any other mount failure.
 export { SolvimonTagConflictError } from './tagConflict';
 export { getRegisteredScreenIds, getRegisteredComponentIds } from './registry';
-// Pure checks of a portal_url's scope, for a host deciding what to route to or offer.
 export {
     ACTION_REQUEST_SCOPE_CHECKS,
     getGrantedFields,

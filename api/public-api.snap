@@ -102,10 +102,7 @@ export interface Auth {
     /** Exchanges the handle again after the API could not verify the link. */
     retry: () => void;
 }
-/**
- * The token user an identity access token was issued to, from its `email` claim. Read only to
- * tell sessions apart; the API verifies the token.
- */
+/** Reads the `email` claim unverified: only for telling sessions apart, never for access. */
 export declare function readTokenUserName(accessToken: string): string | undefined;
 export declare const getAuth: (token: string, authentication?: PortalAuthentication, portalToken?: PortalToken) => Auth;
 
@@ -304,10 +301,7 @@ export interface LoggerProviderProps {
 export type WarnCode =
 /** Also an `ErrorCode`: the level separates a failure the SDK absorbed from one it did not. */
 'REQUEST_FAILED'
-/**
- * The portal_url's scope does not allow what was asked: a request the SDK did not send, an
- * action it did not offer, or an element it did not render.
- */
+/** The portal_url's scope does not allow a request, action or element, so the SDK withheld it. */
  | 'PORTAL_SCOPE_DENIED' | 'ACTIVE_SCHEDULE_NOT_FOUND' | 'MISSING_REQUIRED_PROPERTIES' | 'UI_COMPONENT_RECOVERED' | 'ADYEN_INVALID_CONFIGURATION' | 'PAYMENT_INTEGRATION_NOT_RENDERABLE' | 'APPLE_PAY_FORM_INCOMPLETE'
 /** The buyer's device has no Apple Pay. A domain it is not registered for is `APPLE_PAY_ERROR`. */
  | 'APPLE_PAY_UNAVAILABLE' | 'CHECKOUT_FORM_STATE_NOT_SAVED' | 'CHECKOUT_SESSION_CLOSED' | 'CHECKOUT_SESSION_UPDATE_REFUSED' | 'CHECKOUT_SESSION_EDIT_NOT_APPLIED' | 'CHECKOUT_SESSION_SEVERAL_INVOICES' | 'CHECKOUT_SESSION_COMPLETION_CHECK_FAILED' | 'INVOICE_PREVIEW_SKIPPED' | 'RECURRING_AMOUNT_UNRESOLVED' | 'ON_DEMAND_CHARGE_REFUSED' | 'INVOICE_NO_LONGER_PAYABLE' | 'PAYMENT_OUTCOME_UNCONFIRMED' | 'PROMOTION_CODE_REJECTED' | 'TRANSLATION_LOAD_FAILED' | 'UNSUPPORTED_LOCALE';
@@ -343,7 +337,7 @@ import { PortalScopeCheck } from '../../../scopes/portalScope.types';
 export interface RequiredProviderProps extends Omit<AuthProviderProps, 'token' | 'authentication'>, ConfigProviderProps, TranslationProviderProps, BrandProviderProps, ExperimentalFeatureProviderProps, LoggerProviderProps, Pick<PortalProviderProps, 'allowedPortalTypes' | 'portalObject'>, HostElementProviderProps, CssOverridesProviderProps {
 }
 export interface ProviderProps extends RequiredProviderProps {
-    /** What the element's main content needs from the portal_url's scope. */
+    /** Unmet by the portal_url's scope, the element shows the portal as unavailable. */
     requiredScope?: PortalScopeCheck;
 }
 export interface ProviderSlots {
@@ -1559,55 +1553,28 @@ export { ACTION_REQUEST_SCOPE_CHECKS, CHANGE_PLAN_SCOPE_CHECK, CHOOSE_PRICINGS_S
 import { PortalScope, PricingPlanSubscription } from '../vendor/@solvimon/solvimon-types/index';
 import { PortalScopeAction, PortalScopeEditAction, PortalScopeRequest, PortalScopeCheck } from './portalScope.types';
 import { PortalObject } from '../types/checkoutSession';
-/**
- * The scope of the portal object an element was given, or `undefined` when it carries none: a
- * portal object kept from before portal_urls had scopes, or a type whose scope the SDK does not
- * check. Without a scope the SDK checks nothing, and the API alone decides.
- */
+/** `undefined` for a portal_url from before scopes, or a type whose scope the SDK does not check. */
 export declare function getPortalObjectScope(portalObject: PortalObject | undefined): PortalScope | undefined;
-/**
- * Whether the scope passes a check. Without a scope, everything is granted. The API enforces
- * the scope on every request: this only decides what an element loads, renders and offers.
- */
+/** Without a scope everything is granted: the API enforces it on every request either way. */
 export declare function isGranted(scope: PortalScope | undefined, check: PortalScopeCheck): boolean;
-/**
- * The statuses a subscription list may select, or `undefined` when it may select any. Whether it
- * may list at all is `isGranted(scope, { action: 'pricing_plan_subscription.view_list' })`.
- */
+/** `undefined` when no allowlist applies. Whether listing is granted at all is for `isGranted`. */
 export declare function getListableSubscriptionStatuses(scope: PortalScope | undefined): readonly PricingPlanSubscription['status'][] | undefined;
-/**
- * The fields an edit action may change, or `undefined` without a scope, when no field is limited.
- * None when editing is not granted. The API stores concrete field paths only, so each names one
- * field of the request body.
- */
+/** `undefined` when there is no scope, so no limit. Empty when editing is not granted. */
 export declare function getGrantedFields(scope: PortalScope | undefined, action: PortalScopeEditAction): ReadonlySet<string> | undefined;
-/**
- * Whether the scope lets one request through, read the way the API reads it. Most actions only need
- * their grant. Two carry an allowlist the API checks against the request itself: a subscription
- * list against the statuses its query selects, and a payment authorization against the context
- * type in its body. An edit body's fields are left to the API.
- */
+/** Mirrors the API's check of the request, except for an edit's fields, which only the API checks. */
 export declare function isRequestGranted(scope: PortalScope | undefined, action: PortalScopeAction, { query, body }: PortalScopeRequest): boolean;
-/**
- * The part of an edit body whose fields are granted: every granted field the body sets, at its
- * dotted path, and nothing else. An array is one field, as the API treats it. Without granted fields
- * (no scope), the whole body.
- */
+/** Granted fields are dotted paths. An array counts as one field, as in the API. */
 export declare function pickGrantedFields<T extends Record<string, unknown>>(body: T, granted: ReadonlySet<string> | undefined): Partial<T>;
 
 // types/scopes/portalScope.types.d.ts
 import { CustomerEditableField, CustomerPortalScope, PaymentAcceptorEditableField, PaymentContextType, PaymentMethodEditableField, PricingPlanScheduleEditableField, PricingPlanSubscription, ShippingAddressEditableField } from '../vendor/@solvimon/solvimon-types/index';
 type ScopeResources = Required<CustomerPortalScope>;
-/** The actions of one resource, such as `'view' | 'edit' | …` for `customer`. */
 type ScopeActionName<Resource extends keyof ScopeResources> = Extract<keyof NonNullable<ScopeResources[Resource]>, string>;
-/** Every `<resource>.<action>` a scope can grant, such as `pricing_plan_subscription.view_list`. */
+/** @example 'pricing_plan_subscription.view_list' */
 export type PortalScopeAction = {
     [Resource in keyof ScopeResources]: `${Resource}.${ScopeActionName<Resource>}`;
 }[keyof ScopeResources];
-/**
- * The edit actions, and the fields each one's grant can list. An edit grant names the fields it
- * may change, such as `{ fields: ['email', 'locale'] }` for `customer.edit`.
- */
+/** The fields each edit grant can list, such as `{ fields: ['email', 'locale'] }`. */
 interface EditScopeFields {
     'customer.edit': CustomerEditableField;
     'shipping_address.edit': ShippingAddressEditableField;
@@ -1615,13 +1582,11 @@ interface EditScopeFields {
     'payment_acceptor.edit': PaymentAcceptorEditableField;
     'pricing_plan_schedule.edit': PricingPlanScheduleEditableField;
 }
-/** An `edit` action, whose grant lists the fields it may change. */
 export type PortalScopeEditAction = keyof EditScopeFields;
-/** A field an edit action's grant can list, such as `email` for `customer.edit`. */
+/** @example PortalScopeField<'customer.edit'> includes 'email' */
 export type PortalScopeField<A extends PortalScopeEditAction> = EditScopeFields[A];
 /**
- * Whether a subscription list is granted. Without `statuses`: whether listing is granted at all.
- * With: whether every one of them may be listed.
+ * Without `statuses`: whether listing is granted at all.
  *
  * @example { action: 'pricing_plan_subscription.view_list', statuses: ['ACTIVE'] }
  */
@@ -1630,8 +1595,7 @@ interface SubscriptionListScopeCheck {
     readonly statuses?: readonly PricingPlanSubscription['status'][];
 }
 /**
- * Whether a payment in a context is granted. `INVOICE` is the deprecated name of `PAY_INVOICE`, so
- * the check asks for `PAY_INVOICE` and a grant that still lists `INVOICE` passes.
+ * `INVOICE` is the deprecated name of `PAY_INVOICE`; a grant that lists it passes too.
  *
  * @example { action: 'payment.authorize', contextType: 'PAY_INVOICE' }
  */
@@ -1640,9 +1604,8 @@ interface PaymentScopeCheck {
     readonly contextType: Exclude<PaymentContextType, 'INVOICE'>;
 }
 /**
- * Whether an edit is granted. Without `field`: whether editing is granted at all. With: whether
- * that field may change. One variant per edit action, so `field` is typed by the action:
- * `{ action: 'customer.edit'; field?: CustomerEditableField } | { action: 'shipping_address.edit'; … }`.
+ * One variant per action, so `field` is typed by it. Without `field`: whether editing is granted at
+ * all.
  *
  * @example { action: 'customer.edit', field: 'email' }
  */
@@ -1652,28 +1615,19 @@ type EditScopeCheck = {
         readonly field?: PortalScopeField<A>;
     };
 }[PortalScopeEditAction];
-/** The actions whose grant can carry an allowlist, each checked by its own kind of check above. */
+/** Their grants carry limits that checking for presence alone would miss. */
 type RestrictedScopeAction = SubscriptionListScopeCheck['action'] | PaymentScopeCheck['action'] | PortalScopeEditAction | 'signature_request.recipient_action';
-/**
- * Whether an action without an allowlist is granted: its grant is present.
- *
- * @example { action: 'invoice.view' }
- */
+/** @example { action: 'invoice.view' } */
 interface PlainScopeCheck {
     readonly action: Exclude<PortalScopeAction, RestrictedScopeAction>;
 }
-/** A check of one action: whether the scope grants it, and for one with an allowlist, how. */
 export type PortalScopeActionCheck = PlainScopeCheck | SubscriptionListScopeCheck | PaymentScopeCheck | EditScopeCheck;
-/**
- * What `isGranted` checks a scope for: one action, every check of a list (`all`), or at least one
- * (`any`).
- */
 export type PortalScopeCheck = PortalScopeActionCheck | {
     readonly all: readonly PortalScopeCheck[];
 } | {
     readonly any: readonly PortalScopeCheck[];
 };
-/** The parts of a request the API reads an action's allowlist against. */
+/** What the API checks a grant's allowlist against. */
 export interface PortalScopeRequest {
     query?: Record<string, unknown>;
     body?: unknown;
@@ -1683,7 +1637,6 @@ export {};
 // types/scopes/portalScopeChecks.d.ts
 import { PortalScopeCheck } from './portalScope.types';
 import { ActionRequestDetail } from '../public/core/action-request.types';
-/** Changing a subscription to another plan of its group, with a preview of what it costs. */
 export declare const CHANGE_PLAN_SCOPE_CHECK: {
     readonly all: readonly [{
         readonly action: "pricing_plan_subscription.view_pricing_plan_group";
@@ -1693,7 +1646,6 @@ export declare const CHANGE_PLAN_SCOPE_CHECK: {
         readonly action: "pricing_plan_subscription.change_plan";
     }];
 };
-/** Choosing the pricings of a subscription for its next period, with a preview of what it costs. */
 export declare const CHOOSE_PRICINGS_SCOPE_CHECK: {
     readonly all: readonly [{
         readonly action: "invoice.preview";
@@ -1701,11 +1653,7 @@ export declare const CHOOSE_PRICINGS_SCOPE_CHECK: {
         readonly action: "pricing_plan_schedule.create";
     }];
 };
-/**
- * What each action an element can request of its host needs from the scope. An element offers an
- * action only when its scope passes this check; a host routing the request applies the same check on
- * arrival.
- */
+/** What the scope must grant for an element to offer each action, and for a host to route it. */
 export declare const ACTION_REQUEST_SCOPE_CHECKS: Record<ActionRequestDetail['action'], PortalScopeCheck>;
 
 // types/translations/supported.d.ts

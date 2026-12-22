@@ -11,9 +11,6 @@ export interface EntryProviderProps {
     allowedPortalTypes: NonNullable<ProviderProps['allowedPortalTypes']>;
     /** Configuration the entry cannot render without, keyed by name, such as `{ invoiceId }`. */
     requiredConfiguration?: Record<string, unknown>;
-    /**
-     * What the entry's main content needs from the portal_url's scope. Without it the entry shows
-     * the portal as unavailable rather than a screen whose every request is refused.
-     */
+    /** Unmet by the portal_url's scope, the entry shows the portal as unavailable. */
     requiredScope?: PortalScopeCheck;
 }

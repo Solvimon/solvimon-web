@@ -22,7 +22,7 @@ export interface RequiredProviderProps
         HostElementProviderProps,
         CssOverridesProviderProps {}
 export interface ProviderProps extends RequiredProviderProps {
-    /** What the element's main content needs from the portal_url's scope. */
+    /** Unmet by the portal_url's scope, the element shows the portal as unavailable. */
     requiredScope?: PortalScopeCheck;
 }
 

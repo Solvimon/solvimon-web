@@ -14,11 +14,7 @@ import type {
 } from './portalScope.types';
 import type { PortalObject } from '@/types/checkoutSession';
 
-/**
- * The scope of the portal object an element was given, or `undefined` when it carries none: a
- * portal object kept from before portal_urls had scopes, or a type whose scope the SDK does not
- * check. Without a scope the SDK checks nothing, and the API alone decides.
- */
+/** `undefined` for a portal_url from before scopes, or a type whose scope the SDK does not check. */
 export function getPortalObjectScope(
     portalObject: PortalObject | undefined,
 ): PortalScope | undefined {
@@ -30,15 +26,14 @@ export function getPortalObjectScope(
         case undefined:
             return undefined;
         default: {
-            // Fails to compile once a portal type is added without a case. At runtime, a type the
-            // SDK does not know yet has no scope it can read, so the API alone decides.
+            // `never` makes a new portal type a compile error here.
             const _unknown: never = portalObject;
             return undefined;
         }
     }
 }
 
-/** Whether an action is granted: its grant is present, whatever it holds. */
+/** A grant can be an empty object, so its presence is what counts. */
 function hasGrant(scope: CustomerPortalScope, action: PortalScopeAction): boolean {
     const [resource, actionName] = action.split('.');
     const resourceScope: unknown = Reflect.get(scope, resource);
@@ -68,9 +63,8 @@ function getEditGrant(
 }
 
 /**
- * Whether a subscription list may select these statuses. Without an allowlist, any selection may.
- * Under one, the list must select at least one status, and only granted ones. Without `statuses`,
- * whether listing is granted at all.
+ * Under an allowlist, the API refuses a list that selects no status. `undefined` statuses ask only
+ * whether listing is granted.
  */
 function isSubscriptionListGranted(
     scope: CustomerPortalScope,
@@ -86,19 +80,17 @@ function isSubscriptionListGranted(
     );
 }
 
-// The API reads the deprecated INVOICE as PAY_INVOICE, in a stored grant and in a request alike.
+// The API treats the deprecated INVOICE as PAY_INVOICE.
 const getCurrentContextType = (type: string): string => (type === 'INVOICE' ? 'PAY_INVOICE' : type);
 
 const isContextTypeGranted = (allowlist: readonly PaymentContextType[], type: string): boolean =>
     allowlist.some((granted) => getCurrentContextType(granted) === getCurrentContextType(type));
 
-/** Whether a payment may be authorized in a context: its type is in the `context_types` allowlist. */
 function isPaymentGranted(scope: CustomerPortalScope, contextType: string): boolean {
     const grant = scope.payment?.authorize;
     return !!grant && isContextTypeGranted(grant.context_types, contextType);
 }
 
-/** Whether an edit is granted, and with `field`, whether its `fields` allowlist holds that field. */
 function isEditGranted(
     scope: CustomerPortalScope,
     action: PortalScopeEditAction,
@@ -126,10 +118,7 @@ function isActionCheckGranted(scope: CustomerPortalScope, check: PortalScopeActi
     }
 }
 
-/**
- * Whether the scope passes a check. Without a scope, everything is granted. The API enforces
- * the scope on every request: this only decides what an element loads, renders and offers.
- */
+/** Without a scope everything is granted: the API enforces it on every request either way. */
 export function isGranted(scope: PortalScope | undefined, check: PortalScopeCheck): boolean {
     if (!scope) return true;
     if ('all' in check) return check.all.every((entry) => isGranted(scope, entry));
@@ -137,23 +126,15 @@ export function isGranted(scope: PortalScope | undefined, check: PortalScopeChec
     return isActionCheckGranted(scope, check);
 }
 
-/**
- * The statuses a subscription list may select, or `undefined` when it may select any. Whether it
- * may list at all is `isGranted(scope, { action: 'pricing_plan_subscription.view_list' })`.
- */
+/** `undefined` when no allowlist applies. Whether listing is granted at all is for `isGranted`. */
 export function getListableSubscriptionStatuses(
     scope: PortalScope | undefined,
 ): readonly PricingPlanSubscription['status'][] | undefined {
-    // An invoice scope has no subscriptions to list.
     if (!scope || !('pricing_plan_subscription' in scope)) return undefined;
     return scope.pricing_plan_subscription?.view_list?.statuses ?? undefined;
 }
 
-/**
- * The fields an edit action may change, or `undefined` without a scope, when no field is limited.
- * None when editing is not granted. The API stores concrete field paths only, so each names one
- * field of the request body.
- */
+/** `undefined` when there is no scope, so no limit. Empty when editing is not granted. */
 export function getGrantedFields(
     scope: PortalScope | undefined,
     action: PortalScopeEditAction,
@@ -162,10 +143,7 @@ export function getGrantedFields(
     return new Set(getEditGrant(scope, action)?.fields ?? []);
 }
 
-/**
- * The statuses a subscription list request selects. The API reads `status` and `statuses[]`; the
- * SDK's query builder sends an array as `statuses[]`.
- */
+/** The API reads both `status` and `statuses[]`; the query builder turns `statuses` into the latter. */
 function getRequestedStatuses(query: Record<string, unknown> | undefined): string[] {
     return ['status', 'statuses', 'statuses[]'].flatMap((key) => {
         const value = query?.[key];
@@ -174,19 +152,13 @@ function getRequestedStatuses(query: Record<string, unknown> | undefined): strin
     });
 }
 
-/** The context type a payment authorization request is for, from its body. */
 function getRequestedContextType(body: unknown): string | undefined {
     if (!isPlainObject(body) || !isPlainObject(body.context)) return undefined;
     const { type } = body.context;
     return typeof type === 'string' ? type : undefined;
 }
 
-/**
- * Whether the scope lets one request through, read the way the API reads it. Most actions only need
- * their grant. Two carry an allowlist the API checks against the request itself: a subscription
- * list against the statuses its query selects, and a payment authorization against the context
- * type in its body. An edit body's fields are left to the API.
- */
+/** Mirrors the API's check of the request, except for an edit's fields, which only the API checks. */
 export function isRequestGranted(
     scope: PortalScope | undefined,
     action: PortalScopeAction,
@@ -208,11 +180,7 @@ export function isRequestGranted(
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/**
- * The part of an edit body whose fields are granted: every granted field the body sets, at its
- * dotted path, and nothing else. An array is one field, as the API treats it. Without granted fields
- * (no scope), the whole body.
- */
+/** Granted fields are dotted paths. An array counts as one field, as in the API. */
 export function pickGrantedFields<T extends Record<string, unknown>>(
     body: T,
     granted: ReadonlySet<string> | undefined,

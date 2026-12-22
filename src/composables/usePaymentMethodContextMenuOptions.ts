@@ -40,7 +40,6 @@ export function usePaymentMethodContextMenuOptions({
             });
         }
 
-        // No menu at all when the scope leaves nothing in it.
         return items.length > 0 ? items : undefined;
     };
 

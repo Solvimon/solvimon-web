@@ -7,7 +7,6 @@ import { useLogger } from '@/components/providers/LoggerProvider/composables/use
 import { injectOrThrow } from '@/utils/component';
 
 const props = defineProps<{
-    /** What the element's main content needs; unmet, the element shows the portal as unavailable. */
     requiredScope?: PortalScopeCheck;
 }>();
 
@@ -34,6 +33,5 @@ watch(
 
 <template>
     <slot v-if="isRequiredScopeGranted" />
-    <!-- Shown as a portal_url that cannot be used: no part of the element is open to it. -->
     <slot v-else name="unavailable" />
 </template>

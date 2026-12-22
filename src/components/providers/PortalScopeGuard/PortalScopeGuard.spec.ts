@@ -142,6 +142,37 @@ describe('PortalScopeGuard', () => {
         expect(wrapper.find('.probe').exists()).toBe(false);
         expect(wrapper.find('.unavailable').exists()).toBe(true);
     });
+
+    it('checks the scope again when the host passes a portal object with another token', async () => {
+        const portalObject = createTestPortalObject('cus_1');
+        portalObject.customer.scope = readOnly;
+        const replacement = createTestPortalObject('cus_1');
+        replacement.token = `${portalObject.token}-other`;
+        replacement.customer.scope = { invoice: { view_list: {} } };
+
+        const wrapper = mount(Provider, {
+            props: {
+                customElementName: 'solvimon-test',
+                environment: 'TEST',
+                locale: 'en-US',
+                portalObject,
+                allowedPortalTypes: ['CUSTOMER'],
+                requiredScope: { action: 'invoice.view_list' },
+            },
+            slots: {
+                default: () => h(Probe),
+                'portal-unavailable': () => h('p', { class: 'unavailable' }),
+            },
+        });
+        await settle();
+        expect(wrapper.find('.unavailable').exists()).toBe(true);
+
+        await wrapper.setProps({ portalObject: replacement });
+        await settle();
+
+        expect(wrapper.find('.unavailable').exists()).toBe(false);
+        expect(wrapper.find('.probe').exists()).toBe(true);
+    });
 });
 
 describe('a request the scope does not allow', () => {

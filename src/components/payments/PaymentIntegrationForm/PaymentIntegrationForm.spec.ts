@@ -185,6 +185,34 @@ describe('PaymentIntegrationForm', () => {
             return () => window.history.replaceState({}, '', href);
         };
 
+        // Why the form the return was sent for can always confirm it: both ways of claiming the
+        // record turn a form down while a return is waiting, so the record is still free when
+        // that form asks for it. A claim site added without the hold-off would strand the return,
+        // since a form that is held off can no longer settle what it was holding the others off
+        // for.
+        it('keeps the record free for the form the return was sent for', async () => {
+            const restore = withReturnFor('pa_int_1');
+
+            try {
+                const wrapper = mountForm({ paymentMethodOptions: twoGateways });
+                await flushPromises();
+                const [confirming, other] = forms(wrapper);
+
+                await expect(validate(other!)()).resolves.toBe(false);
+                other!.vm.$emit('submitting');
+                await flushPromises();
+
+                expect(wrapper.emitted('submitting')).toBeUndefined();
+
+                confirming!.vm.$emit('submitting');
+                await flushPromises();
+
+                expect(wrapper.emitted('submitting')).toHaveLength(1);
+            } finally {
+                restore();
+            }
+        });
+
         it('does not let another gateway answer for the return', async () => {
             // The form the return was sent for only takes the record once its gateway is far
             // enough along to say `submitting`. A second gateway failing to start before that

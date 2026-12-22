@@ -95,11 +95,20 @@ export function hasPaymentRedirectReturn(intent: PaymentIntent): boolean {
  * The acceptor a return in the address was sent for, when it was sent for this intent. The form
  * rendering that acceptor is the one that confirms the return, which lets the others be held off
  * until it has started up far enough to speak for itself.
+ *
+ * Asked of the gateway readers themselves rather than of the address: a return neither of them
+ * would act on — a Stripe status without the client secret that goes with it, say — is one no form
+ * will ever answer for, and the others would be held off for it for the life of the page.
  */
 export function readReturnPaymentAcceptorId(intent: PaymentIntent): string | undefined {
-    if (!hasPaymentRedirectReturn(intent)) return undefined;
+    const paymentAcceptorId = getQueryParam(PAYMENT_ACCEPTOR_ID_QUERY_STRING);
+    if (!paymentAcceptorId) return undefined;
 
-    return getQueryParam(PAYMENT_ACCEPTOR_ID_QUERY_STRING) ?? undefined;
+    const isForAForm =
+        !!readAdyenRedirectReturn(paymentAcceptorId, intent) ||
+        !!readStripeRedirectReturn(paymentAcceptorId, intent);
+
+    return isForAForm ? paymentAcceptorId : undefined;
 }
 
 /**

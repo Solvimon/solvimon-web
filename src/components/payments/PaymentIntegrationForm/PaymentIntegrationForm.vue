@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, reactive, ref, watch } from 'vue';
 import { FormMessage, useIntl } from '@solvimon/solvimon-ui';
 import type {
     PaymentGatewayVariant,
@@ -22,8 +22,25 @@ import {
 import type { SdkError as PaymentError } from '@/types/errors';
 import { readReturnPaymentAcceptorId } from '@/utils/paymentRedirect';
 
-const PaymentIntegrationFormStripe = defineAsyncComponent(loadStripePaymentIntegrationForm);
-const PaymentIntegrationFormAdyen = defineAsyncComponent(loadAdyenPaymentIntegrationForm);
+/**
+ * A gateway whose form never arrived. Its code is fetched on demand, and a form that is never
+ * rendered never speaks — so anything waiting on one of its forms is waiting for nothing.
+ */
+const unloadableGateways = reactive(new Set<PaymentGatewayVariant>());
+const giveUpOn =
+    (variant: PaymentGatewayVariant) => (_error: unknown, _retry: () => void, fail: () => void) => {
+        unloadableGateways.add(variant);
+        fail();
+    };
+
+const PaymentIntegrationFormStripe = defineAsyncComponent({
+    loader: loadStripePaymentIntegrationForm,
+    onError: giveUpOn('STRIPE'),
+});
+const PaymentIntegrationFormAdyen = defineAsyncComponent({
+    loader: loadAdyenPaymentIntegrationForm,
+    onError: giveUpOn('ADYEN'),
+});
 
 const props = withDefaults(defineProps<PaymentIntegrationFormProps>(), {
     storePaymentMethod: undefined,
@@ -154,11 +171,6 @@ const validators = new Map<string, () => Promise<boolean>>();
 const claimRules = new Map<string, boolean>();
 
 /**
- * A payment can also have started outside these forms, from an express wallet button the screen
- * mounts beside this component, and the screen says so. A record taken here comes first either
- * way: the form that holds it is the one the screen is waiting on, so it always speaks for itself.
- */
-/**
  * The acceptor the address says the customer came back from, while a return for it is still
  * unconfirmed. A return is confirmed by the one form it was sent for, and that form can only take
  * the record once its gateway has started up far enough to say `submitting` — so until then the
@@ -169,17 +181,31 @@ const claimRules = new Map<string, boolean>();
 const returnPaymentAcceptorId = readReturnPaymentAcceptorId(props.variant);
 const isAwaitingReturn = ref(returnPaymentAcceptorId !== undefined);
 
-/** Undefined once that form has spoken, or while the acceptor it needs is not on offer. */
+/** Undefined once that form has spoken, or while the form it needs is not there to speak. */
 const confirmingFormId = computed(() => {
     if (!isAwaitingReturn.value) return undefined;
 
     const option = shownOptions.value.find(
         ({ payment_acceptor: acceptor }) => acceptor.id === returnPaymentAcceptorId,
     );
+    if (!option) return undefined;
 
-    return option && formKeyOf(option);
+    // Nothing is held off for a form that is never rendered: an acceptor on a gateway this
+    // version has no form for, or one whose form could not be loaded, answers for nothing, and
+    // the hold-off it was given would outlast the page.
+    const variant = option.integration.payment_gateway?.variant;
+    const isRendered =
+        (isAdyenPaymentIntegration(option) || isStripePaymentIntegration(option)) &&
+        !(variant && unloadableGateways.has(variant));
+
+    return isRendered ? formKeyOf(option) : undefined;
 });
 
+/**
+ * A payment can also have started outside these forms, from an express wallet button the screen
+ * mounts beside this component, and the screen says so. A record taken here comes first either
+ * way: the form that holds it is the one the screen is waiting on, so it always speaks for itself.
+ */
 const isHeldOff = (formId: string) => {
     if (formInFlight !== undefined) return formInFlight !== formId;
     if (confirmingFormId.value !== undefined) return confirmingFormId.value !== formId;

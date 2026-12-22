@@ -511,6 +511,21 @@ describe('CustomerOverview — payment methods', () => {
             expect(closesOnSuccess(wrapper)).toBe(true);
         });
 
+        it('keeps confirming while the gateway can still answer for the return', async () => {
+            // The form keeps a return whose call failed, and its "Try again" asks about that same
+            // payment: the confirmation the customer came back for can still land.
+            redirectReturn.value = true;
+            optionsState.options = [{ type: 'CARD' }];
+            const wrapper = await mountOverview();
+            preload.resolve();
+            await flushPromises();
+
+            modal(wrapper).vm.$emit('payment-failed', { code: 'PAYMENT_DETAILS_CALL_FAILED' });
+            await flushPromises();
+
+            expect(closesOnSuccess(wrapper)).toBe(false);
+        });
+
         it('closes on the stored method when adding was started here', async () => {
             optionsState.options = [{ type: 'CARD' }];
             const wrapper = await mountOverview();

@@ -22,6 +22,7 @@ import { useCustomerPaymentMethodOptions } from '@/composables/useCustomerPaymen
 import LoadFailedNotice from '@/components/shared/LoadFailedNotice.vue';
 import type { PaymentMethodsModalStep } from '@/components/payments/PaymentMethodsModal/PaymentMethodsModal.types';
 import { useAddPaymentMethodRedirectReturn } from '@/composables/useAddPaymentMethodRedirectReturn';
+import { isPaymentAnswerStillComing } from '@/utils/paymentFailure';
 
 /** Only customers with an order that ships see it, so the rest never download it. */
 const CustomerShippingAddresses = defineAsyncComponent(
@@ -187,6 +188,13 @@ const { settle: settlePaymentRedirect, isConfirming: isConfirmingPaymentRedirect
         },
     });
 
+/** The gateway turned the return down, so what the customer stores next is an ordinary add. */
+const handlePaymentNotConfirmed = (error: unknown) => {
+    if (isPaymentAnswerStillComing(error)) return;
+
+    settlePaymentRedirect();
+};
+
 const closePaymentMethodsModal = () => {
     isPaymentMethodsModalShown.value = false;
     settlePaymentRedirect();
@@ -283,7 +291,7 @@ useActiveScheduleWarning(subscriptions.items);
                 :payment-method-options="loadedPaymentMethodOptions"
                 @changed="handlePaymentMethodStored"
                 @stored="settlePaymentRedirect"
-                @payment-failed="settlePaymentRedirect"
+                @payment-failed="handlePaymentNotConfirmed"
                 @close="closePaymentMethodsModal"
             />
 

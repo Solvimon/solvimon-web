@@ -516,6 +516,26 @@ describe('PaymentIntegrationFormStripe', () => {
                 expect(window.location.search).toBe('?coupon_code=SAVE');
             });
 
+            // The screen holds every other gateway off until this form answers for the return.
+            it('reports a return it could not finish, rather than leaving the screen waiting', async () => {
+                returnedWith('succeeded');
+                mockRetrievePaymentIntent.mockResolvedValue({
+                    paymentIntent: { status: 'succeeded' },
+                });
+                const replaceState = vi
+                    .spyOn(window.history, 'replaceState')
+                    .mockImplementation(() => {
+                        throw new Error('The address could not be rewritten');
+                    });
+
+                const wrapper = mountComponent();
+                await settle();
+                replaceState.mockRestore();
+
+                expect(wrapper.emitted('payment-success')).toBeUndefined();
+                expect(failedCode(wrapper)).toBe('PAYMENT_OUTCOME_UNCONFIRMED');
+            });
+
             it('stays while Stripe could not be asked, so a reload asks again', async () => {
                 returnedWith('succeeded');
                 mockRetrievePaymentIntent.mockResolvedValue({ error: { message: 'network' } });

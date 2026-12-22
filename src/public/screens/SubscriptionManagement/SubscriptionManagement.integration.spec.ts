@@ -833,6 +833,22 @@ describe('SubscriptionManagement', () => {
             expect(modal().exists()).toBe(false);
         });
 
+        it('keeps confirming while the gateway can still answer for the return', async () => {
+            // The form keeps a return whose call failed, and its "Try again" asks about that same
+            // payment: closing over the confirmation it can still land is the bug this guards.
+            redirectReturn.value = true;
+            const wrapper = mountComponent({ currentPricingId: 'pri_5000' });
+            await flushPromises();
+
+            const modal = () => wrapper.findComponent({ name: 'AddPaymentMethodModal' });
+            modal().vm.$emit('payment-failed', { code: 'PAYMENT_DETAILS_CALL_FAILED' });
+            await flushPromises();
+            modal().vm.$emit('stored');
+            await flushPromises();
+
+            expect(modal().exists()).toBe(true);
+        });
+
         it('stays open on the confirmation the customer came back for', async () => {
             redirectReturn.value = true;
             const wrapper = mountComponent({ currentPricingId: 'pri_5000' });

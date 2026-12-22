@@ -467,6 +467,23 @@ describe('CheckoutForm', () => {
             expect(withCountry.wrapper.text()).toContain('Customer information');
         });
 
+        it('renders no form at all when it holds nothing', () => {
+            // A session can keep a customer for their shipping addresses alone, which are a block
+            // of their own. An empty form would still take a row of the column, gap and all.
+            const { wrapper } = mountForm(organization, {
+                isTypeLocked: true,
+                display: {
+                    email: 'HIDDEN',
+                    address: 'HIDDEN',
+                    customer_details: 'HIDDEN',
+                    tax_ids: 'HIDDEN',
+                    customer_type: 'HIDDEN',
+                },
+            });
+
+            expect(wrapper.find('form').exists()).toBe(false);
+        });
+
         it('leaves a form that was told nothing about its fields alone', () => {
             expect(mountForm(organization).wrapper.text()).toContain('Customer information');
         });

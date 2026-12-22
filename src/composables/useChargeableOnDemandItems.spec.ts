@@ -6,7 +6,8 @@ import type {
 import { ref } from 'vue';
 import { useChargeableOnDemandItems } from './useChargeableOnDemandItems';
 
-const { mockGetOnDemandPricingItems, mockError } = vi.hoisted(() => ({
+const { mockGetOnDemandPricingItems, mockError, scope } = vi.hoisted(() => ({
+    scope: { isGranted: true },
     mockGetOnDemandPricingItems: vi.fn(),
     mockError: vi.fn(),
 }));
@@ -15,6 +16,10 @@ vi.mock('@/services/pricingPlanSchedules', () => ({
     createPricingPlanSchedulesService: () => ({
         getOnDemandPricingItems: mockGetOnDemandPricingItems,
     }),
+}));
+
+vi.mock('@/composables/usePortalScope', () => ({
+    usePortalScope: () => ({ isGranted: () => scope.isGranted }),
 }));
 
 vi.mock('@/components/providers/LoggerProvider/composables/useLogger', () => ({
@@ -113,6 +118,18 @@ describe('useChargeableOnDemandItems', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockGetOnDemandPricingItems.mockResolvedValue(response);
+        scope.isGranted = true;
+    });
+
+    it('asks for nothing and reports nothing when the scope does not grant viewing the items', async () => {
+        scope.isGranted = false;
+
+        const { items } = useChargeableOnDemandItems({ subscription: ref(createSubscription()) });
+        await flushPromises();
+
+        expect(mockGetOnDemandPricingItems).not.toHaveBeenCalled();
+        expect(mockError).not.toHaveBeenCalled();
+        expect(items.value).toEqual([]);
     });
 
     it("lists the orderable items of the subscription's active schedule by their product items, without wallet top-ups", async () => {

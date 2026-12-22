@@ -46,7 +46,7 @@ const props = withDefaults(defineProps<SubscriptionDetailsProps>(), {
 });
 const emit = defineEmits<SubscriptionDetailsEmits>();
 const { dispatch } = useHostEvent();
-const { dispatchAction } = useActionDispatchProvider();
+const { dispatchAction, canRequestAction } = useActionDispatchProvider();
 
 const { $t } = useIntl();
 
@@ -248,6 +248,7 @@ const title = computed<string>(() =>
                 v-if="currentScheduleInfo"
                 class="sv-subscription-details__upgrades"
                 :pricing-plan-schedule="currentScheduleInfo"
+                :show-upgrade-button="canRequestAction('manage-subscription')"
                 @upgrade="(entry) => handleUpgrade(entry.pricingId)"
             />
 

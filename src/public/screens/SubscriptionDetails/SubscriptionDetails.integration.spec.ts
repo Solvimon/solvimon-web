@@ -8,8 +8,9 @@ import type {
 import SubscriptionDetails from './SubscriptionDetails.vue';
 import { HOST_ELEMENT_PROVIDER_INJECTION_KEY } from '@/components/providers/HostElementProvider/HostElementProvider.lib';
 
-const { mockDispatchAction } = vi.hoisted(() => ({
+const { mockDispatchAction, mockCanRequestAction } = vi.hoisted(() => ({
     mockDispatchAction: vi.fn(),
+    mockCanRequestAction: vi.fn<(action: string) => boolean>(() => true),
 }));
 
 vi.mock('@solvimon/solvimon-ui', async () => {
@@ -56,7 +57,10 @@ vi.mock('@solvimon/solvimon-ui', async () => {
 });
 
 vi.mock('@/components/providers', () => ({
-    useActionDispatchProvider: () => ({ dispatchAction: mockDispatchAction }),
+    useActionDispatchProvider: () => ({
+        dispatchAction: mockDispatchAction,
+        canRequestAction: mockCanRequestAction,
+    }),
 }));
 
 // The real modal builds its own request services, which need providers this mount does not have.
@@ -265,6 +269,7 @@ const mountComponent = (props: Record<string, unknown> = {}, host?: HTMLElement)
 describe('SubscriptionDetails', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mockCanRequestAction.mockReturnValue(true);
     });
 
     it('renders a skeleton while loading', () => {
@@ -586,6 +591,15 @@ describe('SubscriptionDetails', () => {
                 action: 'manage-subscription',
                 data: { subscriptionId: 'ppsu_1', currentPricingId: 'pri_1' },
             });
+        });
+
+        it('lists the pricings without an upgrade when the scope does not grant managing', () => {
+            mockCanRequestAction.mockImplementation((action) => action !== 'manage-subscription');
+
+            const wrapper = mountComponent({ subscription: withUpgrade });
+
+            expect(wrapper.find('.sv-enabled-pricings-list__item-name').exists()).toBe(true);
+            expect(wrapper.find('.sv-enabled-pricings-list__item-upgrade').exists()).toBe(false);
         });
     });
 

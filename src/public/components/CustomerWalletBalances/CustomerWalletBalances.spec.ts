@@ -50,6 +50,8 @@ vi.mock('@solvimon/solvimon-ui', async () => {
                 customerWalletBalances: { type: Array, required: true },
                 title: String,
                 showAutoTopUp: Boolean,
+                showEnableAutoTopUp: Boolean,
+                showDisableAutoTopUp: Boolean,
                 showManualTopUp: Boolean,
             },
             emits: ['top-up', 'auto-top-up', 'cancel-auto-top-up'],
@@ -289,19 +291,37 @@ describe('CustomerWalletBalances', () => {
     });
 
     it.each([
-        ['setting one up', { create: {} }],
-        ['stopping one', { deactivate: {} }],
-    ])('offers no auto top-up when the scope grants only %s', (_, auto_top_up_config) => {
+        { granted: 'enabling', auto_top_up_config: { create: {} }, enable: true, disable: false },
+        {
+            granted: 'disabling',
+            auto_top_up_config: { deactivate: {} },
+            enable: false,
+            disable: true,
+        },
+    ])(
+        'offers only $granted an auto top-up when the scope grants just that',
+        ({ auto_top_up_config, enable, disable }) => {
+            const wrapper = mountBlock({}, [
+                createPortalScopePlugin({ invoice: { charge_on_demand: {} }, auto_top_up_config }),
+            ]);
+
+            expect(rows(wrapper).props()).toMatchObject({
+                showManualTopUp: true,
+                showAutoTopUp: true,
+                showEnableAutoTopUp: enable,
+                showDisableAutoTopUp: disable,
+            });
+            expect(autoTopUpModal(wrapper).exists()).toBe(enable);
+            expect(cancellationModal(wrapper).exists()).toBe(disable);
+        },
+    );
+
+    it('offers no auto top-up when the scope grants neither enabling nor disabling one', () => {
         const wrapper = mountBlock({}, [
-            createPortalScopePlugin({ invoice: { charge_on_demand: {} }, auto_top_up_config }),
+            createPortalScopePlugin({ invoice: { charge_on_demand: {} } }),
         ]);
 
-        expect(rows(wrapper).props()).toMatchObject({
-            showManualTopUp: true,
-            showAutoTopUp: false,
-        });
-        expect(autoTopUpModal(wrapper).exists()).toBe(false);
-        expect(cancellationModal(wrapper).exists()).toBe(false);
+        expect(rows(wrapper).props('showAutoTopUp')).toBe(false);
     });
 
     it('offers only the top-ups billed on the subscriptions it is handed', () => {

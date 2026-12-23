@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The pay-invoice screen takes a `PAY_INVOICE` portal_url as well as a `CUSTOMER` one. It pays the portal_url's own invoice (`invoice.id`), so it needs no `configuration.invoiceId`, and one named there is ignored; a `CUSTOMER` portal_url still pays the invoice `configuration.invoiceId` names, which it still requires. It keeps to the portal_url's `invoice.scope` as the other screens keep to `customer.scope`, and leaves out the payment history and the ways to pay that scope withholds. `configuration` on the pay-invoice screen is now optional in its type, and `PortalObject` includes `PayInvoicePortalUrl`.
 - Every screen and component keeps to its portal_url's scope: the permissions a `CUSTOMER` portal_url was created with (`customer.scope`). It reads the scope from the portal object the host passes, and makes no request for it. Then:
     - a request the scope does not allow is not sent: it fails as a `403 USER_NOT_ALLOWED`, as the API would answer it, and `onLog` gets the new warning `PORTAL_SCOPE_DENIED`. A subscription list must select only statuses the scope allows, and a payment must be in a context it allows; which fields an edit may change is left to the API;
     - an element whose main content the scope does not allow shows its `portal-unavailable` slot (by default the portal-not-available notice), and logs `PORTAL_SCOPE_DENIED`;
@@ -18,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - an active auto top-up stays visible on its wallet, without a button, when the scope grants viewing auto top-ups (`auto_top_up_config.view_list`) but not stopping them;
     - the billing information form disables the fields the scope does not let it change, holds only the others to their rules, and sends only those.
 
-    A portal object without a scope, and every portal type but `CUSTOMER`, keeps working as before: the API alone decides.
+    A portal object without a scope, and every portal type but `CUSTOMER` and `PAY_INVOICE`, keeps working as before: the API alone decides.
 
 - `@solvimon/solvimon-web/core` and the root export the checks the SDK makes, so a host can apply the same ones: `getPortalObjectScope` (the scope of a portal object), `isGranted` (whether a scope passes a check: an action with the statuses, payment context or field it needs, or `all` or `any` of a list), `getListableSubscriptionStatuses`, `getGrantedFields`, `ACTION_REQUEST_SCOPE_CHECKS` (what the destination of each action request needs, for a host routing it), and their types.
 

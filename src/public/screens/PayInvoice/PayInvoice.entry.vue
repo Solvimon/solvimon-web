@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { SolvimonPayInvoiceEntryProps } from './PayInvoice.entry.types';
 import PayInvoice from './PayInvoice.vue';
 import PayInvoiceEntryView from './PayInvoice.entry.view.vue';
@@ -8,7 +9,13 @@ import { getComponentName } from '@/utils/component';
 
 const componentName = getComponentName('pay-invoice');
 
-defineProps<SolvimonPayInvoiceEntryProps>();
+const props = defineProps<SolvimonPayInvoiceEntryProps>();
+
+const invoiceId = computed(() =>
+    props.portalObject?.type === 'PAY_INVOICE'
+        ? props.portalObject.invoice.id
+        : props.configuration?.invoiceId,
+);
 
 const payInvoiceScope = ACTION_REQUEST_SCOPE_CHECKS['pay-invoice'];
 </script>
@@ -17,11 +24,16 @@ const payInvoiceScope = ACTION_REQUEST_SCOPE_CHECKS['pay-invoice'];
     <EntryProvider
         :entry="$props"
         :component-name="componentName"
-        :allowed-portal-types="['CUSTOMER']"
+        :allowed-portal-types="['CUSTOMER', 'PAY_INVOICE']"
         :required-scope="payInvoiceScope"
-        :required-configuration="{ invoiceId: configuration?.invoiceId }"
+        :required-configuration="{ invoiceId }"
     >
-        <PayInvoiceEntryView :key="configuration.invoiceId" v-bind="$props">
+        <PayInvoiceEntryView
+            v-if="invoiceId"
+            :key="invoiceId"
+            :invoice-id="invoiceId"
+            :portal-object="portalObject"
+        >
             <template
                 #default="{
                     invoice,
@@ -45,7 +57,7 @@ const payInvoiceScope = ACTION_REQUEST_SCOPE_CHECKS['pay-invoice'];
                     :payment-method-options="paymentMethodOptions"
                     :payment-methods="paymentMethods"
                     :has-payment-methods-error="hasPaymentMethodsError"
-                    :configuration="configuration"
+                    :configuration="{ ...configuration, invoiceId }"
                     :payment-attempts="paymentAttempts ?? []"
                     :download-service="downloadService"
                     :refresh="refresh"

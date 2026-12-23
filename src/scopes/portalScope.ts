@@ -12,7 +12,7 @@ import type {
     PortalScopeRequest,
     PortalScopeCheck,
 } from './portalScope.types';
-import type { PortalObject } from '@/types/checkoutSession';
+import type { PortalObject } from '@/types/portalObject';
 
 /** `undefined` when the portal object has no scope, or is of a type whose scope the SDK does not check. */
 export function getPortalObjectScope(
@@ -21,6 +21,8 @@ export function getPortalObjectScope(
     switch (portalObject?.type) {
         case 'CUSTOMER':
             return portalObject.customer.scope ?? undefined;
+        case 'PAY_INVOICE':
+            return portalObject.invoice.scope ?? undefined;
         case 'INIT_PRICING_PLAN_SUBSCRIPTION':
         case 'CHECKOUT_SESSION':
         case undefined:

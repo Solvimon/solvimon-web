@@ -1,6 +1,6 @@
 import type { ProviderProps } from '@/components/providers/Provider/Provider.types';
 import type { EntryBaseProps } from '@/types/EntryBaseProps';
-import type { PortalObject } from '@/types/checkoutSession';
+import type { PortalObject } from '@/types/portalObject';
 import type { PortalScopeCheck } from '@/scopes/portalScope.types';
 
 export interface EntryProviderProps {

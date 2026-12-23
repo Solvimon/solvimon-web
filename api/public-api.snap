@@ -4282,6 +4282,7 @@ export interface Markup {
     pricings?: Nullable<MarkupItem[]>;
     pricing_items?: Nullable<MarkupItem[]>;
     pricing_item_configs?: Nullable<MarkupItem[]>;
+    product_categories?: Nullable<MarkupItem[]>;
     products?: Nullable<MarkupItem[]>;
     product_items?: Nullable<MarkupItem[]>;
     product_item_meter_property_conditions?: Nullable<MarkupItem[]>;
@@ -6914,6 +6915,8 @@ import type { MeterConditionExpression, MeterConditionExpressionExtended } from 
 import type { MeterProperty } from './MeterProperty';
 import type { MeterValueCalcExtended } from './MeterValueCalculation';
 import type { ModelType } from './ModelType';
+import type { Product } from './Product';
+import type { ProductCategory } from './ProductCategory';
 import type { TaxCategory } from './TaxCategory';
 import type { Nullable, Filter } from '../utils';
 import type { ResourceStatus } from './ResourceStatus';
@@ -6969,6 +6972,9 @@ export type ProductItemPayload = Omit<ProductItem, 'usage_based' | 'custom_field
     }>;
 };
 export type ProductItemExtended = ProductItem & {
+    product?: Product & {
+        category?: ProductCategory;
+    };
     usage_based?: ProductItem['usage_based'] & {
         meter_value_calculation?: MeterValueCalcExtended & {
             meter_property?: MeterProperty;

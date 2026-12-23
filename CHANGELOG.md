@@ -26,6 +26,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Paying an invoice authorizes the payment in the `PAY_INVOICE` context, `{ type: 'PAY_INVOICE', pay_invoice: { invoice_id } }`, on the pay invoice screen, the payment method form in payment mode and a charge to a stored payment method. It was sent as `INVOICE` with the invoice in `related_resource_ids`, a deprecated context the API already saves as `PAY_INVOICE`, so the payment a host reads back is unchanged.
 
+- `@solvimon/solvimon-ui` moves from 4.12.0 to 4.19.0. On screen:
+    - an active auto top-up stays visible on a wallet with nothing left to top up with;
+    - a self-billing invoice totals to _Total amount payable_, and where the invoice number carries a label, a credit invoice reads _Credit_ and a self-billing invoice _Self billing invoice_;
+    - the menu button on a payment method, payment acceptor and shipping address shows horizontal dots;
+    - the _split by_ line of a price is smaller and sits under the price's name.
+
+- `@solvimon/solvimon-types` moves from 3.6.0 to 3.11.0, for the scope types. The other changes it brings to the public types are additive: an invoice status `FUTURE`, which a host that switches exhaustively on the status has to consider, and product categories on markups and product items.
+
 ### Fixed
 
 - Two portal_urls open in one browser keep their own sessions. The identity refresh cookie is shared by the browser, so after the second signed in, a refresh for the first could come back as the second's token user. A refreshed token for another token user is now dropped and the first signs in again with its own token.

@@ -1556,7 +1556,7 @@ export { ACTION_REQUEST_SCOPE_CHECKS, CHANGE_PLAN_SCOPE_CHECK, CHOOSE_PRICINGS_S
 import { PortalScope, PricingPlanSubscription } from '../vendor/@solvimon/solvimon-types/index';
 import { PortalScopeAction, PortalScopeEditAction, PortalScopeRequest, PortalScopeCheck } from './portalScope.types';
 import { PortalObject } from '../types/portalObject';
-/** `undefined` for a portal_url from before scopes, or a type whose scope the SDK does not check. */
+/** `undefined` when the portal object has no scope, or is of a type whose scope the SDK does not check. */
 export declare function getPortalObjectScope(portalObject: PortalObject | undefined): PortalScope | undefined;
 /** Without a scope everything is granted: the API enforces it on every request either way. */
 export declare function isGranted(scope: PortalScope | undefined, check: PortalScopeCheck): boolean;
@@ -4839,9 +4839,7 @@ export interface AuthorizePaymentPayload {
 /** Pays one invoice. Replaces the deprecated `INVOICE` context. */
 export interface AuthorizePaymentPayInvoiceContext {
     type: 'PAY_INVOICE';
-    pay_invoice: {
-        invoice_id: string;
-    };
+    pay_invoice: Required<PayInvoicePaymentContext>;
 }
 export interface AuthorizePaymentResourceContext {
     type: ResourceType;
@@ -5747,6 +5745,11 @@ export interface CustomerPortalUrlPayload extends BasePortalUrlPayload {
     type: 'CUSTOMER';
     customer_id: string;
     customer: {
+        /**
+         * @deprecated Will be replaced by `scope`. Until then, send it too: it decides which
+         * `widgets` URLs are returned and what the hosted portal shows. A flag left out counts as
+         * `false`.
+         */
         display?: {
             usage?: boolean | null;
             invoices?: boolean | null;
@@ -5770,6 +5773,7 @@ export interface CustomerPortalUrl extends BasePortalUrl, Omit<CustomerPortalUrl
             pricing_plan_subscriptions: boolean;
             payment_acceptors: boolean;
         };
+        /** The API always returns it. Optional because an SDK host may pass a portal object without one. */
         scope?: CustomerPortalScope;
     };
     widgets: {
@@ -5805,6 +5809,7 @@ export interface PayInvoicePortalUrl extends Omit<BasePortalUrl, 'status'> {
     status: 'PUBLISHED' | 'REVOKED' | 'EXPIRED';
     invoice: {
         id: string;
+        /** The API always returns it. Optional because an SDK host may pass a portal object without one. */
         scope?: InvoicePortalScope;
     };
 }

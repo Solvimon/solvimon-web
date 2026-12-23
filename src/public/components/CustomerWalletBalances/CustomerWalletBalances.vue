@@ -37,6 +37,14 @@ const canDisableAutoTopUp = computed(
     () => props.showTopUpButton && isGranted({ action: 'auto_top_up_config.deactivate' }),
 );
 
+/** An active auto top-up charges the customer, so it is shown even when they can not change it. */
+const canViewAutoTopUp = computed(
+    () =>
+        canEnableAutoTopUp.value ||
+        canDisableAutoTopUp.value ||
+        (props.showTopUpButton && isGranted({ action: 'auto_top_up_config.view_list' })),
+);
+
 const shownWalletBalances = computed(() =>
     getWalletBalancesForSubscriptions(props.walletBalances, props.subscriptions),
 );
@@ -91,7 +99,7 @@ const showAutoTopUpCancellation = computed(() => !!cancellingAutoTopUpConfig.val
         v-bind="$attrs"
         class="sv-wallet-balances sv-root sv-component"
         :customer-wallet-balances="shownWalletBalances"
-        :show-auto-top-up="canEnableAutoTopUp || canDisableAutoTopUp"
+        :show-auto-top-up="canViewAutoTopUp"
         :show-enable-auto-top-up="canEnableAutoTopUp"
         :show-disable-auto-top-up="canDisableAutoTopUp"
         :show-manual-top-up="canTopUp"

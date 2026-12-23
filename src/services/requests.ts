@@ -14,6 +14,7 @@ import { useLogger } from '@/components/providers/LoggerProvider/composables/use
 import type { Logger } from '@/components/providers/LoggerProvider/LoggerProvider.types';
 import { getMediaType, Headers, isRefreshCookieEndpoint, MediaType } from '@/services/requests.lib';
 import { useAuth } from '@/components/providers/AuthProvider';
+import { usePortalScope } from '@/composables/usePortalScope';
 
 const ERROR_BODY_KEYS = ['message', 'field', 'resource_type', 'resource_id', 'code'] as const;
 
@@ -77,6 +78,8 @@ export function createRequestService({
     // Resolved here because inject() is only valid during setup, but read per request: the token
     // is refreshed in the background, and a value captured now would never be replaced.
     const auth = enableAccessCheck ? useAuth() : undefined;
+    // The token service runs before sign-in, and no scope covers it.
+    const portalScope = enableAccessCheck ? usePortalScope() : undefined;
 
     const getDefaultHeaders: GetDefaultHeaders = ({ headers: overrides = {}, accessToken }) => {
         const headers = {
@@ -197,6 +200,7 @@ export function createRequestService({
         data = undefined,
         options: rawOptions,
         query,
+        operation,
         isCollection,
     }: RequestParams): Promise<T | ApiSuccessCollectionResponse<T> | Blob | string | undefined> {
         const options = { ...defaultOptions, ...rawOptions };
@@ -204,6 +208,24 @@ export function createRequestService({
 
         const fullUrl = new URL(url);
         appendQueryParams(fullUrl, query ?? {});
+
+        if (
+            operation &&
+            portalScope &&
+            !portalScope.isRequestGranted(operation, { query, body: data })
+        ) {
+            // Rejects as the API's own 403 does, so callers handle both alike.
+            logger.warn('PORTAL_SCOPE_DENIED', 'The portal_url scope does not allow this request', {
+                path: fullUrl.pathname,
+                method: options.method,
+                operation,
+            });
+            throw new ApiError({
+                statusCode: 403,
+                errorCode: 'USER_NOT_ALLOWED',
+                message: `The portal_url scope does not allow ${operation}`,
+            });
+        }
         const credentials: RequestCredentials =
             includeRefreshCookie && isRefreshCookieEndpoint(fullUrl) ? 'include' : 'omit';
 

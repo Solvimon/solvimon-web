@@ -1,7 +1,9 @@
 import { mount } from '@vue/test-utils';
 import { defineComponent, h, nextTick } from 'vue';
+import type { Plugin } from 'vue';
 import type { CustomerWalletBalanceItem } from '@solvimon/solvimon-types';
 import CustomerWalletBalances from './CustomerWalletBalances.vue';
+import { createPortalScopePlugin } from '@/test-utils/portalScopePlugin';
 
 // Both modals build their own request services, which need providers this mount does not have. The
 vi.mock('@/components/wallets/TopUpModal/TopUpModal.vue', () => ({
@@ -48,6 +50,8 @@ vi.mock('@solvimon/solvimon-ui', async () => {
                 customerWalletBalances: { type: Array, required: true },
                 title: String,
                 showAutoTopUp: Boolean,
+                showEnableAutoTopUp: Boolean,
+                showDisableAutoTopUp: Boolean,
                 showManualTopUp: Boolean,
             },
             emits: ['top-up', 'auto-top-up', 'cancel-auto-top-up'],
@@ -73,8 +77,9 @@ const otherWallet = {
     ],
 } as unknown as CustomerWalletBalanceItem;
 
-const mountBlock = (props: Record<string, unknown> = {}) =>
+const mountBlock = (props: Record<string, unknown> = {}, plugins: Plugin[] = []) =>
     mount(CustomerWalletBalances, {
+        global: { plugins },
         props: {
             hasError: false,
             isLoading: false,
@@ -273,6 +278,66 @@ describe('CustomerWalletBalances', () => {
         });
     });
 
+    it('offers no manual top-up when the scope does not grant the charge', () => {
+        const wrapper = mountBlock({}, [
+            createPortalScopePlugin({ auto_top_up_config: { create: {}, deactivate: {} } }),
+        ]);
+
+        expect(rows(wrapper).props()).toMatchObject({
+            showManualTopUp: false,
+            showAutoTopUp: true,
+        });
+        expect(topUpModal(wrapper).exists()).toBe(false);
+    });
+
+    it.each([
+        { granted: 'enabling', auto_top_up_config: { create: {} }, enable: true, disable: false },
+        {
+            granted: 'disabling',
+            auto_top_up_config: { deactivate: {} },
+            enable: false,
+            disable: true,
+        },
+    ])(
+        'offers only $granted an auto top-up when the scope grants just that',
+        ({ auto_top_up_config, enable, disable }) => {
+            const wrapper = mountBlock({}, [
+                createPortalScopePlugin({ invoice: { charge_on_demand: {} }, auto_top_up_config }),
+            ]);
+
+            expect(rows(wrapper).props()).toMatchObject({
+                showManualTopUp: true,
+                showAutoTopUp: true,
+                showEnableAutoTopUp: enable,
+                showDisableAutoTopUp: disable,
+            });
+            expect(autoTopUpModal(wrapper).exists()).toBe(enable);
+            expect(cancellationModal(wrapper).exists()).toBe(disable);
+        },
+    );
+
+    it('only shows an auto top-up when the scope grants viewing but not changing one', () => {
+        const wrapper = mountBlock({}, [
+            createPortalScopePlugin({ auto_top_up_config: { view_list: {} } }),
+        ]);
+
+        expect(rows(wrapper).props()).toMatchObject({
+            showAutoTopUp: true,
+            showEnableAutoTopUp: false,
+            showDisableAutoTopUp: false,
+        });
+        expect(autoTopUpModal(wrapper).exists()).toBe(false);
+        expect(cancellationModal(wrapper).exists()).toBe(false);
+    });
+
+    it('leaves out auto top-ups when the scope grants neither viewing nor changing one', () => {
+        const wrapper = mountBlock({}, [
+            createPortalScopePlugin({ invoice: { charge_on_demand: {} } }),
+        ]);
+
+        expect(rows(wrapper).props('showAutoTopUp')).toBe(false);
+    });
+
     it('offers only the top-ups billed on the subscriptions it is handed', () => {
         const wrapper = mountBlock({
             walletBalances: [walletBalance, otherWallet],
@@ -284,6 +349,20 @@ describe('CustomerWalletBalances', () => {
         ).map(({ charge_on_demand_pricing_items }) => charge_on_demand_pricing_items);
 
         expect(offered).toEqual([[flexibleTopUp], []]);
+    });
+
+    // The rule belongs to the wallet, so it is shown whichever subscription it charges.
+    it('keeps the active auto top-up of a wallet topped up on another subscription', () => {
+        const wallet = { id: 'wall_2', auto_top_up_configs: [{ id: 'atuc_1', status: 'ACTIVE' }] };
+        const wrapper = mountBlock({
+            walletBalances: [{ ...otherWallet, wallet }],
+            subscriptions: [{ id: 'ppsu_1', pricing_plan_schedule_infos: [{ id: 'ppsc_1' }] }],
+        });
+
+        expect(rows(wrapper).props('showAutoTopUp')).toBe(true);
+        expect(rows(wrapper).props('customerWalletBalances')).toEqual([
+            { ...otherWallet, wallet, charge_on_demand_pricing_items: [] },
+        ]);
     });
 
     it('builds neither modal where topping up is not offered', () => {

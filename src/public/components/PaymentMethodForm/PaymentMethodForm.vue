@@ -161,10 +161,7 @@ const paymentIntegrationProps = computed<PaymentIntegrationFormProps>(() => {
         return {
             ...commonProps,
             variant: 'AUTHORIZE',
-            context: {
-                type: 'INVOICE',
-                related_resource_ids: [{ type: 'INVOICE', id: invoiceId }],
-            },
+            context: { type: 'PAY_INVOICE', pay_invoice: { invoice_id: invoiceId } },
         } satisfies AuthorizePaymentIntegrationFormProps;
     }
 

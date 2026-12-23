@@ -8,6 +8,7 @@ export function useIncrementalLoading<T>({
     id,
     initialData = [],
     service,
+    isAllowed = true,
     reportsFailuresItself = false,
 }: {
     /**
@@ -17,6 +18,8 @@ export function useIncrementalLoading<T>({
     id: string;
     initialData?: T[];
     service: (page: number) => Promise<ApiSuccessCollectionResponse<T>>;
+    /** `false` requests nothing. Returned as well, to tell a denied list from an empty one. */
+    isAllowed?: boolean;
     /**
      * For a caller that reports a failed load under a code of its own. Without it the host would
      * hear twice about one failure: once named for the list, once not.
@@ -62,6 +65,7 @@ export function useIncrementalLoading<T>({
     };
 
     const loadPage = async (pageNumber: number, { replace = false } = {}) => {
+        if (!isAllowed) return;
         // A refresh always runs; another page waits until nothing is in flight
         if (!replace && isPending.value) return;
 
@@ -92,6 +96,7 @@ export function useIncrementalLoading<T>({
     };
 
     const fetchAll = async () => {
+        if (!isAllowed) return;
         const request = ++latestRequest;
 
         error.value = null;
@@ -131,5 +136,6 @@ export function useIncrementalLoading<T>({
         fetchAll,
         isPending,
         hasNextBatch,
+        isAllowed,
     };
 }

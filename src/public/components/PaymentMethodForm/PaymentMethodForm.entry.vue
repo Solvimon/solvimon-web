@@ -15,6 +15,9 @@ const props = defineProps<SolvimonPaymentMethodFormEntryProps>();
         :entry="$props"
         :component-name="componentName"
         :allowed-portal-types="['CUSTOMER']"
+        :required-scope="{
+            all: [{ action: 'payment_method.tokenize' }, { action: 'payment.view_method_options' }],
+        }"
         :required-configuration="
             configuration?.mode === 'payment'
                 ? { invoiceId: configuration.invoiceId, amount: configuration.amount }

@@ -1,5 +1,6 @@
 import { useIntl, type ContextMenuOption } from '@solvimon/solvimon-ui';
 import type { ShippingAddress } from '@/types/shippingAddress';
+import { usePortalScope } from '@/composables/usePortalScope';
 
 /** What can be done with a shipping address, the same wherever its menu is. */
 export function useShippingAddressMenuItems({
@@ -10,24 +11,39 @@ export function useShippingAddressMenuItems({
     onDelete: (address: ShippingAddress) => void;
 }) {
     const { $t } = useIntl();
+    const { isGranted } = usePortalScope();
+    // An edit creates a new address and deprecates the old one, so past orders keep theirs.
+    const canEdit = isGranted({
+        all: [{ action: 'shipping_address.create' }, { action: 'shipping_address.deprecate' }],
+    });
+    const canDelete = isGranted({ action: 'shipping_address.deprecate' });
 
     const getMenuItems = (address: ShippingAddress): ContextMenuOption[] => [
-        {
-            label: $t({
-                defaultMessage: 'Edit',
-                id: 'shipping_address.context_menu.edit.label',
-                description: 'Menu option that opens the form to change a shipping address',
-            }),
-            onClick: () => onEdit(address),
-        },
-        {
-            label: $t({
-                defaultMessage: 'Delete',
-                id: 'shipping_address.context_menu.delete.label',
-                description: 'Menu option that deletes a shipping address',
-            }),
-            onClick: () => onDelete(address),
-        },
+        ...(canEdit
+            ? [
+                  {
+                      label: $t({
+                          defaultMessage: 'Edit',
+                          id: 'shipping_address.context_menu.edit.label',
+                          description:
+                              'Menu option that opens the form to change a shipping address',
+                      }),
+                      onClick: () => onEdit(address),
+                  },
+              ]
+            : []),
+        ...(canDelete
+            ? [
+                  {
+                      label: $t({
+                          defaultMessage: 'Delete',
+                          id: 'shipping_address.context_menu.delete.label',
+                          description: 'Menu option that deletes a shipping address',
+                      }),
+                      onClick: () => onDelete(address),
+                  },
+              ]
+            : []),
     ];
 
     return { getMenuItems };

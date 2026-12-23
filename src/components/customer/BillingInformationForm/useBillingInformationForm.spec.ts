@@ -19,13 +19,16 @@ const organizationWith = (taxIds: { id: string; type: string; display_name?: str
 
 const organization = organizationWith([{ id: 'NL123456789B01', type: 'GENERIC_TAX_ID' }]);
 
-const mountForm = (onSubmit = vi.fn().mockResolvedValue(organization)) => {
+const mountForm = (
+    onSubmit = vi.fn().mockResolvedValue(organization),
+    grantedFields?: ReadonlySet<string>,
+) => {
     let result: ReturnType<typeof useBillingInformationForm<Customer>> | undefined;
 
     mount(
         defineComponent({
             setup() {
-                result = useBillingInformationForm({ onSubmit });
+                result = useBillingInformationForm({ onSubmit, grantedFields });
             },
             render: () => h('div'),
         }),
@@ -217,6 +220,14 @@ describe('useBillingInformationForm', () => {
             expect(await getInvalidFields(form)).toEqual(['email']);
         });
 
+        it("holds only the fields the portal_url's scope lets it change to their rules", async () => {
+            const { form } = mountForm(undefined, new Set(['individual.name.first_name']));
+            form.updateInitialState(organization);
+            Object.assign(form.form.value, { email: '', country: undefined, companyLegalName: '' });
+
+            expect(await getInvalidFields(form)).toEqual([]);
+        });
+
         it('requires a country', async () => {
             const { form } = mountForm();
             form.updateInitialState(organization);
@@ -273,6 +284,42 @@ describe('useBillingInformationForm', () => {
     });
 
     describe('submit', () => {
+        it("sends only the fields the portal_url's scope lets it change", async () => {
+            const onSubmit = vi.fn(() => Promise.resolve());
+            const { submit, updateInitialState } = useBillingInformationForm({
+                onSubmit,
+                grantedFields: new Set([
+                    'email',
+                    'individual.residential_address.line1',
+                    'individual.residential_address.line2',
+                    'individual.residential_address.postal_code',
+                    'individual.residential_address.city',
+                    'individual.residential_address.state',
+                    'individual.residential_address.country',
+                ]),
+            });
+            updateInitialState(individual);
+
+            await submit('cus_individual');
+
+            expect(onSubmit).toHaveBeenCalledExactlyOnceWith({
+                customerId: 'cus_individual',
+                payload: {
+                    email: 'jane@example.com',
+                    individual: {
+                        residential_address: {
+                            line1: 'Main street 1',
+                            line2: 'Floor 2',
+                            postal_code: '1000AA',
+                            city: 'Amsterdam',
+                            country: 'NL',
+                            state: 'NH',
+                        },
+                    },
+                },
+            });
+        });
+
         it('sends an individual as a residential address and name', async () => {
             const { submit, updateInitialState, onSubmit } = setup();
             updateInitialState(individual);

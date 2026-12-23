@@ -2,14 +2,17 @@ import type { Customer } from '@solvimon/solvimon-types';
 import { ref } from 'vue';
 import { createCustomerService } from '@/services/customer';
 import { useService } from '@/composables/useService';
+import { usePortalScope } from '@/composables/usePortalScope';
 
 export function useCustomer({ customerId }: { customerId: Customer['id'] }) {
     const { getCustomer, updateCustomer } = createCustomerService();
 
     const customer = ref<Customer>();
+    const isAllowed = usePortalScope().isGranted({ action: 'customer.view' });
 
     const { data: _getData, ...get } = useService({
         service: async () => {
+            if (!isAllowed) return undefined;
             const result = await getCustomer(customerId);
             customer.value = result;
             return result;
@@ -24,5 +27,5 @@ export function useCustomer({ customerId }: { customerId: Customer['id'] }) {
         },
     });
 
-    return { customer, get, update };
+    return { customer, get, update, isAllowed };
 }

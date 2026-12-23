@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Every screen and component keeps to its portal_url's scope: the permissions a `CUSTOMER` portal_url was created with (`customer.scope`). It reads the scope from the portal object the host passes, and makes no request for it. Then:
+    - a request the scope does not allow is not sent: it fails as a `403 USER_NOT_ALLOWED`, as the API would answer it, and `onLog` gets the new warning `PORTAL_SCOPE_DENIED`. A subscription list must select only statuses the scope allows, and a payment must be in a context it allows; which fields an edit may change is left to the API;
+    - an element whose main content the scope does not allow shows its `portal-unavailable` slot (by default the portal-not-available notice), and logs `PORTAL_SCOPE_DENIED`;
+    - data the scope does not let it read is not loaded, and the block that shows it is left out — subscriptions, invoices, payment methods, wallet balances, payment acceptors and shipping addresses on the customer overview, for example;
+    - the subscriptions list shows active subscriptions only when the scope lets a list select them;
+    - an action the scope does not allow is not offered, and no `solvimon-action-request` is sent for it: pay, view, manage, cancel and renew, change plan, choosing pricings, downloading an invoice, ordering on-demand items, topping up a wallet, setting up and stopping an auto top-up, a payment method's default and delete, and adding, editing and deleting shipping addresses and payment acceptors;
+    - an active auto top-up stays visible on its wallet, without a button, when the scope grants viewing auto top-ups (`auto_top_up_config.view_list`) but not stopping them;
+    - the billing information form disables the fields the scope does not let it change, holds only the others to their rules, and sends only those.
+
+    A portal object without a scope, and every portal type but `CUSTOMER`, keeps working as before: the API alone decides.
+
+- `@solvimon/solvimon-web/core` and the root export the checks the SDK makes, so a host can apply the same ones: `getPortalObjectScope` (the scope of a portal object), `isGranted` (whether a scope passes a check: an action with the statuses, payment context or field it needs, or `all` or `any` of a list), `getListableSubscriptionStatuses`, `getGrantedFields`, `ACTION_REQUEST_SCOPE_CHECKS` (what the destination of each action request needs, for a host routing it), and their types.
+
+### Changed
+
+- Paying an invoice authorizes the payment in the `PAY_INVOICE` context, `{ type: 'PAY_INVOICE', pay_invoice: { invoice_id } }`, on the pay invoice screen, the payment method form in payment mode and a charge to a stored payment method. It was sent as `INVOICE` with the invoice in `related_resource_ids`, a deprecated context the API already saves as `PAY_INVOICE`, so the payment a host reads back is unchanged.
+
+- `@solvimon/solvimon-ui` moves from 4.12.0 to 4.19.0. On screen:
+    - an active auto top-up stays visible on a wallet with nothing left to top up with;
+    - a self-billing invoice totals to _Total amount payable_, and where the invoice number carries a label, a credit invoice reads _Credit_ and a self-billing invoice _Self billing invoice_;
+    - the menu button on a payment method, payment acceptor and shipping address shows horizontal dots;
+    - the _split by_ line of a price is smaller and sits under the price's name.
+
+- `@solvimon/solvimon-types` moves from 3.6.0 to 3.11.0, for the scope types. The other changes it brings to the public types are additive: an invoice status `FUTURE`, which a host that switches exhaustively on the status has to consider, and product categories on markups and product items.
+
+### Fixed
+
+- Two portal_urls open in one browser keep their own sessions. The identity refresh cookie is shared by the browser, so after the second signed in, a refresh for the first could come back as the second's token user. A refreshed token for another token user is now dropped and the first signs in again with its own token.
+
 ## [0.1.0-alpha.40] - 2026-12-23
 
 ### Fixed

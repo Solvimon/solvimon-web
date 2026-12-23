@@ -1,6 +1,7 @@
 import { computed, watch, type Ref } from 'vue';
 import type { PricingPlanSubscriptionExpanded } from '@solvimon/solvimon-types';
 import { createPricingPlanSchedulesService } from '@/services/pricingPlanSchedules';
+import { usePortalScope } from '@/composables/usePortalScope';
 import { useService } from '@/composables/useService';
 import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
 import { getActiveDefaultScheduleInfo } from '@/utils/pricingPlanSchedule';
@@ -14,6 +15,9 @@ export function useChargeableOnDemandItems({
     const { getOnDemandPricingItems } = createPricingPlanSchedulesService();
     const logger = useLogger();
 
+    const isGranted = usePortalScope().isGranted({
+        action: 'pricing_plan_schedule.view_on_demand_pricing_items',
+    });
     const { data, execute } = useService({ service: getOnDemandPricingItems });
 
     const scheduleInfo = computed(() =>
@@ -27,7 +31,7 @@ export function useChargeableOnDemandItems({
     watch(
         scheduleId,
         (id) => {
-            if (!id) return;
+            if (!id || !isGranted) return;
 
             execute({ scheduleId: id }).catch((failure: unknown) =>
                 logger.error(

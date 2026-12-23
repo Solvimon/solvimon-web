@@ -26,6 +26,7 @@ describe('customer service', () => {
             const response = await getCustomer('cust_1');
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'customer.view',
                 url: 'https://api.test/portal/customers/cust_1',
             });
             expect(response).toBe(customer);
@@ -41,6 +42,7 @@ describe('customer service', () => {
             const response = await updateCustomer('cust_1', payload);
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'customer.edit',
                 url: 'https://api.test/portal/customers/cust_1',
                 options: { method: 'PATCH' },
                 data: payload,
@@ -75,6 +77,7 @@ describe('customer service', () => {
             const response = await checkTaxID(payload);
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'customer.validate_tax_id',
                 url: 'https://api.test/portal/customers/validate-tax-id',
                 options: { method: 'POST' },
                 data: payload,

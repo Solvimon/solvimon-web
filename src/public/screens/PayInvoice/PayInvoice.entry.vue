@@ -2,12 +2,15 @@
 import type { SolvimonPayInvoiceEntryProps } from './PayInvoice.entry.types';
 import PayInvoice from './PayInvoice.vue';
 import PayInvoiceEntryView from './PayInvoice.entry.view.vue';
+import { ACTION_REQUEST_SCOPE_CHECKS } from '@/scopes/portalScopeChecks';
 import { EntryProvider } from '@/components/providers';
 import { getComponentName } from '@/utils/component';
 
 const componentName = getComponentName('pay-invoice');
 
 defineProps<SolvimonPayInvoiceEntryProps>();
+
+const payInvoiceScope = ACTION_REQUEST_SCOPE_CHECKS['pay-invoice'];
 </script>
 
 <template>
@@ -15,6 +18,7 @@ defineProps<SolvimonPayInvoiceEntryProps>();
         :entry="$props"
         :component-name="componentName"
         :allowed-portal-types="['CUSTOMER']"
+        :required-scope="payInvoiceScope"
         :required-configuration="{ invoiceId: configuration?.invoiceId }"
     >
         <PayInvoiceEntryView :key="configuration.invoiceId" v-bind="$props">

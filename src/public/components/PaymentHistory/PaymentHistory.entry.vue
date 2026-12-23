@@ -15,6 +15,7 @@ defineProps<SolvimonPaymentHistoryEntryProps>();
         :entry="$props"
         :component-name="componentName"
         :allowed-portal-types="['CUSTOMER']"
+        :required-scope="{ action: 'payment.view_list' }"
         :required-configuration="{ invoiceId: configuration?.invoiceId }"
     >
         <PaymentHistoryEntryView :key="configuration.invoiceId" v-bind="$props">

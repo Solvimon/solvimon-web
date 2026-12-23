@@ -25,7 +25,7 @@ const configuration = computed(() =>
 const { $t } = useIntl();
 
 const hasAddress = computed(() => hasBillingAddress(props.customer));
-const { dispatchAction } = useActionDispatchProvider();
+const { dispatchAction, canRequestAction } = useActionDispatchProvider();
 </script>
 
 <template>
@@ -41,7 +41,10 @@ const { dispatchAction } = useActionDispatchProvider();
         :customer="customer"
         :fallback-to-reference="false"
     >
-        <template v-if="configuration.showEditButton" #settings>
+        <template
+            v-if="configuration.showEditButton && canRequestAction('edit-billing-information')"
+            #settings
+        >
             <Button
                 size="xs"
                 intent="subtle"

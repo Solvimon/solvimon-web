@@ -143,10 +143,7 @@ test.describe('Pay invoice', () => {
                 customer_id: CUSTOMER_ID,
                 payment_method_id: PAYMENT_METHOD_ID,
                 amount: { quantity: '20.00', currency: 'EUR' },
-                context: {
-                    type: 'INVOICE',
-                    related_resource_ids: [{ type: 'INVOICE', id: INVOICE_ID }],
-                },
+                context: { type: 'PAY_INVOICE', pay_invoice: { invoice_id: INVOICE_ID } },
             });
             await expect(ui.paid).toBeVisible();
         });
@@ -201,10 +198,7 @@ test.describe('Pay invoice', () => {
                 customer_id: CUSTOMER_ID,
                 amount: { quantity: '20.00', currency: 'EUR' },
                 // Which invoice is being paid travels in the context, not as a field of its own.
-                context: {
-                    type: 'INVOICE',
-                    related_resource_ids: [{ type: 'INVOICE', id: INVOICE_ID }],
-                },
+                context: { type: 'PAY_INVOICE', pay_invoice: { invoice_id: INVOICE_ID } },
             });
         });
 

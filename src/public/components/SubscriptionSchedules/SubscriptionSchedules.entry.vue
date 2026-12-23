@@ -15,6 +15,7 @@ const props = defineProps<SolvimonSubscriptionSchedulesEntryProps>();
         :entry="$props"
         :component-name="componentName"
         :allowed-portal-types="['CUSTOMER']"
+        :required-scope="{ action: 'pricing_plan_subscription.view' }"
         :required-configuration="{ subscriptionId: configuration?.subscriptionId }"
     >
         <SubscriptionSchedulesEntryView :key="configuration.subscriptionId" v-bind="props">

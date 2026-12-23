@@ -1,16 +1,25 @@
-import type { Customer, FormFieldError } from '@solvimon/solvimon-types';
-type BillingInformationFormField =
-    | 'email'
-    | 'country'
-    | 'companyLegalName'
-    | 'companyVatNumber'
-    | 'firstName'
-    | 'lastName'
-    | 'addressLine1'
-    | 'addressLine2'
-    | 'postalCode'
-    | 'city'
-    | 'state';
+import type { Customer, CustomerEditableField, FormFieldError } from '@solvimon/solvimon-types';
+
+const BILLING_INFORMATION_FORM_FIELDS = [
+    'email',
+    'country',
+    'companyLegalName',
+    'companyVatNumber',
+    'firstName',
+    'lastName',
+    'addressLine1',
+    'addressLine2',
+    'postalCode',
+    'city',
+    'state',
+] as const;
+
+export type BillingInformationFormField = (typeof BILLING_INFORMATION_FORM_FIELDS)[number];
+
+export const isBillingInformationFormField = (
+    field: string,
+): field is BillingInformationFormField =>
+    BILLING_INFORMATION_FORM_FIELDS.some((known) => known === field);
 
 export type BillingInformationFormApiErrors = {
     fields: Partial<Record<BillingInformationFormField, string>>;
@@ -84,3 +93,44 @@ export const hasBillingAddress = (customer: Customer | undefined): boolean => {
 
     return !!address?.line1?.trim();
 };
+
+const ADDRESS_FIELD_KEYS = {
+    addressLine1: 'line1',
+    addressLine2: 'line2',
+    postalCode: 'postal_code',
+    city: 'city',
+    state: 'state',
+    country: 'country',
+} as const;
+
+/** Without a type the payload is an individual's, so the address is the residential one. */
+export function getCustomerField(
+    field: BillingInformationFormField,
+    type: 'INDIVIDUAL' | 'ORGANIZATION' | undefined,
+): CustomerEditableField {
+    switch (field) {
+        case 'email':
+            return 'email';
+        case 'companyLegalName':
+            return 'organization.legal_name';
+        case 'companyVatNumber':
+            return 'organization.tax_ids';
+        case 'firstName':
+            return 'individual.name.first_name';
+        case 'lastName':
+            return 'individual.name.last_name';
+        case 'addressLine1':
+        case 'addressLine2':
+        case 'postalCode':
+        case 'city':
+        case 'state':
+        case 'country':
+            return type === 'ORGANIZATION'
+                ? `organization.registered_address.${ADDRESS_FIELD_KEYS[field]}`
+                : `individual.residential_address.${ADDRESS_FIELD_KEYS[field]}`;
+        default: {
+            const _unknown: never = field;
+            return _unknown;
+        }
+    }
+}

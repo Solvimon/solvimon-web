@@ -201,10 +201,7 @@ describe('PaymentMethodForm', () => {
                     variant: 'AUTHORIZE',
                     invoiceId: 'inv_1',
                     customerId: CUSTOMER.id,
-                    context: {
-                        type: 'INVOICE',
-                        related_resource_ids: [{ type: 'INVOICE', id: 'inv_1' }],
-                    },
+                    context: { type: 'PAY_INVOICE', pay_invoice: { invoice_id: 'inv_1' } },
                 });
             });
         });

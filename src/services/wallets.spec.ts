@@ -17,6 +17,7 @@ describe('wallets service', () => {
         await createWalletsService().getCustomerWalletBalances('cus_1');
 
         expect(mockRequest).toHaveBeenCalledWith({
+            operation: 'customer.view_wallet_balances',
             url: 'https://config.test/portal/customers/cus_1/wallets/balance',
             query: { expand: ['ALL'] },
             // Every screen draws the block's own failure, so a host hears this one as a warning.

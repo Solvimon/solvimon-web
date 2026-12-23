@@ -825,6 +825,7 @@ The SDK emits structured log entries via the [`onLog`](#error-logging) callback.
 | `ON_DEMAND_CHARGE_REFUSED`                 | The on-demand order was refused or its payment did not go through                                            |
 | `PAYMENT_INTEGRATION_NOT_RENDERABLE`       | No Adyen payment methods to offer                                                                            |
 | `PAYMENT_OUTCOME_UNCONFIRMED`              | The payment outcome could not be confirmed yet                                                               |
+| `PORTAL_SCOPE_DENIED`                      | The portal_url scope does not allow this element                                                             |
 | `PROMOTION_CODE_REJECTED`                  | The promotion code was not accepted                                                                          |
 | `RECURRING_AMOUNT_UNRESOLVED`              | Could not tell the recurring part of the invoice from the one-off part; the mandate states the invoice total |
 | `REQUEST_FAILED`                           | Request failed, and the block that asked for it says so                                                      |

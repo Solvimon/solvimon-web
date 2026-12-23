@@ -9,6 +9,26 @@ export { createSolvimonCore } from './configuration';
 // A host that mounts two SDK bundles catches this to tell a tag clash from any other mount failure.
 export { SolvimonTagConflictError } from './tagConflict';
 export { getRegisteredScreenIds, getRegisteredComponentIds } from './registry';
+export {
+    ACTION_REQUEST_SCOPE_CHECKS,
+    getGrantedFields,
+    getListableSubscriptionStatuses,
+    isGranted,
+    getPortalObjectScope,
+} from '@/scopes';
+export type {
+    PortalScopeAction,
+    PortalScopeActionCheck,
+    PortalScopeEditAction,
+    PortalScopeField,
+    PortalScopeCheck,
+} from '@/scopes';
+export type {
+    CustomerPortalScope,
+    InvoicePortalScope,
+    PayInvoicePortalUrl,
+    PortalScope,
+} from '@solvimon/solvimon-types';
 export type {
     CoreConfiguration,
     ComponentConfigurationById,

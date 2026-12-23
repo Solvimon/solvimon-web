@@ -8,6 +8,7 @@ import type { ShippingAddressesModalStart } from '@/components/customer/Shipping
 import Skeleton from '@/components/shared/Skeleton.vue';
 import { useShippingAddresses } from '@/composables/useShippingAddresses';
 import { useShippingAddressMenuItems } from '@/composables/useShippingAddressMenuItems';
+import { usePortalScope } from '@/composables/usePortalScope';
 
 /** Most customers never open it, so it is not part of the overview until one does. */
 const ShippingAddressesModal = defineAsyncComponent(
@@ -45,6 +46,8 @@ const openModal = (start: ShippingAddressesModalStart) => {
     hasOpenedModal.value = true;
     isModalShown.value = true;
 };
+
+const canAdd = usePortalScope().isGranted({ action: 'shipping_address.create' });
 
 const { getMenuItems } = useShippingAddressMenuItems({
     onEdit: (address) => openModal({ step: 'EDIT', address }),
@@ -136,6 +139,7 @@ const { getMenuItems } = useShippingAddressMenuItems({
                     <!-- A link to the eye, in the text's own size and colour, but it opens the modal
                          rather than going anywhere. -->
                     <button
+                        v-if="canAdd"
                         type="button"
                         class="sv-action sv-action--link sv-shipping-addresses__add underline"
                         @click="openModal({ step: 'ADD' })"

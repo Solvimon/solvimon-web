@@ -1,7 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { defineComponent } from 'vue';
-import type { Customer, FormFieldError } from '@solvimon/solvimon-types';
+import { computed, defineComponent } from 'vue';
+import type { Customer, CustomerEditableField, FormFieldError } from '@solvimon/solvimon-types';
 import BillingInformationForm from './BillingInformationForm.vue';
+import { PORTAL_INJECTION_KEY } from '@/components/providers/PortalProvider/PortalProvider.lib';
+import { createTestPortalObject } from '@/test-utils/portalObjectFixture';
 
 const { mockCheckTaxID, mockDispatch } = vi.hoisted(() => ({
     mockCheckTaxID: vi.fn(),
@@ -494,5 +496,34 @@ describe('BillingInformationForm autofill', () => {
         expect(autocomplete('postal_code')).toBe('billing postal-code');
         expect(autocomplete('city')).toBe('billing address-level2');
         expect(autocomplete('state')).toBe('billing address-level1');
+    });
+
+    describe("the portal_url's scope", () => {
+        const mountScoped = (customer: Customer, fields: CustomerEditableField[]) => {
+            const portalObject = createTestPortalObject();
+            portalObject.customer.scope = { customer: { view: {}, edit: { fields } } };
+            return mount(BillingInformationForm, {
+                props: { customer, isLoading: false, updateCustomer: vi.fn() },
+                global: {
+                    provide: { [PORTAL_INJECTION_KEY as symbol]: computed(() => portalObject) },
+                },
+            });
+        };
+
+        it('disables the controls for fields it may not change', () => {
+            const wrapper = mountScoped(individual, [
+                'individual.residential_address.line1',
+                'individual.residential_address.line2',
+                'individual.residential_address.postal_code',
+                'individual.residential_address.city',
+                'individual.residential_address.state',
+                'individual.residential_address.country',
+            ]);
+
+            expect(wrapper.find('input[type="email"]').attributes('disabled')).toBeDefined();
+            const [names, address] = wrapper.findAll('fieldset');
+            expect(names.attributes('disabled')).toBeDefined();
+            expect(address.attributes('disabled')).toBeUndefined();
+        });
     });
 });

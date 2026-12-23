@@ -1,4 +1,5 @@
 import type { CustomerPortalUrl } from '@solvimon/solvimon-types';
+import { createFullCustomerScope } from './portalScopeFixture';
 
 export const createTestPortalObject = (customerId = 'cus_123'): CustomerPortalUrl => ({
     object_type: 'PORTAL_URL',
@@ -17,6 +18,7 @@ export const createTestPortalObject = (customerId = 'cus_123'): CustomerPortalUr
             pricing_plan_subscriptions: true,
             payment_acceptors: true,
         },
+        scope: createFullCustomerScope(),
     },
     widgets: {
         usage: '',

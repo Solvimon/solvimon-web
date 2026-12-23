@@ -35,12 +35,14 @@ export function createCustomerService(): CustomerService {
 
     async function getCustomer(customerId: Customer['id']): Promise<Customer> {
         return request<Customer>({
+            operation: 'customer.view',
             url: buildUrl(config.apiUrls.config, 'portal', 'customers', customerId),
         });
     }
 
     async function updateCustomer(customerId: Customer['id'], payload: Partial<Customer>) {
         return request<Customer>({
+            operation: 'customer.edit',
             url: buildUrl(config.apiUrls.config, 'portal', 'customers', customerId),
             options: { method: 'PATCH' },
             data: payload,
@@ -51,6 +53,7 @@ export function createCustomerService(): CustomerService {
         // A body of rows, so the request service is the one to say whether they arrived — the
         // outcome of the check is read off `data[0]`.
         return request<TaxIdValidationResult>({
+            operation: 'customer.validate_tax_id',
             url: buildUrl(config.apiUrls.config, 'portal', 'customers', 'validate-tax-id'),
             options: { method: 'POST' },
             data: payload,

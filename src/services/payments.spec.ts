@@ -33,6 +33,7 @@ describe('payments service', () => {
             const response = await getPayments('inv_1');
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'payment.view_list',
                 url: 'https://api.test/portal/payments',
                 query: { invoice_id: 'inv_1' },
                 isCollection: true,
@@ -54,6 +55,7 @@ describe('payments service', () => {
             });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'payment.verify_details',
                 url: 'https://api.test/portal/payments/verify-details',
                 options: { method: 'POST' },
                 data: {
@@ -79,6 +81,7 @@ describe('payments service', () => {
             const response = await authorizePayment(payload);
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'payment.authorize',
                 url: 'https://api.test/portal/payments/authorize',
                 options: { method: 'POST', isExpectedError: expect.any(Function) },
                 data: payload,
@@ -190,6 +193,7 @@ describe('payments service', () => {
             });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'payment.authorize',
                 url: 'https://api.test/portal/payments/authorize',
                 options: { method: 'POST', expectedStatusCodes: [400, 422] },
                 data: {
@@ -197,10 +201,7 @@ describe('payments service', () => {
                     customer_id: 'cust_1',
                     payment_method_id: 'pmet_1',
                     amount: { quantity: '99.00', currency: 'EUR' },
-                    context: {
-                        type: 'INVOICE',
-                        related_resource_ids: [{ type: 'INVOICE', id: 'invo_1' }],
-                    },
+                    context: { type: 'PAY_INVOICE', pay_invoice: { invoice_id: 'invo_1' } },
                 },
             });
         });

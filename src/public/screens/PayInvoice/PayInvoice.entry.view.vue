@@ -7,6 +7,7 @@ import { useInvoice } from '@/composables/useInvoice';
 import { usePayments } from '@/composables/usePayments';
 import { usePaymentMethodOptions } from '@/composables/usePaymentMethodOptions';
 import { DEFAULT_PAYMENT_METHOD_FIRST, usePaymentMethods } from '@/composables/usePaymentMethods';
+import { usePortalScope } from '@/composables/usePortalScope';
 import { isInvoicePayable } from '@/utils/invoiceState';
 
 const props = defineProps<SolvimonPayInvoiceEntryProps>();
@@ -17,6 +18,7 @@ const {
     downloadInvoicePdf,
     error,
 } = useInvoice({ invoiceId: props.configuration.invoiceId });
+const canDownload = usePortalScope().isGranted({ action: 'invoice.download' });
 const { payments, get: getPayments } = usePayments();
 const { paymentMethodOptions, get: getPaymentMethodOptions } = usePaymentMethodOptions();
 const {
@@ -66,7 +68,7 @@ const countryCode = computed(() =>
         :payment-methods="paymentMethods"
         :has-payment-methods-error="Boolean(paymentMethodsError)"
         :payment-attempts="payments"
-        :download-service="downloadInvoicePdf"
+        :download-service="canDownload ? downloadInvoicePdf : undefined"
         :refresh="refresh"
         :error="error"
     />

@@ -9,7 +9,7 @@ import { getEnabledPricingsEntries } from './EnabledPricingsList.lib';
 import EnabledPricingsListItem from './EnabledPricingsListItem.vue';
 import { hasCustomizedPricings } from '@/utils/pricingPlanScheduleOverrides';
 
-const props = defineProps<EnabledPricingsListProps>();
+const props = withDefaults(defineProps<EnabledPricingsListProps>(), { showUpgradeButton: true });
 defineEmits<EnabledPricingsListEmits>();
 
 const { $t } = useIntl();
@@ -18,7 +18,9 @@ const entries = computed(() => getEnabledPricingsEntries(props.pricingPlanSchedu
 
 /** Managing a subscription with customized pricing is refused, so it is not offered either. */
 const canUpgrade = computed(
-    () => !hasCustomizedPricings(props.pricingPlanSchedule.pricing_plan_schedule),
+    () =>
+        props.showUpgradeButton &&
+        !hasCustomizedPricings(props.pricingPlanSchedule.pricing_plan_schedule),
 );
 </script>
 

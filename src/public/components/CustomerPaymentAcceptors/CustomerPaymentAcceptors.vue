@@ -20,6 +20,7 @@ import { usePaymentAcceptors } from '@/composables/usePaymentAcceptors';
 import { createSubscriptionsService } from '@/services/subscriptions';
 import { useHostEvent } from '@/components/providers/HostElementProvider/composables/useHostEvent';
 import type { PaymentAcceptorAssignment } from '@/public/types/paymentAcceptors';
+import { usePortalScope } from '@/composables/usePortalScope';
 
 /** Most customers never open it, so it is not part of the screen until one does. */
 const PaymentAcceptorsModal = defineAsyncComponent(
@@ -124,8 +125,33 @@ const openManageModal = (start: 'LIST' | 'ADD') => {
 const manage = () => (props.subscription ? openModal() : openManageModal('LIST'));
 const add = () => (props.subscription ? openModal() : openManageModal('ADD'));
 
+const { isGranted } = usePortalScope();
+const mayManage = computed(() =>
+    props.subscription
+        ? isGranted({ action: 'pricing_plan_subscription.set_payment_acceptors' })
+        : isGranted({
+              any: [
+                  { action: 'payment_acceptor.create' },
+                  { action: 'payment_acceptor.edit' },
+                  { action: 'payment_acceptor.delete' },
+              ],
+          }),
+);
+const mayAdd = computed(() =>
+    isGranted(
+        props.subscription
+            ? {
+                  all: [
+                      { action: 'pricing_plan_subscription.set_payment_acceptors' },
+                      { action: 'payment_acceptor.create' },
+                  ],
+              }
+            : { action: 'payment_acceptor.create' },
+    ),
+);
+
 const canManage = computed(
-    () => props.management !== 'read-only' && !isPending.value && !error.value,
+    () => mayManage.value && props.management !== 'read-only' && !isPending.value && !error.value,
 );
 /** With none at all there is nothing to choose or change, only one to add. */
 const hasManageButton = computed(() => canManage.value && items.value.length > 0);
@@ -302,7 +328,7 @@ const description = computed(() => {
                         })
                     }}
                 </template>
-                <template v-else-if="canManage && !hasManageButton" #message>
+                <template v-else-if="canManage && mayAdd && !hasManageButton" #message>
                     <button
                         type="button"
                         class="sv-action sv-action--link sv-payment-acceptors__add underline"

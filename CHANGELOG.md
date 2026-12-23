@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Dutch checkout said _Verbruik_ for usage in the agreement lines and _Gebruik_ in the order summary, two words for the same thing on one screen. Both now read _Gebruik_.
+
 ## [0.1.0-alpha.39] - 2026-12-22
 
 ### Added

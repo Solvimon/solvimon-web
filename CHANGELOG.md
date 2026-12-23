@@ -30,6 +30,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Two portal_urls open in one browser keep their own sessions. The identity refresh cookie is shared by the browser, so after the second signed in, a refresh for the first could come back as the second's token user. A refreshed token for another token user is now dropped and the first signs in again with its own token.
 
+## [0.1.0-alpha.40] - 2026-12-23
+
+### Fixed
+
+- Dutch checkout said _Verbruik_ for usage in the agreement lines and _Gebruik_ in the order summary, two words for the same thing on one screen. Both now read _Gebruik_.
+
+- Fixed the reported `es-toolkit` advisory (CVE-2026-144776, GHSA-mc5p-3gj7-h877) in development
+  dependencies. It does not reach a host: `es-toolkit` is pulled in only by `@commitlint/cli`, which
+  reads commit messages, and `@commitlint/load` and `@commitlint/ensure` already allow the patched
+  range, so the lockfile resolves 1.54.0 in place of 1.46.1 and no `package.json` change was needed.
+
 ## [0.1.0-alpha.39] - 2026-12-22
 
 ### Added

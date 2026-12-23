@@ -184,7 +184,7 @@ describe('CheckoutTitle description', () => {
             { locale: 'nl-NL', messages: { ...uiDutch, ...dutch } },
         );
 
-        expect(wrapper.text()).toContain('Verbruik wordt per dag gefactureerd.');
+        expect(wrapper.text()).toContain('Gebruik wordt per dag gefactureerd.');
     });
 
     it('states only what is due today for an order that renews at nothing', () => {

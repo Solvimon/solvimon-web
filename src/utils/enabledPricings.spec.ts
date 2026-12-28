@@ -382,9 +382,12 @@ describe('enabledPricings utils', () => {
             expect(isSubscriptionWithAddonProducts(subscription)).toBe(true);
         });
 
-        it('returns true when a pricing group has object_type ADDON', () => {
+        it('returns true when a pick-any pricing group has product_type ADDON', () => {
             vi.mocked(getPricingGroupsFromExtendedPricingPlanSubscription).mockReturnValue([
-                { object_type: 'ADDON' } as unknown as PricingGroupExtended,
+                {
+                    ...createMockPricingGroup('group-1', 'ANY', [createMockPricing('pricing-1')]),
+                    product_type: 'ADDON',
+                },
             ]);
 
             expect(isSubscriptionWithAddonProducts(subscription)).toBe(true);
@@ -395,7 +398,7 @@ describe('enabledPricings utils', () => {
                 { product_type: 'DEFAULT' } as PricingExtended,
             ]);
             vi.mocked(getPricingGroupsFromExtendedPricingPlanSubscription).mockReturnValue([
-                { object_type: 'PRICING_GROUP' } as unknown as PricingGroupExtended,
+                createMockPricingGroup('group-1', 'ANY', [createMockPricing('pricing-1')]),
             ]);
 
             expect(isSubscriptionWithAddonProducts(subscription)).toBe(false);

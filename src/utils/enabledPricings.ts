@@ -50,6 +50,6 @@ export function isSubscriptionWithAddonProducts(subscription: PricingPlanSubscri
 
     return (
         pricings.some((pricing) => pricing.product_type === 'ADDON') ||
-        pricingGroups.some((pricingGroup) => pricingGroup.object_type === 'ADDON')
+        pricingGroups.some((pricingGroup) => pricingGroup.product_type === 'ADDON')
     );
 }

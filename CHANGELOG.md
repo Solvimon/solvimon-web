@@ -35,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   pricing it has offered since the screen opened, so only one of them can reach the order, leaving
   alone one that has since moved to another group, which answers for it now.
 
+- A plan whose only customization was a group of add-ons never offered them: the checkout left the **Customize plan** block out altogether, so the customer could not pick them and the merchant could not sell them. The check that asks whether a plan has add-on groups read the group's entity kind instead of its product kind and was therefore never true. Plans with seats, with one-off units, or with a pick-one group (_exactly one_ or _at least one_) reach the block through another check and always showed it, as did plans with add-ons priced on their own rather than inside a group; the ones that silently lost it were those whose only option was an add-on group the customer may take any, or at most one, of. The block and the editors inside it already handled such groups — they were simply never reached. Nothing else changes, and a plan that showed the block before shows the same thing.
+
 ## [0.1.0-alpha.40] - 2026-12-23
 
 ### Fixed

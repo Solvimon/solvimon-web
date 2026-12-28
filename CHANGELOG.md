@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The package root now exports everything `@solvimon/solvimon-web/core` does. Fourteen types were reachable only from the `/core` subpath: the nine per-action detail types behind `ActionRequestDetail` — `ActionRequestDetailAddPaymentMethod`, `ActionRequestDetailEditBillingInformation`, `ActionRequestDetailManageSubscription`, `ActionRequestDetailPayInvoice`, `ActionRequestDetailViewAllPaymentMethods`, `ActionRequestDetailViewAllSubscriptions`, `ActionRequestDetailViewCustomerOverview`, `ActionRequestDetailViewInvoice` and `ActionRequestDetailViewSubscriptionDetails` — and the five logging ones, `LogEntry`, `LogLevel`, `LogSink`, `ErrorCode` and `WarnCode`. A host that mounts through the custom elements imports `defineSolvimonCheckout` and its siblings from the root and has no other reason to touch `/core`, so typing an `onLog` handler or narrowing an action request meant a second import from a different subpath for types the root could have given it. The change is additive: nothing already exported moves or changes shape, and `/core` is untouched — a host importing from it today need change nothing.
+
 ### Removed
 
 - **Breaking:** the checkout no longer looks a missing country up at `api.country.is`, and the `disableCountryLookup` option that switched that off is gone from the mount configuration and from every element's attributes. It was the one request the SDK made to a host other than Solvimon and the payment gateway, it was on unless a host said otherwise, and it sent the customer's IP to a free third-party service to pre-fill a field the customer picks anyway.

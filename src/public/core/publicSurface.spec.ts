@@ -20,7 +20,15 @@ const read = (relativePath: string) => readFileSync(resolve(process.cwd(), relat
 
 const packageJson = JSON.parse(read('package.json')) as { exports: Record<string, unknown> };
 const barrel = read('src/index.ts');
+const coreBarrel = read('src/public/core/index.ts');
 const readme = read('README.md');
+
+const exportedNames = (source: string) =>
+    [...source.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}/g)]
+        .flatMap((match) => match[1].split(','))
+        .map((name) => name.trim().replace(/^type\s+/, ''))
+        .filter(Boolean)
+        .sort();
 
 /** `payment-methods-management` -> `PaymentMethodsManagement`, the directory each entry lives in. */
 const toPascalCase = (id: string) =>
@@ -63,5 +71,17 @@ describe.each([
 
     it('is documented in the README table', () => {
         expect(readmeRows(kind)).toStrictEqual(expected);
+    });
+});
+
+describe('the root barrel', () => {
+    // A host mounting through custom elements imports from the root only; anything core exports and
+    // the root does not forces it to reach into a second subpath for the same package.
+    it('re-exports everything the core barrel exports', () => {
+        const rootNames = exportedNames(barrel);
+        const coreNames = exportedNames(coreBarrel);
+
+        expect(coreNames.length).toBeGreaterThan(0);
+        expect(coreNames.filter((name) => !rootNames.includes(name))).toStrictEqual([]);
     });
 });

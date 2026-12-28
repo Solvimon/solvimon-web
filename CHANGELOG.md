@@ -9,7 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- **Breaking:** the checkout no longer looks a missing country up at `api.country.is`, and the `disableCountryLookup` option that switched that off is gone from the mount configuration and from every element's attributes. It was the one request the SDK made to a host other than Solvimon and the payment gateway, it was on unless a host said otherwise, and it sent the customer's IP to a free third-party service to pre-fill a field the customer picks anyway. A checkout opened without a country now shows the country empty rather than guessed; nothing else changes, and the checkout session screen never looked one up. A host that passes `disableCountryLookup` drops the line — the behaviour it asked for is now the only behaviour. `api.country.is` can come out of the `connect-src` in your Content Security Policy.
+- **Breaking:** the checkout no longer looks a missing country up at `api.country.is`, and the `disableCountryLookup` option that switched that off is gone from the mount configuration and from every element's attributes. It was the one request the SDK made to a host other than Solvimon and the payment gateway, it was on unless a host said otherwise, and it sent the customer's IP to a free third-party service to pre-fill a field the customer picks anyway.
+
+    **What a host sees.** A checkout mounted without `configuration.countryCode` now opens with the billing country empty instead of guessed, and — because the country is what decides which payment methods and which tax apply — it offers no payment methods and shows tax and the total as skeletons until the customer picks one. That is the state such a checkout already reached whenever the lookup failed, was blocked, or had been switched off; it is now the only one. A host that wants the payment step filled in from the start passes `configuration.countryCode`. The checkout session screen never looked a country up, so it is unchanged.
+
+    A host that passes `disableCountryLookup` drops the line — the behaviour it asked for is now the only behaviour. `api.country.is` can come out of the `connect-src` in your Content Security Policy.
 
 ## [0.1.0-alpha.40] - 2026-12-23
 

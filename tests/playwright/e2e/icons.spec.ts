@@ -41,7 +41,8 @@ function renderedIcons(page: Page): Promise<RenderedIcons> {
 }
 
 const screens: [string, (page: Page) => Promise<ApiMock>][] = [
-    ['checkout', mountCheckout],
+    // With a country, so the sprite check reaches the payment methods and not the empty state.
+    ['checkout', (page: Page) => mountCheckout(page, { configuration: { countryCode: 'NL' } })],
     ['customer overview', mountCustomerOverview],
     ['pay invoice', mountPayInvoice],
     ['payment methods management', mountPaymentMethodsManagement],

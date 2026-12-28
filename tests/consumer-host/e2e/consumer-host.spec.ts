@@ -40,7 +40,6 @@ const sessionMocks = (session: Json = aCheckoutSession()) => ({
     updateCheckoutSession: { body: session },
     checkoutSessionPreview: { body: aCheckoutSessionPreview() },
     paymentMethodOptions: { body: paymentMethodOptions() },
-    geoLocation: { body: { ip: '203.0.113.1', country: 'NL' } },
 });
 
 async function open(page: Page, scenario: Scenario, mocks = sessionMocks()): Promise<ApiMock> {

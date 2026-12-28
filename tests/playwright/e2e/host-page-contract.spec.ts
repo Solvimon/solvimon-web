@@ -65,7 +65,9 @@ test.describe('The host page contract', () => {
         await expect(checkout(page).submit).toBeVisible();
         await expect(checkout(page).country).toHaveAttribute('placeholder', 'Billing country');
 
-        // The SDK contacts Solvimon and the payment gateway, and nobody else.
-        expect(api.calls('geoLocation')).toEqual([]);
+        // The SDK contacts Solvimon and the payment gateway, and nobody else. `api.country.is` is
+        // no longer an endpoint the mock knows, so a lookup that came back would be recorded here
+        // — as it would in the `afterEach` of every other spec, which is the real guard.
+        expect(api.unmatchedCalls()).toEqual([]);
     });
 });

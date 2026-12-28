@@ -32,7 +32,6 @@ export interface ScreenOptions {
     apiUrls?: Record<string, string>;
     /** Where a gateway returns to, in place of the page the element is on. */
     returnUrl?: string;
-    /** Stops a form with no country from looking it up, which calls a third party. */
 }
 
 /** Answered for every screen: each one exchanges the portal token before it does anything else. */

@@ -36,11 +36,13 @@ const mountForm = (
         display,
         checkTaxID,
         taxIdValidation,
+        initialState = { country: 'NL' as CountryCode },
     }: {
         isShippingAddressRequired?: boolean;
         display?: CheckoutFormDisplay;
         checkTaxID?: (payload: never) => Promise<never>;
         taxIdValidation?: TaxIdValidationSetting;
+        initialState?: Partial<CheckoutFormState>;
     } = {},
 ) => {
     let result: ReturnType<typeof useCheckoutForm> | undefined;
@@ -48,7 +50,7 @@ const mountForm = (
     const Wrapper = defineComponent({
         setup() {
             result = useCheckoutForm({
-                initialState: { country: 'NL' as CountryCode },
+                initialState,
                 onRequiredFieldChange,
                 isShippingAddressRequired,
                 display,
@@ -148,7 +150,7 @@ describe('useCheckoutForm', () => {
         expect(onRequiredFieldChange).toHaveBeenCalledTimes(1);
     });
 
-    // As when the geolocation fills in the country while the customer types their email.
+    // As when a session or a host patches the country in while the customer types their email.
     it('calls onRequiredFieldChange when the country changes earlier in the debounce window', async () => {
         const onRequiredFieldChange = vi.fn();
         const getResult = mountForm(onRequiredFieldChange);
@@ -166,24 +168,14 @@ describe('useCheckoutForm', () => {
         );
     });
 
-    it('leaves the country empty when the form is given none', async () => {
-        let result: ReturnType<typeof useCheckoutForm> | undefined;
-        mount(
-            defineComponent({
-                setup() {
-                    result = useCheckoutForm({
-                        initialState: {},
-                        onRequiredFieldChange: vi.fn(),
-                        isShippingAddressRequired: true,
-                    });
-                },
-                render: () => h('div'),
-            }),
-        );
-        await flushPromises();
+    it('leaves the country empty when the form is given none', () => {
+        const getResult = mountForm(vi.fn(), {
+            isShippingAddressRequired: true,
+            initialState: {},
+        });
 
-        expect(result!.form.value.country).toBeUndefined();
-        expect(result!.form.value.shippingCountry).toBeUndefined();
+        expect(getResult().form.value.country).toBeUndefined();
+        expect(getResult().form.value.shippingCountry).toBeUndefined();
     });
 
     // The preview is asked for 200ms after the last change; a payment in between would carry the

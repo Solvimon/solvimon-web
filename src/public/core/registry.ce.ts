@@ -115,13 +115,6 @@ function isRegisteredComponentId(id: string): id is RegisteredComponentId {
 }
 
 /**
- * Loads the entry for `viewId`, registers its custom element and resolves to its tag name: the
- * canonical one, or the one a host already registered the element under itself.
- *
- * An unknown id throws synchronously, as it always did — that is a caller's mistake and should
- * surface at the call site rather than inside a rejected promise.
- */
-/**
  * The prefix a host gave, as a custom element name begins. `acme` and `acme-` mean the same thing.
  *
  * Checked here rather than left to `customElements.define`, which would refuse it once per mount
@@ -143,6 +136,13 @@ function readTagPrefix(tagPrefix: string | undefined): string | undefined {
     return `${prefix}-`;
 }
 
+/**
+ * Loads the entry for `viewId`, registers its custom element and resolves to its tag name: the
+ * canonical one, or the one a host already registered the element under itself.
+ *
+ * An unknown id throws synchronously, as it always did — that is a caller's mistake and should
+ * surface at the call site rather than inside a rejected promise.
+ */
 export function ensureCustomElementDefined(
     viewId: string,
     type: 'screen' | 'component',

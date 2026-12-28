@@ -67,10 +67,10 @@ describe('PricingGroupSingleEditor', () => {
         expect(wrapper.props('modelValue')).toEqual(['pric_2']);
     });
 
-    it('leaves the group out of the order when the radio group reports no option', async () => {
+    it('leaves the group out of the order when the radio group reports a non-string', async () => {
         const wrapper = mountEditor({ modelValue: ['pric_other', 'pric_0'] });
 
-        wrapper.findComponent(RadioGroupExtended).vm.$emit('update:modelValue', false);
+        wrapper.findComponent(RadioGroupExtended).vm.$emit('update:modelValue', true);
         await wrapper.vm.$nextTick();
 
         expect(wrapper.props('modelValue')).toEqual(['pric_other']);

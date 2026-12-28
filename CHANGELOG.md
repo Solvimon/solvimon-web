@@ -21,10 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- An add-on group that offers at most one add-on read the ids it has to clear from the pricings it
-  was given when it first rendered. If the plan it was showing changed while the checkout was open
-  and that group came back offering different add-ons, turning one on left the add-on chosen before
-  it in the order, so a group that allows one add-on could send two.
+- An add-on group that offers at most one add-on cleared the order using the add-ons it was given
+  when it first rendered rather than the ones it offers now. If the plan changed while the checkout
+  was open and the group came back offering an add-on the order already held, turning another on
+  left both in the order, so a group that allows one add-on sent two. The mirror case — an add-on
+  the order holds that the group no longer offers — is not addressed here and is tracked separately.
 
 ## [0.1.0-alpha.40] - 2026-12-23
 

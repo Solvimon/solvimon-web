@@ -21,11 +21,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- An add-on group that offers at most one add-on cleared the order using the add-ons it was given
-  when it first rendered rather than the ones it offers now. If the plan changed while the checkout
-  was open and the group came back offering an add-on the order already held, turning another on
-  left both in the order, so a group that allows one add-on sent two. The mirror case — an add-on
-  the order holds that the group no longer offers — is not addressed here and is tracked separately.
+- A group that takes a single choice — an add-on group offering at most one, or a pricing group that
+  takes exactly one — could put two of its pricings in the order. Making way for a new choice meant
+  clearing the pricings the group offers, but a plan can change while the checkout or the manage
+  subscription screen is open, and the editor for a group is kept across that change, so one list of
+  pricings is never enough: a pricing the group has since been given, or one it has since dropped,
+  went uncleared and stayed in the order beside the new choice. A group that allows one pricing then
+  sent two, and the order was priced and charged for both. A group now makes way by dropping every
+  pricing it has offered since the screen opened, so only one of them can reach the order.
 
 ## [0.1.0-alpha.40] - 2026-12-23
 

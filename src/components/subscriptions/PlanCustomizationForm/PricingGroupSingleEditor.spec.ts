@@ -67,6 +67,18 @@ describe('PricingGroupSingleEditor', () => {
         expect(wrapper.props('modelValue')).toEqual(['pric_2']);
     });
 
+    it("replaces the group's earlier pricing after the group stops offering it", async () => {
+        const wrapper = mountEditor({ modelValue: ['pric_other', 'pric_0'] });
+
+        await wrapper.setProps({
+            pricings: [pricing('pric_small', 'Small'), pricing('pric_large', 'Large')],
+        });
+        wrapper.findComponent(RadioGroupExtended).vm.$emit('update:modelValue', 'pric_large');
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.props('modelValue')).toEqual(['pric_other', 'pric_large']);
+    });
+
     it('leaves the group out of the order when the radio group reports a non-string', async () => {
         const wrapper = mountEditor({ modelValue: ['pric_other', 'pric_0'] });
 

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Section, Toggle, useIntl } from '@solvimon/solvimon-ui';
-import { computed, toRef } from 'vue';
+import { toRef } from 'vue';
 import type { Pricing } from '@solvimon/solvimon-types';
 import type { PricingGroupEditorBaseProps } from './PricingGroupEditorBase.types';
 import PricingGroupTitle from './PricingGroupTitle.vue';
 import { usePricingDescription } from './usePricingDescription';
 import PricingGroupContent from './PricingGroupContent.vue';
+import { useGroupSelection } from './useGroupSelection';
 import { getNameFromPricing } from '@/utils/pricing';
 
 const props = defineProps<PricingGroupEditorBaseProps>();
@@ -17,19 +18,12 @@ const { describePricing } = usePricingDescription({
     billingPeriod: toRef(props, 'billingPeriod'),
 });
 
-const groupPricingIds = computed(() => props.pricings.map((pricing) => pricing.id));
+const { selectedId, select } = useGroupSelection(toRef(props, 'pricings'), model);
 
-const isSelected = (pricingId: Pricing['id']) => {
-    return props.modelValue.includes(pricingId);
-};
+const isSelected = (pricingId: Pricing['id']) => selectedId.value === pricingId;
 
 const handleToggle = (pricingId: Pricing['id']) => {
-    if (isSelected(pricingId)) {
-        model.value = model.value.filter((id) => id !== pricingId);
-    } else {
-        const filteredPricingIds = model.value.filter((id) => !groupPricingIds.value.includes(id));
-        model.value = [...filteredPricingIds, pricingId];
-    }
+    select(isSelected(pricingId) ? undefined : pricingId);
 };
 </script>
 

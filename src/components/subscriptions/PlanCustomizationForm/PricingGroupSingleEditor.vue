@@ -11,6 +11,7 @@ import {
 import PricingGroupTitle from './PricingGroupTitle.vue';
 import { usePricingDescription } from './usePricingDescription';
 import type { PricingGroupEditorBaseProps } from './PricingGroupEditorBase.types';
+import { useGroupSelection } from './useGroupSelection';
 import { getNameFromPricing } from '@/utils/pricing';
 import { useViewport } from '@/composables/useViewport';
 
@@ -28,16 +29,11 @@ const { describePricing } = usePricingDescription({
 });
 const { isMobileViewport } = useViewport();
 
-const groupPricingIds = computed(() => props.pricings.map((pricing) => pricing.id));
+const { selectedId, select } = useGroupSelection(toRef(props, 'pricings'), model);
 
 const singleModelValue = computed<string | undefined>({
-    get: () => {
-        return model.value.find((id) => groupPricingIds.value.includes(id)) ?? undefined;
-    },
-    set: (value) => {
-        const filteredPricingIds = model.value.filter((id) => !groupPricingIds.value.includes(id));
-        model.value = value ? [...filteredPricingIds, value] : filteredPricingIds;
-    },
+    get: () => selectedId.value,
+    set: select,
 });
 
 /** `RadioGroupExtended` reports `string | boolean`; only its string options are ever selectable. */

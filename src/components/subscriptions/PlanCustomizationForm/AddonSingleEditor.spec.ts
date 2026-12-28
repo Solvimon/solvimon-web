@@ -75,6 +75,16 @@ describe('AddonSingleEditor', () => {
         expect(wrapper.props('modelValue')).toEqual(['pric_premium_support']);
     });
 
+    it('replaces within the group after the group stops offering the add-on already chosen', async () => {
+        const wrapper = mountEditor(['pric_support']);
+
+        await wrapper.setProps({ pricings: [premiumSupport, enterpriseSupport] });
+        toggles(wrapper)[1]!.vm.$emit('update:modelValue', true);
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.props('modelValue')).toEqual(['pric_enterprise_support']);
+    });
+
     it('names every add-on in the group', () => {
         const wrapper = mountEditor();
 

@@ -69,6 +69,10 @@ describe('sumAmounts', () => {
         expect(sumAmounts(eur('2', '3'), 'EUR').quantity).toBe('5.00');
     });
 
+    it('subtracts a negative quantity', () => {
+        expect(sumAmounts(eur('100.00', '-30.00'), 'EUR').quantity).toBe('70.00');
+    });
+
     it('skips a quantity that is not a number instead of totalling NaN', () => {
         expect(sumAmounts(eur('1.00', 'n/a', '2.00'), 'EUR').quantity).toBe('3.00');
     });

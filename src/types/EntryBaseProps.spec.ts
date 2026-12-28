@@ -20,7 +20,6 @@ const BASE_PROPS = [
     'environment',
     'apiUrls',
     'returnUrl',
-    'disableCountryLookup',
     'locale',
     'dateLocale',
     'messages',

@@ -7,14 +7,6 @@ import type { CheckoutFormState } from './CheckoutForm.types';
 import type { CheckoutFormDisplay } from './CheckoutForm.lib';
 import type { TaxIdValidationSetting } from '@/composables/useTaxIDValidationCheck';
 
-const { mockGetGeoLocation } = vi.hoisted(() => ({
-    mockGetGeoLocation: vi.fn<() => Promise<{ country: string }>>(),
-}));
-
-vi.mock('@/services/geolocation', () => ({
-    createGeoLocationService: vi.fn(() => ({ getGeoLocation: mockGetGeoLocation })),
-}));
-
 vi.mock('@solvimon/solvimon-ui', async () => {
     const actual =
         await vi.importActual<typeof import('@solvimon/solvimon-ui')>('@solvimon/solvimon-ui');
@@ -74,8 +66,6 @@ const mountForm = (
 describe('useCheckoutForm', () => {
     beforeEach(() => {
         vi.useFakeTimers();
-        mockGetGeoLocation.mockReset();
-        mockGetGeoLocation.mockResolvedValue({ country: 'NL' });
     });
 
     afterEach(() => {
@@ -176,67 +166,24 @@ describe('useCheckoutForm', () => {
         );
     });
 
-    describe('country from the geolocation lookup', () => {
-        const mountWithoutCountry = ({ isShippingAddressRequired = false } = {}) => {
-            let result: ReturnType<typeof useCheckoutForm> | undefined;
-            mount(
-                defineComponent({
-                    setup() {
-                        result = useCheckoutForm({
-                            initialState: {},
-                            onRequiredFieldChange: vi.fn(),
-                            isShippingAddressRequired,
-                        });
-                    },
-                    render: () => h('div'),
-                }),
-            );
-            return () => result!;
-        };
+    it('leaves the country empty when the form is given none', async () => {
+        let result: ReturnType<typeof useCheckoutForm> | undefined;
+        mount(
+            defineComponent({
+                setup() {
+                    result = useCheckoutForm({
+                        initialState: {},
+                        onRequiredFieldChange: vi.fn(),
+                        isShippingAddressRequired: true,
+                    });
+                },
+                render: () => h('div'),
+            }),
+        );
+        await flushPromises();
 
-        it('fills in the country it names', async () => {
-            mockGetGeoLocation.mockResolvedValueOnce({ country: 'DE' });
-            const getResult = mountWithoutCountry();
-            await flushPromises();
-
-            expect(getResult().form.value.country).toBe('DE');
-        });
-
-        it('fills in the shipping country too for a shipped order', async () => {
-            mockGetGeoLocation.mockResolvedValueOnce({ country: 'DE' });
-            const getResult = mountWithoutCountry({ isShippingAddressRequired: true });
-            await flushPromises();
-
-            expect(getResult().form.value.shippingCountry).toBe('DE');
-        });
-
-        it('keeps a country the customer picked while it was out', async () => {
-            let answer: (value: { country: string }) => void = () => {};
-            mockGetGeoLocation.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
-            const getResult = mountWithoutCountry();
-
-            getResult().form.value.country = 'FR' as CountryCode;
-            answer({ country: 'DE' });
-            await flushPromises();
-
-            expect(getResult().form.value.country).toBe('FR');
-        });
-
-        it('ignores a country it does not know', async () => {
-            mockGetGeoLocation.mockResolvedValueOnce({ country: 'XX' });
-            const getResult = mountWithoutCountry();
-            await flushPromises();
-
-            expect(getResult().form.value.country).toBeUndefined();
-        });
-
-        it('leaves the country empty when the lookup fails', async () => {
-            mockGetGeoLocation.mockRejectedValueOnce(new TypeError('Failed to fetch'));
-            const getResult = mountWithoutCountry();
-            await flushPromises();
-
-            expect(getResult().form.value.country).toBeUndefined();
-        });
+        expect(result!.form.value.country).toBeUndefined();
+        expect(result!.form.value.shippingCountry).toBeUndefined();
     });
 
     // The preview is asked for 200ms after the last change; a payment in between would carry the

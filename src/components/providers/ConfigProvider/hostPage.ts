@@ -25,10 +25,6 @@ export function readReturnUrl(returnUrl: string | undefined): string | undefined
 }
 
 /** What the element may do to the page it is on, as its host allows. */
-export const readHostPage = (props: {
-    returnUrl?: string;
-    disableCountryLookup?: boolean;
-}): HostPageContract => ({
+export const readHostPage = (props: { returnUrl?: string }): HostPageContract => ({
     returnUrl: readReturnUrl(props.returnUrl),
-    guessCountry: !props.disableCountryLookup,
 });

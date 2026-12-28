@@ -458,13 +458,8 @@ acceptor if both can be used at once.
 
 ### Hosts it contacts
 
-Only Solvimon's own services (see [Routing SDK traffic yourself](#routing-sdk-traffic-yourself)),
-the payment gateway's SDK for the methods you accept, and one other: `api.country.is`, called to
-fill in a country the customer has not chosen. Switch it off and nobody is asked:
-
-```ts
-createSolvimonCore({ environment: 'LIVE', disableCountryLookup: true });
-```
+Only Solvimon's own services (see [Routing SDK traffic yourself](#routing-sdk-traffic-yourself))
+and the payment gateway's SDK for the methods you accept. Nobody else.
 
 ### The origin a payment form runs on
 
@@ -510,14 +505,14 @@ script-src  'self' https://js.stripe.com
 style-src   'self' 'unsafe-inline'
 connect-src 'self' https://api.solvimon.com https://identity.solvimon.com
             https://checkoutshopper-live.adyen.com https://checkoutshopper-live.cdn.adyen.com
-            https://api.stripe.com https://api.country.is
+            https://api.stripe.com
 img-src     'self' data: https://checkoutshopper-live.cdn.adyen.com
 frame-src   'self' blob: https://checkoutshopper-live.adyen.com https://js.stripe.com
 ```
 
 Take out what you do not use: `js.stripe.com` and `api.stripe.com` only with Stripe, the Adyen
-hosts only with Adyen, `api.country.is` unless `disableCountryLookup` is set. `blob:` in
-`frame-src` is the Stripe form, which runs in a frame of its own. On `TEST`, read
+hosts only with Adyen. `blob:` in `frame-src` is the Stripe form, which runs in a frame of its
+own. On `TEST`, read
 `checkoutshopper-test` for `checkoutshopper-live` and `test.api.solvimon.com` for
 `api.solvimon.com`; with your own routing (see
 [Routing SDK traffic yourself](#routing-sdk-traffic-yourself)), read your hosts for Solvimon's.

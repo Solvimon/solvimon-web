@@ -56,16 +56,16 @@ test.describe('The host page contract', () => {
         });
     });
 
-    test('makes no third-party country lookup where the host switched it off', async ({ page }) => {
-        // No country set, which is the only state that makes the SDK look one up.
-        api = await mountCheckout(page, { disableCountryLookup: true });
+    test('makes no third-party country lookup', async ({ page }) => {
+        // No country set, which is the state the SDK used to look one up in.
+        api = await mountCheckout(page);
 
-        // Waited for on the effect the lookup would have had, so this cannot pass by being early:
+        // Waited for on the effect a lookup would have had, so this cannot pass by being early:
         // the country stays empty, where a lookup would have filled it in.
         await expect(checkout(page).submit).toBeVisible();
         await expect(checkout(page).country).toHaveAttribute('placeholder', 'Billing country');
 
-        // `api.country.is` is the one host other than Solvimon the SDK contacts.
+        // The SDK contacts Solvimon and the payment gateway, and nobody else.
         expect(api.calls('geoLocation')).toEqual([]);
     });
 });

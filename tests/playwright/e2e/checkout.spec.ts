@@ -226,37 +226,25 @@ test.describe('Checkout', () => {
             await expect(checkout(page).email).toBeDisabled();
         });
 
-        test('prefills the country and skips the geolocation lookup', async ({ page }) => {
+        test('prefills the country the host named', async ({ page }) => {
             api = await mountLoaded(page);
 
             await expect(checkout(page).country).toHaveAttribute('placeholder', 'Netherlands');
-            expect(api.calls('geoLocation')).toEqual([]);
-        });
-
-        test('falls back to the geolocated country when the host names none', async ({ page }) => {
-            api = await mountCheckout(page, {
-                configuration: { email: 'customer@example.com' },
-                mocks: { geoLocation: { body: { ip: '203.0.113.9', country: 'DE' } } },
-            });
-            await loaded(page);
-
-            await expect(checkout(page).country).toHaveAttribute('placeholder', 'Germany');
-            expect(api.calls('geoLocation').length).toBeGreaterThan(0);
-            expect(api.lastCall('paymentMethodOptions')?.body).toMatchObject({ country: 'DE' });
         });
 
         test('ignores an invalid country code and reports it to the host', async ({ page }) => {
             api = await mountCheckout(page, {
                 configuration: { email: 'customer@example.com', countryCode: 'XX' },
-                mocks: { geoLocation: { body: { ip: '203.0.113.9', country: 'BE' } } },
             });
-            await loaded(page);
 
-            // Dropped rather than passed on, and the country is looked up instead.
-            await expect(checkout(page).country).toHaveAttribute('placeholder', 'Belgium');
+            // Dropped rather than passed on, which leaves the customer to pick one — so the
+            // screen stops where it stops for a checkout the host named no country for at all.
+            await expect(checkout(page).paymentMethodsEmpty).toContainText(
+                'Select your billing country',
+            );
+            await expect(checkout(page).country).toHaveAttribute('placeholder', 'Billing country');
             expect(await logsReported(page)).toContain('error:INVALID_COUNTRY_CODE');
-            expect(api.calls('geoLocation').length).toBeGreaterThan(0);
-            expect(api.lastCall('paymentMethodOptions')?.body).toMatchObject({ country: 'BE' });
+            expect(api.calls('paymentMethodOptions')).toEqual([]);
         });
 
         test('ignores an invalid email and reports it to the host', async ({ page }) => {
@@ -791,8 +779,6 @@ test.describe('Checkout', () => {
         test('asks for a billing country before offering any method', async ({ page }) => {
             api = await mountCheckout(page, {
                 configuration: { email: 'customer@example.com' },
-                // No country configured and no geolocation to fall back on.
-                mocks: { geoLocation: { status: 500, body: {} } },
             });
 
             await expect(checkout(page).paymentMethodsEmpty).toContainText(

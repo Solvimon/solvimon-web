@@ -13,10 +13,6 @@ vi.mock('@/services/customer', () => ({
     createCustomerService: () => ({ checkTaxID: mockCheckTaxID }),
 }));
 
-vi.mock('@/services/geolocation', () => ({
-    createGeoLocationService: () => ({ getGeoLocation: () => new Promise(() => {}) }),
-}));
-
 const mountForm = (
     initialState: Partial<CheckoutFormState>,
     {

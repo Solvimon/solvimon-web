@@ -18,7 +18,11 @@ test.describe('Service base URLs', () => {
 
     test("calls the service URL the host set instead of the environment's", async ({ page }) => {
         // The payment method options are read from the config service, which is the one overridden.
-        api = await mountCheckout(page, { apiUrls: { config: PROXY } });
+        api = await mountCheckout(page, {
+            apiUrls: { config: PROXY },
+            // The options are only read once a country is known, and nothing fills one in.
+            configuration: { countryCode: 'NL' },
+        });
         await expect(checkout(page).submit).toBeVisible();
 
         expect(api.lastCall('paymentMethodOptions')?.url).toContain('sdk-proxy.acme.test');
@@ -27,7 +31,7 @@ test.describe('Service base URLs', () => {
     });
 
     test("calls the environment's own URLs when the host sets none", async ({ page }) => {
-        api = await mountCheckout(page, {});
+        api = await mountCheckout(page, { configuration: { countryCode: 'NL' } });
         await expect(checkout(page).submit).toBeVisible();
 
         // Asserted on the URL that was called, so this cannot pass by the call never happening.

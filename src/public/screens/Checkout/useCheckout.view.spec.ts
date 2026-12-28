@@ -26,7 +26,6 @@ const {
     mockGetFirstPricingPlanScheduleOfType,
     mockGetScheduleCustomizations,
     mockGetQueryParam,
-    mockGetGeoLocation,
     mockWithPreselectedEnabledPricings,
 } = vi.hoisted(() => ({
     mockGetSubscription:
@@ -42,7 +41,6 @@ const {
     mockGetFirstPricingPlanScheduleOfType: vi.fn(),
     mockGetScheduleCustomizations: vi.fn(),
     mockGetQueryParam: vi.fn<(name: string) => string | null>(() => null),
-    mockGetGeoLocation: vi.fn(() => Promise.resolve({ country: 'NL' })),
     mockWithPreselectedEnabledPricings: vi.fn(() => [] as string[]),
 }));
 
@@ -155,10 +153,6 @@ vi.mock('@/utils/adyen', () => ({
 
 vi.mock('@/utils/enabledPricings', () => ({
     withPreselectedEnabledPricings: mockWithPreselectedEnabledPricings,
-}));
-
-vi.mock('@/services/geolocation', () => ({
-    createGeoLocationService: () => ({ getGeoLocation: mockGetGeoLocation }),
 }));
 
 function withSetup<T>(composable: () => T): [T, ReturnType<typeof mount>] {

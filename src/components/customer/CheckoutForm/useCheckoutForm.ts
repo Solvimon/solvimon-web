@@ -1,16 +1,7 @@
-import { isValidCountryCode, objectDiff, useValidation } from '@solvimon/solvimon-ui';
+import { objectDiff, useValidation } from '@solvimon/solvimon-ui';
 import { taxId } from '@solvimon/solvimon-ui/validators';
 import { email, required, requiredIf } from '@vuelidate/validators';
-import {
-    computed,
-    getCurrentInstance,
-    onMounted,
-    ref,
-    toRaw,
-    watch,
-    type MaybeRefOrGetter,
-    toValue,
-} from 'vue';
+import { computed, ref, toRaw, watch, type MaybeRefOrGetter, toValue } from 'vue';
 import type { CheckoutFormState } from './CheckoutForm.types';
 import { addressRules, requiredWhenAsked, shippingRecipientRules } from './addressRules';
 import { useAddressFormats } from './useAddressFormats';
@@ -30,7 +21,6 @@ import {
     type TaxIdValidationSetting,
 } from '@/composables/useTaxIDValidationCheck';
 import type { CustomerService } from '@/services/customer';
-import { createGeoLocationService } from '@/services/geolocation';
 
 export function useCheckoutForm({
     initialState,
@@ -38,7 +28,6 @@ export function useCheckoutForm({
     isShippingAddressRequired,
     display,
     alsoRequired,
-    guessCountry = true,
     checkTaxID,
     taxIdValidation,
 }: {
@@ -49,8 +38,6 @@ export function useCheckoutForm({
     display?: MaybeRefOrGetter<CheckoutFormDisplay | undefined>;
     /** Fields required on top of those the country asks for. */
     alsoRequired?: MaybeRefOrGetter<(keyof CheckoutFormState)[]>;
-    /** Fill in a missing country from the customer's location. */
-    guessCountry?: boolean;
     /** Passed in by the screen: a form made outside `setup()` cannot inject the service itself. */
     checkTaxID?: CustomerService['checkTaxID'];
     /** What the platform asks of this customer's tax id; the subscription it buys says so. */
@@ -155,26 +142,6 @@ export function useCheckoutForm({
         form,
     );
 
-    const geoLocation = createGeoLocationService();
-
-    /** Fills in the country from the customer's location, unless one is already chosen. */
-    const fillCountryFromGeoLocation = async () => {
-        try {
-            const { country } = await geoLocation.getGeoLocation();
-            if (typeof country !== 'string' || !isValidCountryCode(country)) {
-                return;
-            }
-            if (!form.value.country) {
-                form.value.country = country;
-            }
-            if (isShipped.value && !form.value.shippingCountry) {
-                form.value.shippingCountry = country;
-            }
-        } catch {
-            // The customer picks the country instead.
-        }
-    };
-
     /** Fields that change the preview without being required for the customer's country. */
     const previewFields: (keyof CheckoutFormState)[] = [
         'type',
@@ -260,15 +227,6 @@ export function useCheckoutForm({
             handleFormChange(snapshot());
         }
     };
-
-    // A form made after its screen mounted has no mount to wait for.
-    if (guessCountry && getCurrentInstance()) {
-        onMounted(() => {
-            if (!initialState?.country) {
-                void fillCountryFromGeoLocation();
-            }
-        });
-    }
 
     useWatchDebounced(snapshot, handleFormChange, { debounce: 200 });
 

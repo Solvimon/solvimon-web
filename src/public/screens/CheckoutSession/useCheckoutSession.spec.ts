@@ -20,23 +20,16 @@ import type {
 import { providerMockLogger } from '@/test-utils/providerMock';
 import type { CheckoutShippingAddress } from '@/public/screens/Checkout/Checkout.source.types';
 
-const {
-    mockGet,
-    mockUpdate,
-    mockPreview,
-    mockGetGeoLocation,
-    mockRedirect,
-    mockGetOptions,
-    mockDispatch,
-} = vi.hoisted(() => ({
-    mockDispatch: vi.fn(),
-    mockGet: vi.fn(),
-    mockGetGeoLocation: vi.fn(),
-    mockUpdate: vi.fn(),
-    mockPreview: vi.fn(),
-    mockRedirect: vi.fn(),
-    mockGetOptions: vi.fn(),
-}));
+const { mockGet, mockUpdate, mockPreview, mockRedirect, mockGetOptions, mockDispatch } = vi.hoisted(
+    () => ({
+        mockDispatch: vi.fn(),
+        mockGet: vi.fn(),
+        mockUpdate: vi.fn(),
+        mockPreview: vi.fn(),
+        mockRedirect: vi.fn(),
+        mockGetOptions: vi.fn(),
+    }),
+);
 
 vi.mock('@/components/providers/HostElementProvider/composables/useHostEvent', () => ({
     useHostEvent: () => ({ dispatch: mockDispatch, componentName: 'solvimon-checkout-session' }),
@@ -62,10 +55,6 @@ vi.mock('@/services/checkoutSessions', async (importOriginal) => ({
         updateCheckoutSession: mockUpdate,
         previewCheckoutSession: mockPreview,
     }),
-}));
-
-vi.mock('@/services/geolocation', () => ({
-    createGeoLocationService: () => ({ getGeoLocation: mockGetGeoLocation }),
 }));
 
 const PORTAL_URL_ID = 'purl_1';
@@ -201,7 +190,6 @@ describe('useCheckoutSession', () => {
         mockGet.mockReset().mockResolvedValue(portalUrl());
         mockUpdate.mockReset();
         mockPreview.mockReset().mockResolvedValue(previewOf(1));
-        mockGetGeoLocation.mockReset().mockRejectedValue(new Error('none'));
         mockRedirect.mockReset();
         mockGetOptions.mockReset().mockResolvedValue([]);
         mockDispatch.mockReset().mockReturnValue(true);
@@ -1245,15 +1233,13 @@ describe('useCheckoutSession', () => {
             expect(formsOf(result)[0].title).toBeUndefined();
         });
 
-        it('does not guess the country of a customer without one, so nothing is patched', async () => {
-            mockGetGeoLocation.mockResolvedValue({ ip: '127.0.0.1', country: 'DE' });
+        it('leaves the country of a customer without one empty, so nothing is patched', async () => {
             mockGet.mockResolvedValue(
                 portalUrl({ customers: [organizationCustomer({ legal_name: 'Acme' })] }),
             );
             const { source } = await loaded();
             await settleEdits();
 
-            expect(mockGetGeoLocation).not.toHaveBeenCalled();
             expect(source.checkoutForm.form.value.country).toBeUndefined();
             expect(mockUpdate).not.toHaveBeenCalled();
         });

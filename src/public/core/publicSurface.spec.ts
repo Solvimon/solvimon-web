@@ -26,7 +26,13 @@ const readme = read('README.md');
 const exportedNames = (source: string) =>
     [...source.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}/g)]
         .flatMap((match) => match[1].split(','))
-        .map((name) => name.trim().replace(/^type\s+/, ''))
+        // `A as B` exports B, which is the name a host imports and the one to compare.
+        .map((name) =>
+            name
+                .trim()
+                .replace(/^type\s+/, '')
+                .replace(/.*\s+as\s+/, ''),
+        )
         .filter(Boolean)
         .sort();
 

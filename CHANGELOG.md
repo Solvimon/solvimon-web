@@ -19,6 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
     A host that passes `disableCountryLookup` drops the line — the behaviour it asked for is now the only behaviour. `api.country.is` can come out of the `connect-src` in your Content Security Policy.
 
+### Fixed
+
+- An add-on group that offers at most one add-on read the ids it has to clear from the pricings it
+  was given when it first rendered. If the plan it was showing changed while the checkout was open
+  and that group came back offering different add-ons, turning one on left the add-on chosen before
+  it in the order, so a group that allows one add-on could send two.
+
 ## [0.1.0-alpha.40] - 2026-12-23
 
 ### Fixed

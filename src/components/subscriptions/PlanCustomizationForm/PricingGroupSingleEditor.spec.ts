@@ -77,7 +77,7 @@ describe('PricingGroupSingleEditor', () => {
     });
 
     it('offers a dropdown instead once the group has more than three pricings', async () => {
-        const wrapper = mountEditor({ pricings: sizes(5) });
+        const wrapper = mountEditor({ pricings: sizes(4) });
 
         expect(wrapper.findComponent(RadioGroupExtended).exists()).toBe(false);
         expect(wrapper.findComponent(SelectExtended).props('options')).toEqual([
@@ -85,7 +85,6 @@ describe('PricingGroupSingleEditor', () => {
             { label: 'Size 1', value: 'pric_1', subLabel: 'pric_1/mo' },
             { label: 'Size 2', value: 'pric_2', subLabel: 'pric_2/mo' },
             { label: 'Size 3', value: 'pric_3', subLabel: 'pric_3/mo' },
-            { label: 'Size 4', value: 'pric_4', subLabel: 'pric_4/mo' },
         ]);
 
         wrapper.findComponent(SelectExtended).vm.$emit('update:singleModelValue', 'pric_3');
@@ -95,7 +94,7 @@ describe('PricingGroupSingleEditor', () => {
     });
 
     it("drops the group's pricing when the dropdown is cleared", async () => {
-        const wrapper = mountEditor({ pricings: sizes(5), modelValue: ['pric_other', 'pric_3'] });
+        const wrapper = mountEditor({ pricings: sizes(4), modelValue: ['pric_other', 'pric_3'] });
 
         wrapper.findComponent(SelectExtended).vm.$emit('update:singleModelValue', null);
         await wrapper.vm.$nextTick();
@@ -104,6 +103,12 @@ describe('PricingGroupSingleEditor', () => {
     });
 
     it('offers a range input once the group has more than six pricings', async () => {
+        expect(
+            mountEditor({ pricings: sizes(6) })
+                .findComponent(SelectExtended)
+                .exists(),
+        ).toBe(true);
+
         const wrapper = mountEditor({ pricings: sizes(7) });
 
         expect(wrapper.findComponent(SelectExtended).exists()).toBe(false);

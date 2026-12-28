@@ -1,5 +1,5 @@
 import type { Amount } from '@solvimon/solvimon-types';
-import { getCurrencyDecimals, toMinorUnitAmount } from './amount';
+import { getCurrencyDecimals, sumAmounts, toMinorUnitAmount } from './amount';
 
 describe('toMinorUnitAmount', () => {
     it('should transform USD amount correctly', () => {
@@ -50,5 +50,34 @@ describe('getCurrencyDecimals', () => {
 
     it.each([undefined, '', 'coins'])('falls back to cents for %p', (currency) => {
         expect(getCurrencyDecimals(currency)).toBe(2);
+    });
+});
+
+describe('sumAmounts', () => {
+    const eur = (...quantities: string[]): Amount[] =>
+        quantities.map((quantity) => ({ quantity, currency: 'EUR' }));
+
+    it('adds tenths without floating-point drift', () => {
+        expect(sumAmounts(eur('0.1', '0.2'), 'EUR').quantity).toBe('0.30');
+    });
+
+    it('keeps the decimals of the longest quantity', () => {
+        expect(sumAmounts(eur('1.25', '0.0001'), 'EUR').quantity).toBe('1.2501');
+    });
+
+    it('pads a whole total to cents', () => {
+        expect(sumAmounts(eur('2', '3'), 'EUR').quantity).toBe('5.00');
+    });
+
+    it('skips a quantity that is not a number instead of totalling NaN', () => {
+        expect(sumAmounts(eur('1.00', 'n/a', '2.00'), 'EUR').quantity).toBe('3.00');
+    });
+
+    it('totals an empty list to zero', () => {
+        expect(sumAmounts([], 'EUR').quantity).toBe('0.00');
+    });
+
+    it('returns the currency it was given, not the one on the amounts', () => {
+        expect(sumAmounts(eur('1.00'), 'JPY').currency).toBe('JPY');
     });
 });

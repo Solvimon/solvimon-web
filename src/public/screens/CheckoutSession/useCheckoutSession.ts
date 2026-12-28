@@ -270,8 +270,6 @@ export function useCheckoutSession({ portalUrlId }: { portalUrlId: string }) {
             // The subscription this customer buys, which arrives with the session.
             taxIdValidation: () => readTaxIdValidation(subscriptionOf(index)),
             alsoRequired: () => missingFormFields.value[index] ?? [],
-            // A guess would be saved into the merchant's session as the customer's country.
-            guessCountry: false,
         });
 
     /** One form per customer, in session order; the first also holds the quantities. */

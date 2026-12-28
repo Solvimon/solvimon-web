@@ -95,7 +95,7 @@ export const ENDPOINTS = {
     payments: { method: 'GET', path: '/v1/portal/payments' },
     authorizePayment: { method: 'POST', path: '/v1/portal/payments/authorize' },
     verifyPaymentDetails: { method: 'POST', path: '/v1/portal/payments/verify-details' },
-    /** Third party: `useCheckoutForm` guesses the country when the host names none. */
+    /** Third party the SDK no longer calls; kept so a test can prove it stays that way. */
     geoLocation: { method: 'GET', host: 'api.country.is' },
     /** Third party: stubbed in place of the real Stripe.js. See `stripe-stub.ts`. */
     stripeScript: { method: 'GET', host: 'js.stripe.com' },

@@ -3,7 +3,7 @@ import { CONFIG_INJECTION_KEY } from '@/components/providers/ConfigProvider/Conf
 import type { HostPageContract } from '@/components/providers/ConfigProvider/ConfigProvider.types';
 
 /** What the SDK does to the page where its host has said nothing. */
-const DEFAULTS: HostPageContract = { guessCountry: true };
+const DEFAULTS: HostPageContract = {};
 
 /**
  * What this element may do to the page it is on. Unlike the service URLs beside it, every part of

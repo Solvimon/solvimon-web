@@ -32,8 +32,10 @@ describe('readReturnUrl', () => {
 });
 
 describe('readHostPage', () => {
-    it('looks the country up unless the host said not to', () => {
-        expect(readHostPage({}).guessCountry).toBe(true);
-        expect(readHostPage({ disableCountryLookup: true }).guessCountry).toBe(false);
+    it('carries the return url through, and nothing else', () => {
+        expect(readHostPage({ returnUrl: 'https://shop.test/back' })).toStrictEqual({
+            returnUrl: 'https://shop.test/back',
+        });
+        expect(readHostPage({})).toStrictEqual({ returnUrl: undefined });
     });
 });

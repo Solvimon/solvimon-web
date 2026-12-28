@@ -231,7 +231,6 @@ test.describe('How a host puts the element on the page', () => {
         subscription: { body: aSubscription() },
         invoicePreview: { body: anInvoicePreview({ total: '20.00' }) },
         paymentMethodOptions: { body: paymentMethodOptions({}) },
-        geoLocation: { body: { ip: '203.0.113.1', country: 'NL' } },
     };
 
     test('createScreen mounts the checkout under the tag the host defined it as', async ({

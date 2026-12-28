@@ -25,7 +25,6 @@ const missingProperties = computed(() =>
         :environment="entry.environment"
         :api-urls="entry.apiUrls"
         :return-url="entry.returnUrl"
-        :disable-country-lookup="entry.disableCountryLookup"
         :locale="entry.locale"
         :date-locale="entry.dateLocale"
         :messages="entry.messages"

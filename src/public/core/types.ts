@@ -56,17 +56,6 @@ export interface SharedSolvimonMountConfig {
      * read them. Leave it out and the element returns to the page it is on.
      */
     returnUrl?: string;
-    /**
-     * Stops a form with no country set from looking the customer's up, which calls `api.country.is`
-     * — the one request the SDK makes to a host other than Solvimon. The customer then picks a
-     * country themselves.
-     *
-     * Phrased as the thing being switched off because an element takes it as an attribute too, and
-     * an absent boolean attribute is `false`: a flag that had to be set to keep today's behaviour
-     * would quietly change it for every host that never named it.
-     * @default false
-     */
-    disableCountryLookup?: boolean;
     locale?: string;
     dateLocale?: string;
     messages?: IntlMessages;

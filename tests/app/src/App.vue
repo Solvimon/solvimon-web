@@ -27,7 +27,6 @@ interface TestConfig {
     apiUrls?: Record<string, string>;
     /** What the element may do to the page it is on, as a host sets it. */
     returnUrl?: string;
-    disableCountryLookup?: boolean;
 }
 
 /** What the tests read back, so the host side of the contract can be asserted on too. */
@@ -109,7 +108,6 @@ const solvimon = createSolvimonCore({
     environment: (testConfig?.environment ?? 'DEV') as unknown as Environment,
     ...(testConfig?.apiUrls ? { apiUrls: testConfig.apiUrls } : {}),
     ...(testConfig?.returnUrl ? { returnUrl: testConfig.returnUrl } : {}),
-    ...(testConfig?.disableCountryLookup ? { disableCountryLookup: true } : {}),
     locale: testConfig?.locale ?? 'en-US',
     logLevel: 'info',
     onLog: handleLog,

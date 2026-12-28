@@ -79,7 +79,6 @@ function defaultMocks(options: MountOptions): Partial<Record<EndpointName, Respo
             };
         },
         paymentMethodOptions: { body: paymentMethodOptions({ gateways: options.gateways }) },
-        geoLocation: { body: { ip: '203.0.113.1', country: 'NL' } },
     };
 }
 

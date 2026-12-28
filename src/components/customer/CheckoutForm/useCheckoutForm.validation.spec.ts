@@ -7,10 +7,6 @@ const { mockTaxIdValidator } = vi.hoisted(() => ({
     mockTaxIdValidator: vi.fn((value: unknown) => !value || value === 'NL863950310B01'),
 }));
 
-vi.mock('@/services/geolocation', () => ({
-    createGeoLocationService: vi.fn(() => ({ getGeoLocation: vi.fn(() => new Promise(() => {})) })),
-}));
-
 vi.mock('@solvimon/solvimon-ui/validators', () => ({
     taxId: { $validator: mockTaxIdValidator, $message: 'Invalid tax ID' },
 }));

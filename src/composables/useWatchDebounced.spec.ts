@@ -4,7 +4,7 @@ import { useWatchDebounced } from './useWatchDebounced';
 
 const mountWithSource = <T>(
     source: () => T,
-    callback: (value: T, oldValue: T) => void,
+    callback: (value: T) => void,
     debounce: MaybeRefOrGetter<number> = 200,
 ) => {
     const Wrapper = defineComponent({
@@ -37,7 +37,7 @@ describe('useWatchDebounced', () => {
         expect(callback).not.toHaveBeenCalled();
     });
 
-    it('calls the callback with the new and old value after the debounce delay', async () => {
+    it('calls the callback with the new value after the debounce delay', async () => {
         const callback = vi.fn();
         const source = ref(0);
 
@@ -48,7 +48,7 @@ describe('useWatchDebounced', () => {
         vi.advanceTimersByTime(200);
 
         expect(callback).toHaveBeenCalledOnce();
-        expect(callback).toHaveBeenCalledWith(1, 0);
+        expect(callback).toHaveBeenCalledWith(1);
     });
 
     it('debounces multiple rapid changes into a single callback call', async () => {
@@ -67,7 +67,7 @@ describe('useWatchDebounced', () => {
         vi.advanceTimersByTime(200);
 
         expect(callback).toHaveBeenCalledOnce();
-        expect(callback).toHaveBeenCalledWith(3, 2);
+        expect(callback).toHaveBeenCalledWith(3);
     });
 
     it('calls the callback again for a second change after the first debounce settles', async () => {
@@ -85,7 +85,7 @@ describe('useWatchDebounced', () => {
         vi.advanceTimersByTime(200);
 
         expect(callback).toHaveBeenCalledTimes(2);
-        expect(callback).toHaveBeenNthCalledWith(2, 2, 1);
+        expect(callback).toHaveBeenNthCalledWith(2, 2);
     });
 
     it('calls back straight away, without a timer, when the delay is 0', async () => {
@@ -97,7 +97,7 @@ describe('useWatchDebounced', () => {
         source.value = 1;
         await nextTick();
 
-        expect(callback).toHaveBeenCalledWith(1, 0);
+        expect(callback).toHaveBeenCalledWith(1);
         expect(vi.getTimerCount()).toBe(0);
     });
 

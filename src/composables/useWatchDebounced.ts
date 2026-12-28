@@ -2,7 +2,7 @@ import { onScopeDispose, toValue, watch, type MaybeRefOrGetter, type WatchSource
 
 export function useWatchDebounced<T>(
     source: WatchSource<T>,
-    callback: (value: T, oldValue: T) => void,
+    callback: (value: T) => void,
     options: {
         debounce: MaybeRefOrGetter<number>;
         deep?: boolean;
@@ -12,17 +12,17 @@ export function useWatchDebounced<T>(
 
     watch(
         source,
-        (value, oldValue) => {
+        (value) => {
             clearTimeout(timer);
 
             const delay = toValue(options.debounce);
 
             if (delay <= 0) {
-                callback(value, oldValue);
+                callback(value);
                 return;
             }
 
-            timer = setTimeout(() => callback(value, oldValue), delay);
+            timer = setTimeout(() => callback(value), delay);
         },
         { deep: options.deep },
     );

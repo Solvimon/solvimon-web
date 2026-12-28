@@ -18,6 +18,15 @@ export type {
     RegisteredScreenId,
     RegisteredComponentId,
     ActionRequestDetail,
+    ActionRequestDetailAddPaymentMethod,
+    ActionRequestDetailEditBillingInformation,
+    ActionRequestDetailManageSubscription,
+    ActionRequestDetailPayInvoice,
+    ActionRequestDetailViewAllPaymentMethods,
+    ActionRequestDetailViewCustomerOverview,
+    ActionRequestDetailViewAllSubscriptions,
+    ActionRequestDetailViewInvoice,
+    ActionRequestDetailViewSubscriptionDetails,
     ActionRequestEvent,
     Amount,
     CheckoutPagePortalUrl,
@@ -44,6 +53,11 @@ export type {
     PaymentAcceptorsConfiguration,
     SubscriptionPaymentAcceptorsConfiguration,
     ExperimentalFeature,
+    LogEntry,
+    LogLevel,
+    LogSink,
+    ErrorCode,
+    WarnCode,
 } from './public/core';
 
 export { defineSolvimonCheckout } from './public/screens/Checkout/Checkout.entry.ce';

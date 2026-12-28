@@ -33,7 +33,7 @@ import type { SolvimonPaymentMethodsManagementEntryProps } from '@/public/screen
  * Shared configuration passed to all mounted Solvimon components and screens.
  * Extends the base entry props (environment, locale, branding, etc.).
  */
-export interface SharedSolvimonMountConfig {
+export interface SolvimonMountConfig {
     /** The Solvimon environment the portal object belongs to. An element without one renders nothing. */
     environment: Environment;
     /**
@@ -65,8 +65,6 @@ export interface SharedSolvimonMountConfig {
     branding?: SolvimonBranding;
     cssOverrides?: string | string[];
 }
-
-export type SolvimonMountConfig = SharedSolvimonMountConfig;
 
 /**
  * How a mount ended. `attached` says the element is in the container, not that it has its data —

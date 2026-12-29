@@ -40,6 +40,12 @@ const pricingGroups = computed(() =>
     getPricingGroupsFromExtendedPricingPlanSubscription(props.subscription),
 );
 
+// `pricings` holds the categories' own pricings; a group's are only on the group.
+const planPricingIds = computed(() => [
+    ...pricings.value.map(({ id }) => id),
+    ...pricingGroups.value.flatMap((group) => group.pricings.map(({ id }) => id)),
+]);
+
 // An add-on's seats and units are set by its own editor, so the plan's steppers leave them out.
 const quantityAddons = computed(() =>
     getQuantityAddons(props.subscription, [
@@ -118,6 +124,7 @@ const planUnitsModel = planValuesModel(unitsModel);
                     class="sv-plan-customization__group"
                     :group-name="pricingGroup.name"
                     :pricings="pricingGroup.pricings"
+                    :plan-pricing-ids="planPricingIds"
                     :billing-period="billingPeriod"
                     :currency="currency"
                 />
@@ -131,6 +138,7 @@ const planUnitsModel = planValuesModel(unitsModel);
                     class="sv-plan-customization__group"
                     :group-name="pricingGroup.name"
                     :pricings="pricingGroup.pricings"
+                    :plan-pricing-ids="planPricingIds"
                     :billing-period="billingPeriod"
                     :currency="currency"
                 />

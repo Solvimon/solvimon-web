@@ -12,16 +12,28 @@ import type { Pricing, PricingExtended } from '@solvimon/solvimon-types';
 export function useGroupSelection(
     pricings: Ref<PricingExtended[]>,
     enabledPricingIds: Ref<Pricing['id'][]>,
+    planPricingIds?: Ref<Pricing['id'][] | undefined>,
 ) {
     const offeredIds = new Set<Pricing['id']>();
     watch(pricings, (value) => value.forEach(({ id }) => offeredIds.add(id)), { immediate: true });
 
+    const offers = (pricingId: Pricing['id']) =>
+        pricings.value.some((pricing) => pricing.id === pricingId);
+
+    /**
+     * A pricing this group has offered and still answers for. One it has dropped that the plan now
+     * offers elsewhere belongs to the group holding it, which clears it when its own choice moves.
+     */
+    const isOwn = (pricingId: Pricing['id']) =>
+        offeredIds.has(pricingId) &&
+        (offers(pricingId) || !planPricingIds?.value?.includes(pricingId));
+
     const selectedId = computed<Pricing['id'] | undefined>(() =>
-        enabledPricingIds.value.find((id) => pricings.value.some((pricing) => pricing.id === id)),
+        enabledPricingIds.value.find(offers),
     );
 
     const select = (pricingId?: Pricing['id']) => {
-        const otherGroups = enabledPricingIds.value.filter((id) => !offeredIds.has(id));
+        const otherGroups = enabledPricingIds.value.filter((id) => !isOwn(id));
         enabledPricingIds.value = pricingId ? [...otherGroups, pricingId] : otherGroups;
     };
 

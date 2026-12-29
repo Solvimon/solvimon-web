@@ -19,10 +19,11 @@ const support = addon('pric_support', 'Support');
 const premiumSupport = addon('pric_premium_support', 'Premium support');
 const enterpriseSupport = addon('pric_enterprise_support', 'Enterprise support');
 
-const mountEditor = (modelValue: string[] = []) => {
+const mountEditor = (modelValue: string[] = [], planPricingIds?: string[]) => {
     const wrapper = mount(AddonSingleEditor, {
         props: {
             pricings: [support, premiumSupport],
+            planPricingIds,
             groupName: 'Support',
             billingPeriod: { type: 'MONTH' as const, value: 1 },
             currency: 'EUR',
@@ -83,6 +84,19 @@ describe('AddonSingleEditor', () => {
         await wrapper.vm.$nextTick();
 
         expect(wrapper.props('modelValue')).toEqual(['pric_enterprise_support']);
+    });
+
+    it('leaves an add-on the group has given up to another group in the order', async () => {
+        const wrapper = mountEditor(
+            ['pric_support'],
+            ['pric_support', 'pric_premium_support', 'pric_enterprise_support'],
+        );
+
+        await wrapper.setProps({ pricings: [premiumSupport, enterpriseSupport] });
+        toggles(wrapper)[1]!.vm.$emit('update:modelValue', true);
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.props('modelValue')).toEqual(['pric_support', 'pric_enterprise_support']);
     });
 
     it('names every add-on in the group', () => {

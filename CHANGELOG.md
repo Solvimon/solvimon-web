@@ -28,7 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   pricings is never enough: a pricing the group has since been given, or one it has since dropped,
   went uncleared and stayed in the order beside the new choice. A group that allows one pricing then
   sent two, and the order was priced and charged for both. A group now makes way by dropping every
-  pricing it has offered since the screen opened, so only one of them can reach the order.
+  pricing it has offered since the screen opened, so only one of them can reach the order, leaving
+  alone one that has since moved to another group, which answers for it now.
 
 ## [0.1.0-alpha.40] - 2026-12-23
 

@@ -28,12 +28,12 @@ const checkedIds = computed<string[]>({
     get: () => selectedIds.value,
     /**
      * The group needs one of its pricings enabled — the API refuses a schedule that enables none of
-     * it — so taking the last one off is not a choice the customer has, and the box stays ticked
-     * rather than the order being sent and bounced.
+     * it — so taking the last one off is not a choice the customer has and the selection stands.
+     *
+     * It is written back rather than dropped: the checkbox has already toggled itself off in the
+     * DOM by the time this runs, and only a write puts it back in step with the order.
      */
-    set: (value) => {
-        if (value.length) selectMany(value);
-    },
+    set: (value) => selectMany(value.length ? value : selectedIds.value),
 });
 
 const options = computed(() =>

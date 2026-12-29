@@ -449,6 +449,10 @@ function publishDeclarations(): Plugin {
             'g',
         );
 
+    /** Matches a declaration taking anything at all from `pkg`, whatever shape the statement has. */
+    const takenFrom = (pkg: string) =>
+        new RegExp(`from\\s+'${pkg.replace(/[/.-]/g, '\\$&')}'`, 'g');
+
     /**
      * TypeScript writes `vue` as a path into `node_modules` because `tsconfig.json` maps it there,
      * and that path does not exist in a consumer's tree. Point it back at the bare package, which
@@ -546,12 +550,29 @@ function publishDeclarations(): Plugin {
 
         // The whole tree, the copy included: two of the package's own modules import from its
         // barrel rather than from a sibling, so they name types the SDK does not.
+        //
+        // Counted as well as collected. The trim can only see what a named import or re-export
+        // spells out, so an `export * from` or a namespace import would leave its types looking
+        // unused and they would be dropped — from a build that otherwise says it succeeded, since
+        // what proves the published types whole is `types:check-consumer`, a separate job. A line
+        // taking something from the package in any other shape stops the build here instead.
         const used = new Set<string>();
+        let named = 0;
+        let taken = 0;
         eachDeclaration(treeRoot, (source) => {
             for (const [, , names] of source.matchAll(namedTypesFrom(PRIVATE_TYPES_PACKAGE))) {
                 for (const name of importedNames(names)) used.add(name);
+                named += 1;
             }
+            taken += source.match(takenFrom(PRIVATE_TYPES_PACKAGE))?.length ?? 0;
         });
+
+        if (taken !== named || used.size === 0) {
+            throw new Error(
+                `${named} of ${taken} lines taking types from ${PRIVATE_TYPES_PACKAGE} are named imports or re-exports. ` +
+                    'Only those can be trimmed against; teach trimVendoredTypes the other shape before using it.',
+            );
+        }
 
         const sources = new Map<string, string>();
         eachDeclaration(vendorDir, (source, file) => sources.set(file, source));

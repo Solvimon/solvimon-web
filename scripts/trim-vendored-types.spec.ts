@@ -89,6 +89,22 @@ describe('trimVendoredTypes', () => {
         expect(files['types/Order.d.ts']).toContain("import type { Amount } from '../index';");
     });
 
+    it('leaves an import and a re-export from outside the package alone', () => {
+        const { files } = trim(
+            {
+                'index.d.ts': "export * from './types/Order';\n",
+                'types/Order.d.ts':
+                    "import type { ResultCode } from '@adyen/adyen-web';\nexport * from '@adyen/adyen-web';\nexport interface Order {\n    result: ResultCode;\n}\n",
+            },
+            ['Order'],
+        );
+
+        expect(files['types/Order.d.ts']).toContain(
+            "import type { ResultCode } from '@adyen/adyen-web';",
+        );
+        expect(files['types/Order.d.ts']).toContain("export * from '@adyen/adyen-web';");
+    });
+
     it('reports a name the SDK imports that the package exports nowhere', () => {
         const { unresolved } = trim(
             {

@@ -251,6 +251,15 @@ jobs:
             - run: npm run build
             - name: Check the bundle names no internal infrastructure
               run: npm run bundle:check-contents
+            # Handed to node-floor, which runs the entries on the oldest Node `engines` allows
+            # and so cannot share this job's version. After the contents check, never before:
+            # this repository is public, so its artifacts are too, and a dist that names internal
+            # infrastructure must not leave the runner.
+            - uses: actions/upload-artifact@v6
+              with:
+                  name: dist
+                  path: dist
+                  retention-days: 1
             - name: Check nothing can publish with a token beside trusted publishing
               run: npm run publish:check-lockdown
             - name: Check the published types reach no unresolvable private types
@@ -274,6 +283,35 @@ jobs:
               run: npm run test:consumer-host:types
             - name: Run a host that is not us against the packed package
               run: npx playwright install --with-deps chromium && npm run test:consumer-host
+
+    # `engines` and the README promise Node 20.19, the release that unflagged `require(esm)`.
+    # Every other job reads .nvmrc, so without this one that floor is never run.
+    node-floor:
+        name: Node Floor
+        needs: build
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v6
+            - name: Read the Node floor from engines
+              id: floor
+              run: |
+                  floor=$(node -p "require('./package.json').engines.node.replace(/^[^0-9]*/, '')")
+                  echo "version=$floor" >> "$GITHUB_OUTPUT"
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: ${{ steps.floor.outputs.version }}
+            # Only `vue` has to resolve, and the cache holds it as plain JavaScript, so the
+            # key may name a Node this job does not run.
+            - uses: actions/cache/restore@v5
+              with:
+                  path: node_modules
+                  key: ${{ runner.os }}-node-modules-${{ hashFiles('package-lock.json', '.nvmrc') }}
+            - uses: actions/download-artifact@v6
+              with:
+                  name: dist
+                  path: dist
+            - name: Check every entry loads with require() and touches no browser global
+              run: npm run check-entry-imports
 
     translations-report:
         name: Translation Coverage Report

@@ -38,6 +38,7 @@
         "build:internal": "SOLVIMON_INTERNAL_ENVIRONMENTS=1 npm run build -- --mode development",
         "bundle:check-contents": "node ./scripts/ci/check-bundle-contents.mjs",
         "changelog:check": "node scripts/check-changelog.mjs",
+        "check-entry-imports": "node ./scripts/ci/check-entry-imports.mjs",
         "dev": "npm run watch",
         "format": "prettier --write .",
         "format:check": "prettier --check .",

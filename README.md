@@ -17,6 +17,29 @@ The package is published as ES modules only. Bundlers load it as is, and so does
 Node 20.19 or later. A Jest setup that does not transform ES modules needs
 `@solvimon/solvimon-web` added to its `transformIgnorePatterns` exceptions.
 
+### Supported browsers
+
+| Browser      | Works | Looks as designed |
+| ------------ | ----- | ----------------- |
+| Chrome, Edge | 98    | 111               |
+| Firefox      | 104   | 121               |
+| Safari, iOS  | 15.4  | 16.2              |
+
+**Works** is the floor the bundle is compiled to and the oldest browser that runs it. Below it the
+SDK does not degrade gracefully — it is not a progressive enhancement layer, and a checkout that
+half-renders is worse than one that does not. Keep a host page's own fallback in front of the
+elements if it has to serve older browsers. Raising this floor is a breaking change, so it is
+announced in the CHANGELOG like any other.
+
+**Looks as designed** is higher because the stylesheet uses CSS a browser simply ignores when it
+does not know it — `color-mix()`, `@container` and `:has()`. Between the two columns the elements
+work and the flow completes; some colours fall back and a few grids stay single-column.
+
+Two newer features are used where they exist and fall back where they do not, so neither raises
+either column: constructed stylesheets (Safari 16.4) fall back to a `<style>` element per shadow
+root, and `crypto.randomUUID` (secure contexts only) falls back to the SDK's own v4 generator,
+which matters on a host served over plain `http`.
+
 ## Requirements
 
 Every component requires at minimum:

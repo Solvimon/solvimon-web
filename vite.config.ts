@@ -257,6 +257,21 @@ export default defineConfig(({ mode }) => {
         esbuild: { drop: isProduction ? PRODUCTION_DROPS : [] },
         build: {
             minify: 'esbuild',
+            /**
+             * The browsers the SDK supports, pinned rather than left to Vite's default so a Vite
+             * major cannot move it silently. It is the floor the bundle already has, measured
+             * against `dist` rather than `src` because a dependency's calls ship too:
+             * `structuredClone` sets Safari 15.4 and Chrome 98, and `Array.prototype.findLast` —
+             * reached only from `@solvimon/solvimon-ui`, not from this package — sets Firefox 104.
+             *
+             * Raising it is a breaking change for hosts, so it belongs in the CHANGELOG and the
+             * README's support table together.
+             *
+             * esbuild enforces only the syntax half, and only over what it compiles. A newer *API*,
+             * from here or from a dependency, compiles fine and fails in the browser. Re-measure
+             * `dist` when changing this, rather than reading `src`.
+             */
+            target: ['chrome98', 'edge98', 'firefox104', 'safari15.4'],
             outDir: fileURLToPath(new URL('./dist', import.meta.url)),
             chunkSizeWarningLimit: 1000,
             lib: {

@@ -79,6 +79,9 @@ describe('PricingGroupMultipleEditor', () => {
 
         expect(wrapper.props('modelValue')).toEqual(['pric_other', 'pric_0']);
         expect(checkboxes(wrapper).props('modelValue')).toEqual(['pric_0']);
+        // The box has already toggled itself off; the selection is written back, not dropped, or
+        // the checkbox and the order disagree about what the customer is buying.
+        expect(wrapper.emitted('update:modelValue')).toHaveLength(1);
     });
 
     it('leaves a pricing the group has given up to another group in the order', async () => {

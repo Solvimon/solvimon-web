@@ -16,7 +16,11 @@ import { dirname, resolve } from 'path';
  * declaration this drops while something still names it fails the build.
  */
 
-/** The name a statement declares, or `undefined` for one that declares nothing (an import, a re-export). */
+/**
+ * The name a statement declares, or `undefined` for one that declares nothing (an import, a
+ * re-export). A `declare const` is read for its first declarator, which is all `tsc` emits; one
+ * declaring several would keep or drop them together, and `types:check-consumer` would say so.
+ */
 function declaredName(statement) {
     if (ts.isVariableStatement(statement)) {
         const [declaration] = statement.declarationList.declarations;
@@ -185,8 +189,11 @@ function trimExport(statement, file, kept, sources) {
     const specifier = statement.moduleSpecifier;
     if (!specifier || !ts.isStringLiteral(specifier)) return statement.getText();
 
+    // A re-export from outside the package stands, as an import of one does; only a file being
+    // trimmed can lose what is behind it.
     const target = resolveSpecifier(file, specifier.text, sources);
-    if (!target || !kept.has(target)) return undefined;
+    if (!target) return statement.getText();
+    if (!kept.has(target)) return undefined;
 
     const clause = statement.exportClause;
     if (!clause || !ts.isNamedExports(clause)) return statement.getText();

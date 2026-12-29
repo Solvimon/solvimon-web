@@ -71,13 +71,14 @@ describe('PricingGroupMultipleEditor', () => {
         expect(wrapper.props('modelValue')).toEqual(['pric_other', 'pric_1']);
     });
 
-    it('keeps the last pricing of the group in the order', async () => {
-        const wrapper = mountEditor({ modelValue: ['pric_other', 'pric_0'] });
+    it('keeps the last pricing of the group in the order, where it already was', async () => {
+        const wrapper = mountEditor({ modelValue: ['pric_0', 'pric_other'] });
 
         checkboxes(wrapper).vm.$emit('update:modelValue', []);
         await wrapper.vm.$nextTick();
 
-        expect(wrapper.props('modelValue')).toEqual(['pric_other', 'pric_0']);
+        // Unmoved: a refusal that reordered the ids would read as a change and preview the invoice.
+        expect(wrapper.props('modelValue')).toEqual(['pric_0', 'pric_other']);
         expect(checkboxes(wrapper).props('modelValue')).toEqual(['pric_0']);
         // The box has already toggled itself off; the selection is written back, not dropped, or
         // the checkbox and the order disagree about what the customer is buying.

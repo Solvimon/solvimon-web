@@ -18,7 +18,11 @@ const { describePricing } = usePricingDescription({
     billingPeriod: toRef(props, 'billingPeriod'),
 });
 
-const { selectedId, select } = useGroupSelection(toRef(props, 'pricings'), model);
+const { selectedId, select } = useGroupSelection(
+    toRef(props, 'pricings'),
+    model,
+    toRef(props, 'planPricingIds'),
+);
 
 const isSelected = (pricingId: Pricing['id']) => selectedId.value === pricingId;
 

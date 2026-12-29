@@ -29,7 +29,11 @@ const { describePricing } = usePricingDescription({
 });
 const { isMobileViewport } = useViewport();
 
-const { selectedId, select } = useGroupSelection(toRef(props, 'pricings'), model);
+const { selectedId, select } = useGroupSelection(
+    toRef(props, 'pricings'),
+    model,
+    toRef(props, 'planPricingIds'),
+);
 
 const singleModelValue = computed<string | undefined>({
     get: () => selectedId.value,

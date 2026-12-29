@@ -23,10 +23,16 @@ const sizes = (count: number) =>
 const mountEditor = ({
     pricings = sizes(3),
     modelValue = [] as string[],
-}: { pricings?: PricingExtended[]; modelValue?: string[] } = {}) => {
+    planPricingIds,
+}: {
+    pricings?: PricingExtended[];
+    modelValue?: string[];
+    planPricingIds?: string[];
+} = {}) => {
     const wrapper = mount(PricingGroupSingleEditor, {
         props: {
             pricings,
+            planPricingIds,
             groupName: 'Plan size',
             billingPeriod: { type: 'MONTH' as const, value: 1 },
             currency: 'EUR',
@@ -77,6 +83,21 @@ describe('PricingGroupSingleEditor', () => {
         await wrapper.vm.$nextTick();
 
         expect(wrapper.props('modelValue')).toEqual(['pric_other', 'pric_large']);
+    });
+
+    it('leaves a pricing the group has given up to another group in the order', async () => {
+        const wrapper = mountEditor({
+            modelValue: ['pric_0'],
+            planPricingIds: ['pric_0', 'pric_1', 'pric_2', 'pric_small', 'pric_large'],
+        });
+
+        await wrapper.setProps({
+            pricings: [pricing('pric_small', 'Small'), pricing('pric_large', 'Large')],
+        });
+        wrapper.findComponent(RadioGroupExtended).vm.$emit('update:modelValue', 'pric_large');
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.props('modelValue')).toEqual(['pric_0', 'pric_large']);
     });
 
     it('leaves the group out of the order when the radio group reports a non-string', async () => {

@@ -9,7 +9,7 @@ import type { ConfigProviderProps } from '@/components/providers/ConfigProvider/
 import type { TranslationProviderProps } from '@/components/providers/TranslationProvider/TranslationProvider.types';
 import type { CssOverridesProviderProps } from '@/components/providers/CssOverridesProvider/CssOverridesProvider.types';
 
-export interface RequiredProviderProps
+export interface ProviderProps
     extends
         Omit<AuthProviderProps, 'token' | 'authentication'>,
         ConfigProviderProps,
@@ -20,7 +20,6 @@ export interface RequiredProviderProps
         Pick<PortalProviderProps, 'allowedPortalTypes' | 'portalObject'>,
         HostElementProviderProps,
         CssOverridesProviderProps {}
-export type ProviderProps = RequiredProviderProps;
 
 export interface ProviderSlots {
     default?: () => unknown;

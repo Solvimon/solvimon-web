@@ -321,9 +321,8 @@ import { AuthStatus } from '../AuthProvider/AuthProvider.lib';
 import { ConfigProviderProps } from '../ConfigProvider/ConfigProvider.types';
 import { TranslationProviderProps } from '../TranslationProvider/TranslationProvider.types';
 import { CssOverridesProviderProps } from '../CssOverridesProvider/CssOverridesProvider.types';
-export interface RequiredProviderProps extends Omit<AuthProviderProps, 'token' | 'authentication'>, ConfigProviderProps, TranslationProviderProps, BrandProviderProps, ExperimentalFeatureProviderProps, LoggerProviderProps, Pick<PortalProviderProps, 'allowedPortalTypes' | 'portalObject'>, HostElementProviderProps, CssOverridesProviderProps {
+export interface ProviderProps extends Omit<AuthProviderProps, 'token' | 'authentication'>, ConfigProviderProps, TranslationProviderProps, BrandProviderProps, ExperimentalFeatureProviderProps, LoggerProviderProps, Pick<PortalProviderProps, 'allowedPortalTypes' | 'portalObject'>, HostElementProviderProps, CssOverridesProviderProps {
 }
-export type ProviderProps = RequiredProviderProps;
 export interface ProviderSlots {
     default?: () => unknown;
     /** `ending` is set when the exchange found the link expired, revoked or closed. */
@@ -1120,8 +1119,10 @@ import { SolvimonPayInvoiceEntryProps } from '../screens/PayInvoice/PayInvoice.e
 import { SolvimonSubscriptionDetailsEntryProps } from '../screens/SubscriptionDetails/SubscriptionDetails.entry.types';
 import { SolvimonPaymentMethodsManagementEntryProps } from '../screens/PaymentMethodsManagement/PaymentMethodsManagement.entry.types';
 /**
- * Shared configuration passed to all mounted Solvimon components and screens.
- * Extends the base entry props (environment, locale, branding, etc.).
+ * The configuration every mounted Solvimon screen and component takes, whatever it renders: the
+ * environment it calls, the locale and messages it renders in, its branding and style overrides,
+ * and where its logs go. What one particular screen or component needs is named by its own entry
+ * props, which sit beside this rather than within it.
  */
 export interface SolvimonMountConfig {
     /** The Solvimon environment the portal object belongs to. An element without one renders nothing. */

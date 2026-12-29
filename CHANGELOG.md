@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `SolvimonMountConfig` is now the interface itself rather than an alias for a second name, `SharedSolvimonMountConfig`, which leaves the published declarations with it. That name was exported from neither the package root nor `/core`, so no host could ever import it — it appeared in the type surface only because the alias dragged it along. The mount configuration keeps every member it had, unchanged, under the name the barrels and the README already use, so nothing a host writes today stops working.
+- `SolvimonMountConfig` is now the interface itself rather than an alias for a second name, `SharedSolvimonMountConfig`, which leaves the published declarations with it. That name was exported from neither the package root nor `/core`, so no host could ever import it — it appeared in the type surface only because the alias dragged it along. The mount configuration keeps every member it had, unchanged, under the name the barrels and the README already use, so nothing a host writes today stops working. Its documentation no longer describes a base it does not extend. `ProviderProps` is collapsed the same way, over `RequiredProviderProps`, a second name no host could import either.
 
 ### Removed
 

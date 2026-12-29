@@ -31,9 +31,14 @@ const checkedIds = computed<string[]>({
      * it — so taking the last one off is not a choice the customer has and the selection stands.
      *
      * It is written back rather than dropped: the checkbox has already toggled itself off in the
-     * DOM by the time this runs, and only a write puts it back in step with the order.
+     * DOM by the time this runs, and only a write puts it back in step with the order. The ids are
+     * written in the order they already have, so a refusal is not a change the invoice is previewed
+     * for again.
      */
-    set: (value) => selectMany(value.length ? value : selectedIds.value),
+    set: (value) => {
+        if (value.length) selectMany(value);
+        else model.value = [...model.value];
+    },
 });
 
 const options = computed(() =>

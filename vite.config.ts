@@ -24,6 +24,7 @@ import type { TemplateChildNode, RootNode } from '@vue/compiler-core';
 import { selectorsMissingFrom } from './scripts/css-duplication.mjs';
 import { bundledUnscannedUiFiles, missingUiDirs } from './scripts/tailwind-content.mjs';
 import { ICON_SPRITE_MODULE, subsetIconSprite } from './scripts/icon-sprite.mjs';
+import { trimVendoredTypes } from './scripts/trim-vendored-types.mjs';
 
 function getLibEntries(
     basePath: string,
@@ -400,24 +401,53 @@ function publishDeclarations(): Plugin {
         writeFileSync(outPath, `export * from '${specifier}';\n`);
     };
 
+    /** Reads every declaration under `dir`. */
+    const eachDeclaration = (dir: string, visit: (source: string, file: string) => void) => {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+            const entryPath = resolve(dir, entry.name);
+            if (entry.isDirectory()) {
+                eachDeclaration(entryPath, visit);
+            } else if (entry.name.endsWith('.d.ts')) {
+                visit(readFileSync(entryPath, 'utf8'), entryPath);
+            }
+        }
+    };
+
     /** Applies `rewrite` to every declaration under `dir`. */
     const rewriteDeclarations = (
         dir: string,
         rewrite: (source: string, file: string) => string,
     ) => {
-        for (const entry of readdirSync(dir, { withFileTypes: true })) {
-            const entryPath = resolve(dir, entry.name);
-            if (entry.isDirectory()) {
-                rewriteDeclarations(entryPath, rewrite);
-            } else if (entry.name.endsWith('.d.ts')) {
-                const source = readFileSync(entryPath, 'utf8');
-                const rewritten = rewrite(source, entryPath);
-                if (rewritten !== source) {
-                    writeFileSync(entryPath, rewritten);
-                }
+        eachDeclaration(dir, (source, file) => {
+            const rewritten = rewrite(source, file);
+            if (rewritten !== source) {
+                writeFileSync(file, rewritten);
             }
-        }
+        });
     };
+
+    /** The names a `{ … }` import or re-export list brings in, each as the package declares it. */
+    const importedNames = (names: string) =>
+        names
+            .split(',')
+            .map(
+                (name) =>
+                    name
+                        .trim()
+                        .replace(/^type\s+/, '')
+                        .split(/\s+as\s+/)[0],
+            )
+            .filter(Boolean);
+
+    /**
+     * Matches named types taken from `pkg`, capturing the head and the names. Both an import and a
+     * re-export: the SDK publishes some of the package's types as its own, and those name it too.
+     */
+    const namedTypesFrom = (pkg: string) =>
+        new RegExp(
+            `((?:import|export)\\s+(?:type\\s+)?\\{([^}]*)\\}\\s+from\\s+)'${pkg.replace(/[/.-]/g, '\\$&')}'`,
+            'g',
+        );
 
     /**
      * TypeScript writes `vue` as a path into `node_modules` because `tsconfig.json` maps it there,
@@ -436,6 +466,11 @@ function publishDeclarations(): Plugin {
      * Its own declarations are emitted rather than its files copied: the package ships `.ts`, and
      * `skipLibCheck` does not cover `.ts`, so shipping the source would hand every consumer's
      * compiler a few thousand lines to type-check under settings we do not control.
+     *
+     * The emit is of the package's barrel, so it covers all of it, and `trimVendoredTypes` then
+     * drops what this package's declarations cannot reach. Entry selection cannot do that job:
+     * the SDK names 58 of its types, and the modules declaring those import all but one of the
+     * rest. Only the declarations themselves separate.
      */
     const vendorPrivateTypes = (treeRoot: string) => {
         const vendorDir = resolve(treeRoot, VENDOR_DIR, PRIVATE_TYPES_PACKAGE);
@@ -509,17 +544,32 @@ function publishDeclarations(): Plugin {
             rmSync(sourceDir, { recursive: true, force: true });
         }
 
-        // `WithOnlyOptionalProperties` passes `Optional` one type argument where it takes two, an
-        // error every consumer that type-checks libraries sees. Nothing uses it; this gives it
-        // the meaning its name states.
-        const utilsPath = resolve(vendorDir, 'utils.d.ts');
-        writeFileSync(
-            utilsPath,
-            readFileSync(utilsPath, 'utf8').replace(
-                '[P in keyof T]: Optional<T[P]>;',
-                '[P in keyof T]?: T[P];',
-            ),
-        );
+        // The whole tree, the copy included: two of the package's own modules import from its
+        // barrel rather than from a sibling, so they name types the SDK does not.
+        const used = new Set<string>();
+        eachDeclaration(treeRoot, (source) => {
+            for (const [, , names] of source.matchAll(namedTypesFrom(PRIVATE_TYPES_PACKAGE))) {
+                for (const name of importedNames(names)) used.add(name);
+            }
+        });
+
+        const sources = new Map<string, string>();
+        eachDeclaration(vendorDir, (source, file) => sources.set(file, source));
+
+        const { trimmed, unresolved } = trimVendoredTypes(sources, used);
+        if (unresolved.length > 0) {
+            throw new Error(
+                `${PRIVATE_TYPES_PACKAGE} exports none of the types this package's declarations import from it: ${unresolved.join(', ')}.`,
+            );
+        }
+        for (const file of sources.keys()) {
+            const kept = trimmed.get(file);
+            if (kept === undefined) {
+                rmSync(file);
+            } else {
+                writeFileSync(file, kept);
+            }
+        }
 
         rewriteDeclarations(treeRoot, (source, file) =>
             // Two files inside the package import it by name rather than relatively, so this also
@@ -568,7 +618,7 @@ function publishDeclarations(): Plugin {
             ).join(''),
         );
 
-        pointImportsAtVendored(treeRoot, UI_PACKAGE, vendored, vendorDir);
+        pointTypesAtVendored(treeRoot, UI_PACKAGE, vendored, vendorDir);
     };
 
     /**
@@ -599,7 +649,7 @@ function publishDeclarations(): Plugin {
             `export type ResultCode = ${resultCode};\nexport type PaymentActionsType = ${actionNames.join(' | ')};\n`,
         );
 
-        pointImportsAtVendored(
+        pointTypesAtVendored(
             treeRoot,
             ADYEN_PACKAGE,
             new Set(['ResultCode', 'PaymentActionsType']),
@@ -608,32 +658,19 @@ function publishDeclarations(): Plugin {
     };
 
     /**
-     * Points every import from `pkg` that names only `vendored` types at the copy in `vendorDir`.
-     * Imports of anything else stay as they are; `types:check-published` fails if a consumer can
-     * reach one.
+     * Points every import or re-export from `pkg` that names only `vendored` types at the copy in
+     * `vendorDir`. Ones naming anything else stay as they are; `types:check-published` fails if a
+     * consumer can reach one.
      */
-    const pointImportsAtVendored = (
+    const pointTypesAtVendored = (
         treeRoot: string,
         pkg: string,
         vendored: Set<string>,
         vendorDir: string,
     ) => {
-        const statement = new RegExp(
-            `(import\\s+(?:type\\s+)?\\{([^}]*)\\}\\s+from\\s+)'${pkg.replace(/[/.-]/g, '\\$&')}'`,
-            'g',
-        );
         rewriteDeclarations(treeRoot, (source, file) =>
-            source.replace(statement, (match, head: string, names: string) => {
-                const imported = names
-                    .split(',')
-                    .map(
-                        (name) =>
-                            name
-                                .trim()
-                                .replace(/^type\s+/, '')
-                                .split(/\s+as\s+/)[0],
-                    )
-                    .filter(Boolean);
+            source.replace(namedTypesFrom(pkg), (match, head: string, names: string) => {
+                const imported = importedNames(names);
                 return imported.every((name) => vendored.has(name))
                     ? `${head}'${specifierFrom(file, resolve(vendorDir, 'index'))}'`
                     : match;

@@ -1816,10 +1816,6 @@ export type PaymentActionsType = 'redirect' | 'threeDS2' | 'voucher' | 'qrCode' 
 export * from './types/Address';
 export * from './types/AgentContext';
 export * from './types/Amount';
-export * from './types/Attachment';
-export * from './types/Document';
-export * from './types/Api';
-export * from './types/ApiKey';
 export * from './types/ApprovalPolicies';
 export * from './types/ApprovalRequests';
 export * from './types/Band';
@@ -1834,18 +1830,15 @@ export * from './types/Currency';
 export * from './types/CreditType';
 export * from './types/Customers';
 export * from './types/CustomFields';
-export * from './types/Embeddable';
 export * from './types/Entitlement';
 export * from './types/Environment';
 export * from './types/Features';
 export * from './types/IndexingSettings';
 export * from './types/Invoice';
-export * from './types/JWT';
 export * from './types/Markup';
 export * from './types/MarkupItem';
 export * from './types/Meter';
 export * from './types/MeterConditions';
-export * from './types/MeterInit';
 export * from './types/MeterProperty';
 export * from './types/MeterPropertyVariable';
 export * from './types/MeterValue';
@@ -1855,30 +1848,22 @@ export * from './types/Name';
 export * from './types/PaymentAcceptor';
 export * from './types/PaymentAction';
 export * from './types/Platform';
-export * from './types/PlatformGoLive';
 export * from './types/Pricing';
 export * from './types/PricingItem';
 export * from './types/PricingItemConfig';
 export * from './types/PricingGroup';
 export * from './types/Product';
 export * from './types/ProductCategory';
-export * from './types/ProductInit';
 export * from './types/ProductItem';
 export * from './types/ProductLimitedTo';
-export * from './types/SeatAssignment';
 export * from './types/ResourceStatus';
 export * from './types/TaxCategory';
 export * from './types/TaxSummary';
 export * from './types/TaxIdentifier';
 export * from './types/TimePeriod';
-export * from './types/UsageLimit';
-export * from './types/Timestamp';
 export * from './types/Token';
 export * from './types/ValueType';
 export * from './types/PricingPlanVersion';
-export * from './types/Alerts';
-export * from './types/ApiRequest';
-export * from './types/Quotes';
 export * from './types/QuoteTemplates';
 export * from './types/QuoteVersions';
 export * from './types/PaymentMethod';
@@ -1887,61 +1872,33 @@ export * from './types/PricingPlanVersion';
 export * from './types/PricingPlanSubscription';
 export * from './types/PricingPlanSubscriptionGroup';
 export * from './types/PricingPlanSubscriptionPause';
-export * from './types/PricingPlanSubscriptionChangePlan';
 export * from './types/PricingPlanScheduleInfo';
 export * from './types/PricingPlanSchedule';
 export * from './types/PricingPlanScheduleWithPlanData';
 export * from './types/PricingPlans';
-export * from './types/PricingPlanGroups';
 export * from './types/PricingExtended';
 export * from './types/PricingCategoryExtended';
 export * from './types/PricingCategory';
-export * from './types/MeterValueValue';
-export * from './types/MeterPropertyValue';
-export * from './types/MeterDataExpanded';
-export * from './types/MeterData';
-export * from './types/EventTraceLinkExtended';
-export * from './types/EventTraceLink';
-export * from './types/EventTrace';
-export * from './types/EventTraceExtended';
-export * from './types/EventSearch';
 export * from './types/DueDateConfiguration';
 export * from './types/DiscountItem';
 export * from './types/Discount';
-export * from './types/CreateMeterData';
 export * from './types/ConfiguredMeterValue';
 export * from './types/CommitmentItem';
 export * from './types/Commitment';
 export * from './types/BillingTime';
 export * from './types/CustomerContact';
-export * from './types/CreatePricingPlanVersion';
 export * from './types/Integrations';
-export * from './types/User';
-export * from './types/Permission';
 export * from './types/ShippingAddress';
-export * from './types/ReprocessLog';
 export * from './types/Payment';
-export * from './types/PaymentSchedules';
-export * from './types/Workflows';
 export * from './types/Wallet';
-export * from './types/Role';
 export * from './types/PaymentMethodOptions';
-export * from './types/ReferenceCheck';
 export * from './types/Resource';
-export * from './types/IdentityProvider';
-export * from './types/OAuth';
 export * from './types/Portal';
-export * from './types/ApiStatus';
-export * from './types/ApiError';
 export * from './types/forms';
-export * from './types/PromotionCodes';
 export * from './types/SignatureRequest';
 export * from './types/NotificationPreferences';
 export * from './types/WalletType';
-export * from './types/Webhook';
-export * from './types/WebhookEvent';
 export * from './types/WalletAutoTopUpConfigs';
-export * from './types/WalletGrant';
 
 // types/vendor/@solvimon/solvimon-types/types/Address.d.ts
 import type { Nullable } from '../utils';
@@ -1967,298 +1924,11 @@ export interface AgentContext {
     guidance?: string | null;
 }
 
-// types/vendor/@solvimon/solvimon-types/types/Alerts.d.ts
-import type { Amount } from './Amount';
-import type { Comparator } from './Comparator';
-import type { Customer } from './Customers';
-import type { Feature } from './Features';
-import type { PricingPlanSubscription } from './PricingPlanSubscription';
-import type { TimePeriod } from './TimePeriod';
-import type { BaseResourceStatus } from './BaseResourceStatus';
-export interface AlertRule {
-    id: string;
-    name?: string;
-    reference: string;
-    description?: string;
-    customer_ids: Customer['id'][];
-    type: 'ENTITLEMENT' | 'INVOICE';
-    status: BaseResourceStatus;
-    entitlement: {
-        feature_id: Feature['id'];
-        comparator: Comparator;
-        threshold: {
-            number?: string;
-            percentage?: string;
-            amount?: Amount;
-        };
-    };
-    trigger_type: 'STATIC';
-    invoice: {
-        variant: 'OVERDUE';
-        overdue: {
-            comparator: 'EQUALS';
-            threshold: TimePeriod;
-        };
-    };
-}
-export interface AlertRuleExpanded extends AlertRule {
-    entitlement: AlertRule['entitlement'] & {
-        feature: Feature;
-    };
-    customers: Customer[];
-}
-export interface Alert {
-    object_type: 'ALERT';
-    id: string;
-    created_at: string;
-    alert_rule_id: string;
-    customer_id: Customer['id'];
-    type: 'ENTITLEMENT';
-    alert_data: {
-        entitlement?: {
-            pricing_plan_subscription_id: PricingPlanSubscription['id'];
-            entitlement_value: {
-                number?: string;
-                amount?: Amount;
-            };
-            threshold_value: {
-                number?: string;
-                amount?: Amount;
-            };
-            used_value: {
-                number?: string;
-                amount?: Amount;
-            };
-        };
-    };
-}
-export interface AlertExpanded extends Alert {
-    customer: Customer;
-    alert_rule: AlertRule & {
-        entitlement: AlertRule['entitlement'] & {
-            feature: Feature;
-        };
-    };
-}
-
 // types/vendor/@solvimon/solvimon-types/types/Amount.d.ts
 export interface Amount {
     quantity: string;
     currency: string;
 }
-
-// types/vendor/@solvimon/solvimon-types/types/Api.d.ts
-/** Why a request failed, beside its code; the details are in the field of the same name in snake_case. */
-export type ApiErrorReason = 'MISSING_FIELDS' | 'INVALID_SYNTAX' | 'UNKNOWN_REFERENCE' | 'LIMIT_EXCEEDED' | 'PERMISSION_REQUIRED' | 'FEATURE_NOT_ENABLED' | 'RATE_LIMITED' | 'TIMEOUT' | 'QUERY_TOO_EXPENSIVE' | 'INVALID_STATE';
-/** 1-based; the end column is exclusive. */
-export interface ApiErrorPosition {
-    line: number;
-    column: number;
-    end_line: number;
-    end_column: number;
-}
-export interface ApiErrorInvalidSyntax {
-    position: ApiErrorPosition;
-    expected?: string[] | null;
-}
-export interface ApiErrorUnknownReference {
-    reference: string;
-    did_you_mean?: string[] | null;
-    position?: ApiErrorPosition;
-}
-export interface ApiErrorLimitExceeded {
-    limit: string;
-    max: number;
-    actual?: number | null;
-}
-export interface ApiErrorPermissionRequired {
-    permissions: string[];
-}
-export interface ApiErrorFeatureNotEnabled {
-    feature: string;
-}
-export interface ApiErrorRateLimited {
-    limit: string;
-    retry_after_seconds: number;
-}
-export interface ApiErrorQueryTooExpensive {
-    cause: 'ROWS' | 'MEMORY' | 'TIME';
-    column?: string | null;
-    distinct_values?: number | null;
-}
-export type ApiErrorInvalidStateAction = 'PAY_FROM_WALLET' | 'CREDIT_TO_WALLET';
-export interface ApiErrorInvalidState {
-    action: ApiErrorInvalidStateAction;
-    status: string;
-}
-/** The reason of an API error and its details, as the error body carries them. */
-export interface ApiErrorReasonDetails {
-    code?: string;
-    reason?: ApiErrorReason;
-    retryable?: boolean;
-    invalid_syntax?: ApiErrorInvalidSyntax;
-    unknown_reference?: ApiErrorUnknownReference;
-    limit_exceeded?: ApiErrorLimitExceeded;
-    permission_required?: ApiErrorPermissionRequired;
-    feature_not_enabled?: ApiErrorFeatureNotEnabled;
-    rate_limited?: ApiErrorRateLimited;
-    query_too_expensive?: ApiErrorQueryTooExpensive;
-    invalid_state?: ApiErrorInvalidState;
-}
-/** The kind of entity an error is about, when the body names one, e.g. a refused product item. */
-export interface ApiErrorResource {
-    /** An API object type, e.g. `PRODUCT_ITEM`. */
-    resource_type?: string;
-}
-export type ApiErrorResponse = {
-    hasError?: boolean;
-    statusCode?: number;
-    message: string;
-    requestId?: string;
-    field?: string;
-} & ApiErrorReasonDetails & ApiErrorResource;
-export type ApiSuccessResponse<T> = T;
-export type ApiSuccessCollectionResponse<T> = {
-    data: T[];
-    page: number;
-    limit: number;
-    total_number_of_pages?: number;
-    links: {
-        previous?: string;
-        current: string;
-        next?: string;
-    };
-};
-export type ApiResponse<T> = ApiErrorResponse | ApiSuccessResponse<T>;
-export type ApiCollectionResponse<T> = ApiErrorResponse | ApiSuccessCollectionResponse<T>;
-export type SearchField<T extends string> = {
-    name: T;
-    value: string;
-    wildcard_start?: boolean;
-    wildcard_end?: boolean;
-    ignore_case?: boolean;
-};
-export type ApiSearchFields<T extends string> = {
-    name: T;
-    value: string;
-    wildcard_start: boolean;
-    wildcard_end: boolean;
-    ignore_case: boolean;
-};
-export type FilterField<T extends string> = {
-    name: T;
-    reference?: string;
-    value?: string;
-} | {
-    name: T;
-    reference?: string;
-    values?: string[];
-};
-export type Pagination<OrderBy extends string> = {
-    orderBy?: OrderBy;
-    orderDirection?: 'asc' | 'desc';
-    page?: number;
-    pageSize?: number;
-};
-
-// types/vendor/@solvimon/solvimon-types/types/ApiError.d.ts
-import type { ApiErrorInvalidState, ApiErrorReason, ApiErrorResource } from './Api';
-export interface ApiError extends ApiErrorResource {
-    hasError: boolean;
-    statusCode: number;
-    message: string;
-    field?: string;
-    requestId?: string;
-    reason?: ApiErrorReason;
-    invalid_state?: ApiErrorInvalidState;
-}
-
-// types/vendor/@solvimon/solvimon-types/types/ApiKey.d.ts
-import type { AccountMembership } from './User';
-import type { Filter } from '../utils';
-import type { ResourceStatus } from './ResourceStatus';
-export type ApiKeyRoleType = 'ADMINISTRATOR' | 'READ_ONLY';
-export interface ApiKey {
-    id: string;
-    api_key: string;
-    entity_id: string;
-    created_at: string;
-    /**
-     * @deprecated use status instead
-     */
-    active?: boolean;
-    status: Filter<ResourceStatus, 'INVITED' | 'INVITE_REVOKED' | 'ACTIVE' | 'INACTIVE'>;
-    description?: string;
-    role_type: ApiKeyRoleType;
-    /**
-     * @deprecated use dedicated endpoint to retrieve memberships instead
-     */
-    account_memberships?: AccountMembership[];
-}
-
-// types/vendor/@solvimon/solvimon-types/types/ApiRequest.d.ts
-import type { FilterField, SearchField } from './Api';
-export type ApiRequestApi = 'CONFIG' | 'TRANSACTION' | 'EVENT' | 'IDENTITY';
-export interface ApiRequest {
-    id: string;
-    timestamp: string;
-    api: ApiRequestApi;
-    method: string;
-    path: string;
-    status_code: number;
-    duration_ms: number;
-    user_agent?: string;
-    caller?: ApiRequestCaller;
-    ip_address?: string;
-}
-export type ApiRequestMembershipType = 'USER' | 'PARTNER' | 'ADMIN';
-export type ApiRequestCaller = {
-    type: 'API_KEY';
-    membership_type?: ApiRequestMembershipType;
-    api_key: {
-        id: string;
-        description?: string;
-    };
-} | {
-    type: 'USER';
-    membership_type?: ApiRequestMembershipType;
-    user: {
-        id: string;
-        username?: string;
-    };
-};
-export interface ApiRequestSummary {
-    from: string;
-    to: string;
-    client_errors: number;
-    server_errors: number;
-    total_calls: number;
-}
-export interface GetApiRequestsParams {
-    timestamp?: string;
-    status_codes?: string[];
-    apis?: ApiRequestApi[];
-    page?: number;
-    limit?: number;
-    membership_types?: ApiRequestMembershipType[];
-}
-export type ApiRequestSearchField = SearchField<'path'> | Omit<SearchField<'path'>, 'name'>;
-export type ApiRequestFilterField = FilterField<'id' | 'status_code' | 'api' | 'user_agent' | 'timestamp' | 'caller.membership_type'>;
-export interface SearchApiRequestsPayload {
-    search_fields?: ApiRequestSearchField[];
-    filter_fields?: ApiRequestFilterField[];
-}
-export type SearchApiRequestsParams = Pick<GetApiRequestsParams, 'page' | 'limit'>;
-export type GetApiRequestSummaryParams = Pick<GetApiRequestsParams, 'membership_types'>;
-
-// types/vendor/@solvimon/solvimon-types/types/ApiStatus.d.ts
-export declare const ApiStatus: {
-    readonly Initial: "INITIAL";
-    readonly Loading: "LOADING";
-    readonly Failed: "FAILED";
-    readonly Done: "DONE";
-};
-export type ApiStatus = (typeof ApiStatus)[keyof typeof ApiStatus];
 
 // types/vendor/@solvimon/solvimon-types/types/ApprovalPolicies.d.ts
 import type { Amount } from './Amount';
@@ -2318,7 +1988,6 @@ type ApprovalPolicyApprovalType = 'GROUP' | 'LEVEL';
 export type ApprovalPolicyApprover = ApprovalPolicyApproverUser;
 export type ApprovalPolicySourceType = 'INVOICE' | 'QUOTE_VERSION' | 'PRICING_PLAN_SCHEDULE';
 export type ApprovalPolicyStatus = 'DRAFT' | 'ACTIVE' | 'DEPRECATED' | 'ARCHIVED';
-export type ApprovalPolicyCreateStatus = Extract<ApprovalPolicyStatus, 'DRAFT' | 'ACTIVE'>;
 export interface ApprovalPolicyPayload {
     name: string;
     reference: string;
@@ -2327,9 +1996,6 @@ export interface ApprovalPolicyPayload {
     rule_groups: ApprovalPolicyRuleGroup[];
     source_type: ApprovalPolicySourceType;
 }
-export interface ApprovalPolicyCreatePayload extends ApprovalPolicyPayload {
-    status?: ApprovalPolicyCreateStatus;
-}
 export interface ApprovalPolicy extends ApprovalPolicyPayload {
     id: string;
     object_type: 'APPROVAL_POLICY';
@@ -2337,15 +2003,9 @@ export interface ApprovalPolicy extends ApprovalPolicyPayload {
     updated_at: string;
     status: ApprovalPolicyStatus;
 }
-export type WithApprovalFlow<T extends {
-    status: ResourceStatus;
-}> = T & {
-    status: T['status'] | 'WAITING_APPROVAL' | 'APPROVED' | 'DECLINED';
-};
 export {};
 
 // types/vendor/@solvimon/solvimon-types/types/ApprovalRequests.d.ts
-import type { ApiErrorResponse } from './Api';
 import type { ApprovalPolicy, ApprovalPolicyApprover, ApprovalPolicySourceType } from './ApprovalPolicies';
 export type ApprovalRequestStatus = 'PENDING_REVIEW' | 'APPROVED' | 'DECLINED' | 'CANCELLED';
 export type ApprovalRequestReviewer = {
@@ -2371,39 +2031,6 @@ export interface ApprovalRequest extends ApprovalRequestPayload {
     approval_policies?: ApprovalPolicy[];
     approval_strategy?: ApprovalPolicyApprover['type'];
 }
-/** Body of the bulk `POST /approval-requests/{approve,decline,cancel}` actions. */
-export interface BulkApprovalRequestActionPayload {
-    resource_ids: ApprovalRequest['id'][];
-}
-/**
- * One item of a bulk approval-request action's response. The call itself succeeds even when items
- * fail, so every item has to be checked.
- */
-export type BulkApprovalRequestResult = {
-    resource_id: ApprovalRequest['id'];
-    status: 'SUCCEEDED';
-    approval_request: ApprovalRequest;
-} | {
-    resource_id: ApprovalRequest['id'];
-    status: 'FAILED';
-    error: ApiErrorResponse;
-};
-
-// types/vendor/@solvimon/solvimon-types/types/Attachment.d.ts
-import type { ResourceIdentifier } from './Resource';
-import type { Document } from './Document';
-export interface Attachment {
-    object_type: 'ATTACHMENT';
-    id: string;
-    created_at: string;
-    document_id: string;
-    document?: Document;
-    resource: ResourceIdentifier;
-}
-export interface AttachmentCreatePayload {
-    document_id: string;
-    resource: ResourceIdentifier;
-}
 
 // types/vendor/@solvimon/solvimon-types/types/Band.d.ts
 import type { Amount } from './Amount';
@@ -2416,10 +2043,6 @@ export interface BandNumber {
 export interface BandCount {
     count: string;
 }
-export interface BandPercentage {
-    percentage: string;
-}
-export type BandType = 'COUNT' | 'AMOUNT';
 export interface Band {
     credits?: {
         quantity: string;
@@ -2470,13 +2093,6 @@ export type BillingEntity = WithCustomFields<{
     default_customer_country_selector?: string[];
     default_billing_currency_selector?: string[];
 }>;
-export interface BillingEntityPayload extends Omit<BillingEntity, 'tax_registrations' | 'tax_id'> {
-    tax_id?: string;
-    tax_registrations?: BillingEntityTaxRegistrationPayload[];
-}
-export interface BillingEntityExtended extends BillingEntity {
-    payment_actions: PaymentAcceptor[];
-}
 export interface BillingEntityTaxRegistrationPayload {
     tax_id?: string;
     tax_ids?: TaxIdentifierPayload[];
@@ -2534,20 +2150,6 @@ export interface ChargeOnDemandPricingItemsPayload {
     payment_method_id?: string | null;
     preview?: boolean | null;
 }
-/**
- * `GET /pricing-plan-schedules/{id}/on-demand-pricing-items`: the schedule's pricing, narrowed by
- * the backend to One Off items whose `configs` hold an `on_demand` config priced FIXED, FLAT or
- * FLEXIBLE. A One Off item has at most one config in `configs`, so each listed item carries a single
- * config. Items priced per currency or billing period keep their configs in
- * `pricing_currency_configs` or `billing_period_configs`, which this endpoint does not read, so they
- * are not listed. Configs with `wallet_grants` are kept.
- */
-export interface OnDemandPricingItemsResponse {
-    pricing_plan_subscription_id?: PricingPlanSchedule['pricing_plan_subscription_id'];
-    pricing_plan_schedule_id?: PricingPlanSchedule['id'];
-    pricing_plan_version_id?: string;
-    pricing_categories?: PricingCategory[];
-}
 
 // types/vendor/@solvimon/solvimon-types/types/Commitment.d.ts
 import type { Nullable } from '../utils';
@@ -2570,7 +2172,6 @@ export interface CommitmentItem {
     isDraft?: boolean;
     isPending?: boolean;
 }
-export type CommitmentLevel = 'INVOICE' | 'PRODUCTS' | 'REVENUE_ITEMS' | 'PRICING_RULE';
 export interface PricingItemConfigCommitment extends Omit<CommitmentItem, 'amount'> {
     amount?: Amount;
     meter_value_calculation?: {
@@ -2612,18 +2213,6 @@ export interface ConfiguredMeterValue {
 
 // types/vendor/@solvimon/solvimon-types/types/Country.d.ts
 export type CountryCode = 'AD' | 'AE' | 'AF' | 'AG' | 'AI' | 'AL' | 'AM' | 'AO' | 'AQ' | 'AR' | 'AS' | 'AT' | 'AU' | 'AW' | 'AX' | 'AZ' | 'BA' | 'BB' | 'BD' | 'BE' | 'BF' | 'BG' | 'BH' | 'BI' | 'BJ' | 'BL' | 'BM' | 'BN' | 'BO' | 'BQ' | 'BR' | 'BS' | 'BT' | 'BV' | 'BW' | 'BY' | 'BZ' | 'CA' | 'CC' | 'CD' | 'CF' | 'CG' | 'CH' | 'CI' | 'CK' | 'CL' | 'CM' | 'CN' | 'CO' | 'CR' | 'CU' | 'CV' | 'CW' | 'CX' | 'CY' | 'CZ' | 'DE' | 'DJ' | 'DK' | 'DM' | 'DO' | 'DZ' | 'EC' | 'EE' | 'EG' | 'EH' | 'ER' | 'ES' | 'ET' | 'FI' | 'FJ' | 'FK' | 'FM' | 'FO' | 'FR' | 'GA' | 'GB' | 'GD' | 'GE' | 'GF' | 'GG' | 'GH' | 'GI' | 'GL' | 'GM' | 'GN' | 'GP' | 'GQ' | 'GR' | 'GS' | 'GT' | 'GU' | 'GW' | 'GY' | 'HK' | 'HM' | 'HN' | 'HR' | 'HT' | 'HU' | 'ID' | 'IE' | 'IL' | 'IM' | 'IN' | 'IO' | 'IQ' | 'IR' | 'IS' | 'IT' | 'JE' | 'JM' | 'JO' | 'JP' | 'KE' | 'KG' | 'KH' | 'KI' | 'KM' | 'KN' | 'KP' | 'KR' | 'KW' | 'KY' | 'KZ' | 'LA' | 'LB' | 'LC' | 'LI' | 'LK' | 'LR' | 'LS' | 'LT' | 'LU' | 'LV' | 'LY' | 'MA' | 'MC' | 'MD' | 'ME' | 'MF' | 'MG' | 'MH' | 'MK' | 'ML' | 'MM' | 'MN' | 'MO' | 'MP' | 'MQ' | 'MR' | 'MS' | 'MT' | 'MU' | 'MV' | 'MW' | 'MX' | 'MY' | 'MZ' | 'NA' | 'NC' | 'NE' | 'NF' | 'NG' | 'NI' | 'NL' | 'NO' | 'NP' | 'NR' | 'NU' | 'NZ' | 'OM' | 'PA' | 'PE' | 'PF' | 'PG' | 'PH' | 'PK' | 'PL' | 'PM' | 'PN' | 'PR' | 'PS' | 'PT' | 'PW' | 'PY' | 'QA' | 'RE' | 'RO' | 'RS' | 'RU' | 'RW' | 'SA' | 'SB' | 'SC' | 'SD' | 'SE' | 'SG' | 'SH' | 'SI' | 'SJ' | 'SK' | 'SL' | 'SM' | 'SN' | 'SO' | 'SR' | 'SS' | 'ST' | 'SV' | 'SX' | 'SY' | 'SZ' | 'TC' | 'TD' | 'TF' | 'TG' | 'TH' | 'TJ' | 'TK' | 'TL' | 'TM' | 'TN' | 'TO' | 'TR' | 'TT' | 'TV' | 'TW' | 'TZ' | 'UA' | 'UG' | 'US' | 'UY' | 'UZ' | 'VA' | 'VC' | 'VE' | 'VG' | 'VI' | 'VN' | 'VU' | 'WF' | 'WS' | 'YE' | 'YT' | 'ZA' | 'ZM' | 'ZW';
-
-// types/vendor/@solvimon/solvimon-types/types/CreateMeterData.d.ts
-import type { MeterData } from './MeterData';
-export interface CreateMeterData extends Omit<MeterData, 'id'> {
-    customer_reference?: string;
-    meter_reference?: string;
-}
-
-// types/vendor/@solvimon/solvimon-types/types/CreatePricingPlanVersion.d.ts
-import type { PricingPlanVersion } from './PricingPlanVersion';
-export interface CreatePricingPlanVersion extends Omit<PricingPlanVersion, 'object_type' | 'id' | 'status' | 'pricings'> {
-}
 
 // types/vendor/@solvimon/solvimon-types/types/CreditType.d.ts
 import type { ResourceStatus } from './ResourceStatus';
@@ -2764,7 +2353,6 @@ export interface IndividualPayload extends BaseCustomerPayload {
         residential_address?: AddressPayload;
     };
 }
-export type CustomerPayload = WithCustomFieldsPayload<BaseCustomerPayload & (IndividualPayload | OrganizationPayload)>;
 export interface BaseCustomer extends WithCustomFields<BaseCustomerPayload> {
     object_type: string;
     id: string;
@@ -2788,13 +2376,6 @@ export interface Individual extends Omit<IndividualPayload, 'timezone'>, Omit<Ba
     };
 }
 export type Customer = Organization | Individual;
-export declare enum CustomerOrderByOption {
-    REFERENCE = "reference",
-    EMAIL = "email",
-    CREATED_AT = "created_at",
-    STATUS = "status"
-}
-export declare const isIndividualPayload: (payload: Partial<CustomerPayload>) => payload is IndividualPayload;
 export {};
 
 // types/vendor/@solvimon/solvimon-types/types/Discount.d.ts
@@ -2853,31 +2434,6 @@ export interface DiscountItem {
     isPending?: boolean;
     isCouponDiscount?: boolean;
 }
-export type DiscountLevel = 'INVOICE' | 'PRODUCT' | 'REVENUE_ITEM' | 'PRICING_RULE';
-
-// types/vendor/@solvimon/solvimon-types/types/Document.d.ts
-import type { ResourceIdentifier } from './Resource';
-export interface Document {
-    object_type: 'DOCUMENT';
-    id: string;
-    created_at: string;
-    name: string;
-    description?: string | null;
-    content_type: string;
-    file_size?: number;
-    downloaded_at?: string | null;
-}
-export interface DocumentCreatePayload {
-    name: string;
-    description?: string | null;
-    content_type: string;
-    content: string;
-}
-export interface DownloadUrl {
-    resource: ResourceIdentifier;
-    expire_at: string;
-    url: string;
-}
 
 // types/vendor/@solvimon/solvimon-types/types/DueDateConfiguration.d.ts
 import type { TimePeriodType } from './TimePeriod';
@@ -2888,16 +2444,6 @@ export interface DueDateConfiguration {
     };
     type: 'PERIOD_AFTER_INVOICE_DATE';
 }
-
-// types/vendor/@solvimon/solvimon-types/types/Embeddable.d.ts
-import type { Nullable } from '../utils';
-export type EmbeddableEnvironment = 'latest' | 'production' | 'staging' | 'development';
-export type Embeddable = {
-    id: string;
-    name: string;
-    tags: string[];
-    last_published_at: Nullable<Record<EmbeddableEnvironment, Nullable<string>>>;
-};
 
 // types/vendor/@solvimon/solvimon-types/types/Entitlement.d.ts
 import type { Amount } from './Amount';
@@ -2926,293 +2472,6 @@ export interface EntitlementExtended extends Entitlement {
 // types/vendor/@solvimon/solvimon-types/types/Environment.d.ts
 export type Environment = 'DEV' | 'BETA' | 'TEST' | 'LIVE';
 
-// types/vendor/@solvimon/solvimon-types/types/EventSearch.d.ts
-import type { Nullable } from '../utils';
-/** The type of a result column, which names the field of its cells that holds the value. */
-export type ExplorerColumnType = 'STRING' | 'NUMBER' | 'AMOUNT' | 'BOOLEAN' | 'DATE_TIME' | 'DATE' | 'MAP';
-/** The kind of resource a cell's value identifies. */
-export type ExplorerLinkType = 'CUSTOMER' | 'METER' | 'EVENT' | 'INVOICE';
-export type EventSearchSortDirection = 'ASC' | 'DESC';
-export interface ExplorerQueryColumn {
-    /** Its alias, or the item in canonical form, e.g. `count()` or `customer.reference`. */
-    name: string;
-    type: ExplorerColumnType;
-    /** Set on the column the result is ordered by first. */
-    sort?: EventSearchSortDirection;
-    /** `false` for MAP columns and anything else that cannot be ordered. */
-    sortable?: boolean;
-}
-export interface ExplorerLink {
-    type: ExplorerLinkType;
-    id: string;
-}
-/** An amount in a result; `currency` is absent when the aggregated rows have more than one. */
-export interface ExplorerAmount {
-    /** An exact decimal number. */
-    quantity: string;
-    currency?: string;
-}
-/** One meter property or value of a MAP cell, its value in the field its `type` names. */
-export interface ExplorerQueryMapEntry {
-    reference: string;
-    type: ExplorerColumnType;
-    string?: string;
-    /** An exact decimal number. */
-    number?: string;
-    amount?: ExplorerAmount;
-}
-/**
- * A result cell: its value is in the field the column's type names, lower case (`string`,
- * `number`, `amount`, …). An empty object is an empty value.
- */
-export interface ExplorerQueryCell {
-    string?: string;
-    /** An exact decimal number. */
-    number?: string;
-    amount?: ExplorerAmount;
-    boolean?: boolean;
-    /** ISO-8601 in UTC. */
-    date_time?: string;
-    /** yyyy-MM-dd. */
-    date?: string;
-    map?: ExplorerQueryMapEntry[];
-    /** The resource the value identifies; absent when it identifies none or several. */
-    link?: ExplorerLink;
-    /** Related resources: an event's meter, an invoice's customer. */
-    other_links?: ExplorerLink[];
-}
-export type ExplorerQueryType = 'INLINE' | 'SAVED';
-export interface ExplorerQueryOrder {
-    /** A sortable column's `name`, exactly as the result gives it. */
-    column: string;
-    direction: EventSearchSortDirection;
-}
-interface ExplorerQueryRequestBase {
-    /** Replaces the query's ORDER BY; part of what runs. */
-    order?: ExplorerQueryOrder;
-    /** Lets the backend fix unambiguous mistakes in the text sent along and run the result. */
-    autocorrect?: boolean;
-}
-export interface ExplorerInlineQueryRequest extends ExplorerQueryRequestBase {
-    type: 'INLINE';
-    inline: {
-        query: string;
-    };
-}
-export interface ExplorerSavedQueryRequest extends ExplorerQueryRequestBase {
-    type: 'SAVED';
-    saved: {
-        saved_query_id: SavedEventQuery['id'];
-        /** An adjusted text that runs instead of the stored one. */
-        query?: string;
-    };
-}
-/** The body stays the same from page to page; page and limit go in the url. */
-export type ExplorerQueryRequest = ExplorerInlineQueryRequest | ExplorerSavedQueryRequest;
-export interface ExplorerQueryParams {
-    /** From 1. */
-    page?: number;
-    /** 1 to 100; a LIMIT in the query takes precedence. */
-    limit?: number;
-}
-export interface ExplorerSavedQueryRun {
-    saved_query_id: SavedEventQuery['id'];
-    name: string;
-    /** The stored text, also when an adjusted one ran. */
-    query: string;
-    /** Whether what ran differs from the stored text; a different order alone counts. */
-    changed: boolean;
-}
-/** An automatic correction; the position refers to the query as sent. */
-export interface EventSearchCorrection {
-    rule: string;
-    message: string;
-    /** 1-based. */
-    line: number;
-    /** 1-based. */
-    column: number;
-}
-export interface EventSearchStats {
-    /** Absent when the query's source does not report it, as for FROM invoices. */
-    rows_read?: Nullable<number>;
-    elapsed_ms: number;
-}
-export interface ExplorerQueryResult {
-    type: ExplorerQueryType;
-    inline?: {
-        query: string;
-    };
-    saved?: ExplorerSavedQueryRun;
-    /** The text that ran, with the corrections and the order applied. */
-    executed_query: string;
-    corrections?: EventSearchCorrection[];
-    columns: ExplorerQueryColumn[];
-    /** One cell per column. */
-    rows: ExplorerQueryCell[][];
-    page: number;
-    limit: number;
-    has_more: boolean;
-    stats: EventSearchStats;
-}
-export interface EventSearchSuggestRequest {
-    query: string;
-    /** 0-based UTF-16 code-unit offset into `query`. */
-    cursor: number;
-}
-export type EventSearchSuggestionKind = 'FIELD' | 'OPERATOR' | 'KEYWORD' | 'VALUE';
-export interface EventSearchSuggestion {
-    kind: EventSearchSuggestionKind;
-    insert_text: string;
-    label: string;
-    detail?: Nullable<string>;
-}
-export interface EventSearchError {
-    message: string;
-    /** 1-based. */
-    line: number;
-    /** 1-based. */
-    column: number;
-    /** 1-based, exclusive. */
-    end_column: number;
-}
-export interface EventSearchSuggestions {
-    /** 0-based UTF-16 offsets: replace `[replace_from, replace_to)` with a suggestion's `insert_text`. */
-    replace_from: number;
-    replace_to: number;
-    suggestions: EventSearchSuggestion[];
-    errors: EventSearchError[];
-    quick_fixes?: EventSearchQuickFix[];
-}
-/** A replacement that fixes an error: replace `[replace_from, replace_to)` (0-based UTF-16). */
-export interface EventSearchQuickFix {
-    rule: string;
-    message: string;
-    replace_from: number;
-    replace_to: number;
-    insert_text: string;
-}
-/** Why a valid query did not run: QUERY_TOO_EXPENSIVE with cause TIME, or another cause. */
-export type EventSearchFixFailure = 'TOO_SLOW' | 'TOO_BROAD';
-/** The assistant found no answer. */
-export type EventSearchAssistantReason = 'NO_ANSWER';
-export interface EventSearchFixRequest {
-    query: string;
-    /** Asks for a cheaper query with the same intent instead of a corrected one. */
-    failure?: EventSearchFixFailure;
-}
-export interface EventSearchFix {
-    suggested_query: Nullable<string>;
-    explanation: Nullable<string>;
-    reason?: EventSearchAssistantReason;
-}
-export interface EventSearchTranslateRequest {
-    /** At most 500 characters. */
-    question: string;
-}
-export interface EventSearchTranslateResponse {
-    /** `null` when the question could not be turned into a query. */
-    query: Nullable<string>;
-    explanation: Nullable<string>;
-    /** A name for the query, at most 100 characters, to prefill a saved query's name. */
-    name: Nullable<string>;
-    reason?: EventSearchAssistantReason;
-}
-export interface SavedEventQuery {
-    id: string;
-    name: string;
-    query: string;
-    owner_user_id: string;
-    created_at: string;
-    updated_at: string;
-}
-export interface SavedEventQueryCreateRequest {
-    name: string;
-    query: string;
-}
-export {};
-
-// types/vendor/@solvimon/solvimon-types/types/EventTrace.d.ts
-import type { EventTraceLink } from './EventTraceLink';
-import type { InvoicePeriod } from './Invoice';
-import type { Amount } from './Amount';
-import type { TaxSummary } from './TaxSummary';
-export interface EventTrace {
-    cost_prediction: CostPrediction;
-    id: string;
-    ingest_time: string;
-    links: EventTraceLink[];
-    processed_time: string;
-    received_time: string;
-}
-export interface CostPrediction {
-    response: 'OK' | 'FAILED';
-    details?: CostPredictionDetails[];
-}
-export interface CostPredictionDetails {
-    customer_id: string;
-    amount_excluding_tax: Amount;
-    amount_including_tax: Amount;
-    tax_summary: TaxSummary;
-    periods: InvoicePeriod[];
-}
-
-// types/vendor/@solvimon/solvimon-types/types/EventTraceExtended.d.ts
-import type { Customer } from './Customers';
-import type { EventTrace } from './EventTrace';
-import type { EventTraceLinkExtended } from './EventTraceLinkExtended';
-import type { MeterExtended } from './Meter';
-import type { ProcessedDetails } from './MeterData';
-import type { MeterPropertyExtended } from './MeterProperty';
-import type { MeterValueExtended } from './MeterValue';
-import type { PricingPlanSubscription } from './PricingPlanSubscription';
-export interface EventTraceExtended extends EventTrace {
-    customer?: Customer;
-    meter_data_id: string;
-    meter_data?: MeterExtended & {
-        meter_values: MeterValueExtended[];
-        meter_properties: MeterPropertyExtended[];
-        processed_details?: ProcessedDetails;
-        timestamp: string;
-        customer: Customer;
-        pricing_plan_subscription_id?: PricingPlanSubscription['id'];
-        pricing_plan_subscription_reference?: string;
-    };
-    links: EventTraceLinkExtended[];
-}
-
-// types/vendor/@solvimon/solvimon-types/types/EventTraceLink.d.ts
-import type { Customer } from './Customers';
-import type { Invoice } from './Invoice';
-import type { MeterValueCalc } from './MeterValueCalculation';
-import type { ProductItem } from './ProductItem';
-import type { PricingPlanSubscription } from './PricingPlanSubscription';
-export interface EventTraceLink {
-    meter_value_calculation_ids: MeterValueCalc['id'][];
-    customer_id: Customer['id'];
-    id: string;
-    invoice_id: Invoice['id'];
-    object_type: '';
-    pricing_plan_subscription_id: PricingPlanSubscription['id'];
-    product_item_ids: ProductItem['id'][];
-}
-
-// types/vendor/@solvimon/solvimon-types/types/EventTraceLinkExtended.d.ts
-import type { Customer } from './Customers';
-import type { EventTraceLink } from './EventTraceLink';
-import type { Invoice } from './Invoice';
-import type { MeterValueCalcExtended } from './MeterValueCalculation';
-import type { Pricing } from './Pricing';
-import type { PricingPlanSubscription } from './PricingPlanSubscription';
-import type { ProductItem } from './ProductItem';
-export interface EventTraceLinkExtended extends EventTraceLink {
-    customer: Customer;
-    invoice: Invoice;
-    pricing_plan_subscription: PricingPlanSubscription;
-    product_items: ProductItem[];
-    meter_value_calculations: MeterValueCalcExtended[];
-    pricing_item_config_id: Pricing['id'];
-}
-
 // types/vendor/@solvimon/solvimon-types/types/Features.d.ts
 import type { MeterProperty } from './MeterProperty';
 import type { MeterValueCalcExtended } from './MeterValueCalculation';
@@ -3226,11 +2485,6 @@ export interface Feature {
     enum_values?: string[];
     meter_value_calculation_id?: string;
 }
-export interface FeatureExtended extends Feature {
-    meter_value_calculation?: MeterValueCalcExtended & {
-        meter_property?: MeterProperty;
-    };
-}
 export declare enum FeatureType {
     ENUM = "ENUM",
     SWITCH = "SWITCH",
@@ -3238,49 +2492,6 @@ export declare enum FeatureType {
     AMOUNT = "AMOUNT",
     STRING = "STRING"
 }
-export declare const isExtendedFeature: (feature: Feature) => feature is FeatureExtended;
-
-// types/vendor/@solvimon/solvimon-types/types/IdentityProvider.d.ts
-export type SsoVariant = 'GOOGLE' | 'OKTA' | 'MICROSOFT';
-export interface IdentityProviderBase {
-    id: string;
-    entity_id: string;
-    type: 'SSO' | 'DEFAULT';
-    name: string;
-    status: 'ENABLED';
-}
-export interface IdentityProviderDefault extends IdentityProviderBase {
-    type: 'DEFAULT';
-}
-export interface IdentityProviderSsoBase extends IdentityProviderBase {
-    type: 'SSO';
-    sso: {
-        variant: SsoVariant;
-    };
-}
-export interface IdentityProviderSsoGoogle extends IdentityProviderSsoBase {
-    sso: {
-        variant: 'GOOGLE';
-        allowed_domains?: string[];
-    };
-}
-export interface IdentityProviderSsoOkta extends IdentityProviderSsoBase {
-    sso: {
-        variant: 'OKTA';
-        okta: {
-            connection: string;
-        };
-    };
-}
-export interface IdentityProviderSsoMicrosoft extends IdentityProviderSsoBase {
-    sso: {
-        variant: 'MICROSOFT';
-        microsoft: {
-            connection: string;
-        };
-    };
-}
-export type IdentityProvider = IdentityProviderDefault | IdentityProviderSsoGoogle | IdentityProviderSsoOkta | IdentityProviderSsoMicrosoft;
 
 // types/vendor/@solvimon/solvimon-types/types/IndexingSettings.d.ts
 /**
@@ -3294,19 +2505,6 @@ export type IdentityProvider = IdentityProviderDefault | IdentityProviderSsoGoog
  * number_of_decimals. The same example with 3 decimals stays 14.985.
  */
 export type IndexingRoundingMode = 'PRESERVE_SCALE' | 'DECIMALS';
-export interface IndexingSettings {
-    /** Stringified decimal. A negative percentage decreases the prices. */
-    percentage: string;
-    /** Mandatory whenever indexing_settings is sent. */
-    rounding_mode: IndexingRoundingMode;
-    /** Required when rounding_mode is DECIMALS. */
-    number_of_decimals?: number;
-}
-export interface IndexedEntity {
-    /** A pricing, pricing item or pricing item config id. */
-    id: string;
-    indexing_settings: IndexingSettings;
-}
 
 // types/vendor/@solvimon/solvimon-types/types/Integrations.d.ts
 import type { Filter } from '../utils';
@@ -3363,22 +2561,6 @@ interface PaymentGatewayIntegrationPayload {
         public_key: string;
     };
 }
-export type UpdateAdyenPaymentGatewayIntegrationPayload = Partial<AdyenPaymentGatewayIntegrationPayload>;
-export interface UpdatePaymentIntegrationPayload {
-    name?: string;
-    reference?: string;
-    description?: string;
-    type?: 'PAYMENT_GATEWAY';
-    authentication?: {
-        api_key: {
-            value: string;
-        };
-    };
-    payment_gateway?: {
-        variant: 'ADYEN';
-        adyen?: UpdateAdyenPaymentGatewayIntegrationPayload;
-    };
-}
 export interface PaymentIntegrationPayload extends IntegrationPayload {
     description: string;
     status: Filter<ResourceStatus, 'DRAFT' | 'ACTIVE' | 'ARCHIVED' | 'DEPRECATED'>;
@@ -3427,99 +2609,6 @@ export interface EmailProviderIntegrationPayload extends IntegrationPayload {
         };
         delivery_window?: TimePeriod;
         use_localized_templates?: boolean;
-    };
-}
-export interface BigQueryIntegrationPayload extends IntegrationPayload {
-    type: 'DATA_EXPORT';
-    authentication: {
-        api_key: {
-            value: string;
-        };
-    };
-    data_export: {
-        variant: 'BIGQUERY';
-        bigquery: {
-            project_id: string;
-            dataset_id: string;
-            dataset_location: string;
-            gcs_bucket_name: string;
-            gcs_hmac_key_access_id: string;
-            gcs_hmac_key_secret: string;
-        };
-    };
-}
-export interface S3IntegrationPayload extends IntegrationPayload {
-    type: 'DATA_EXPORT';
-    authentication: {
-        client_credentials: {
-            client_id: string;
-            client_secret: string;
-        };
-    };
-    data_export: {
-        variant: 'S3';
-        s3: {
-            bucket_name: string;
-            bucket_path: string;
-            bucket_region: string;
-        };
-    };
-}
-export interface SnowflakeIntegrationPayload extends IntegrationPayload {
-    type: 'DATA_EXPORT';
-    authentication: {
-        username_password: {
-            username: string;
-            password: string;
-        };
-    };
-    data_export: {
-        variant: 'SNOWFLAKE';
-        snowflake: {
-            host: string;
-            role: string;
-            warehouse: string;
-            database: string;
-            schema: string;
-        };
-    };
-}
-export interface GCSIntegrationPayload extends IntegrationPayload {
-    type: 'DATA_EXPORT';
-    authentication: {
-        username_password: {
-            username: string;
-            password: string;
-        };
-    };
-    data_export: {
-        variant: 'GCS';
-        gcs: {
-            bucket_region: string;
-            bucket_name: string;
-            bucket_path: string;
-        };
-    };
-}
-export interface AvalaraAvaTaxIntegrationPayload extends Omit<IntegrationPayload, 'description'> {
-    description: string;
-    type: 'TAX_CALCULATION';
-    authentication: {
-        client_credentials: {
-            client_id: string;
-            client_secret: string;
-        };
-    };
-    tax_calculation: {
-        variant: 'AVATAX';
-        billing_entity_id: string;
-        custom_tax_codes: {
-            field: string;
-            value: string;
-        }[];
-        ava_tax: {
-            company_code: string;
-        };
     };
 }
 export interface MandateName {
@@ -3680,17 +2769,6 @@ export interface Mandate {
         }[];
     }[];
 }
-export interface TaxIntegrationDetail extends Omit<TaxIntegrationPayload, 'authentication'> {
-}
-export declare const isPaymentIntegration: (integration?: Integration) => integration is PaymentIntegration;
-export declare const isTaxIntegration: (integration?: Integration) => integration is TaxIntegration;
-export declare const isEmailProviderIntegration: (integration?: Integration) => integration is EmailProviderIntegration;
-export declare const isBigQueryIntegration: (integration?: Integration) => integration is BigQueryIntegration;
-export declare const isS3Integration: (integration?: Integration) => integration is S3Integration;
-export declare const isSnowlakeIntegration: (integration?: Integration) => integration is SnowflakeIntegration;
-export declare const isGCSIntegration: (integration?: Integration) => integration is GCSIntegration;
-export declare const isErpIntegration: (integration?: Integration) => integration is ErpIntegration;
-export declare const isAvalaraAvaTaxIntegration: (integration?: Integration) => integration is AvalaraAvaTaxIntegration;
 export {};
 
 // types/vendor/@solvimon/solvimon-types/types/Invoice.d.ts
@@ -3720,8 +2798,6 @@ import type { PricingPlanSubscription } from './PricingPlanSubscription';
 import type { MeterProperty } from './MeterProperty';
 import type { PricingPlanSchedule } from './PricingPlanSchedule';
 import type { Wallet, WalletBalanceValue } from './Wallet';
-export type InvoiceStatus = 'OPEN' | 'DRAFT' | 'FINAL' | 'EMPTY' | 'VOID';
-export type InvoiceState = 'ON_HOLD' | 'PAID' | 'TO_BE_REPOCESSED';
 export type InvoiceBillingType = 'DEFAULT' | 'SELF_BILLING';
 export interface InvoiceLineItem {
     order: number;
@@ -3989,10 +3065,6 @@ export type Invoice = WithCustomFields<{
     }>;
     billing_type?: InvoiceBillingType;
 }>;
-export interface InvoiceAutoCollection {
-    payment_acceptor_id: string;
-    payment_method_type: PaymentMethod['type'];
-}
 export interface LinkedInvoice {
     id: Invoice['id'];
     link_type: 'CREDIT';
@@ -4003,29 +3075,6 @@ export interface CreditInvoice {
         id: string;
         invoice_number: string;
     };
-}
-export interface InvoiceWalletActionPayload {
-    wallet_id: Wallet['id'];
-}
-export interface InvoiceQuantity {
-    customer_id: string;
-    platform_id: string;
-    total: Amount;
-    month: string;
-}
-export type OneOffInvoiceLineClause = 'discount.totals';
-export interface OneOffInvoiceLine {
-    pricing_name?: string;
-    start_at: string;
-    end_at: string;
-    product_item_id?: string;
-    pricing_type: 'FIXED' | 'FLAT';
-    pricing_band?: Band;
-    volume?: {
-        number?: string;
-        amount?: Amount;
-    };
-    applicable_for_clauses?: OneOffInvoiceLineClause[];
 }
 export interface EInvoiceStatus {
     status: 'SUBMITTED' | 'ACCEPTED' | 'SUCCESS' | 'ERROR' | 'IGNORE';
@@ -4040,83 +3089,9 @@ export interface EInvoice {
     status_history: EInvoiceStatus[];
     workflow_action_execution_id?: string | null;
 }
-export type SearchInvoiceFilterField = {
-    name: 'customer_id' | 'paid' | 'on_hold' | 'pricing_plan_subscription_id' | 'type' | 'billing_entity_id' | 'has_e_invoice' | 'linked_invoice.link_type' | 'invoice_amount_including_tax.currency';
-    value: string | undefined;
-    values?: undefined;
-} | {
-    name: 'invoice_amount_including_tax.quantity';
-    value: {
-        min: string | undefined;
-        max: string | undefined;
-    };
-    values?: undefined;
-} | {
-    name: 'status';
-    value?: undefined;
-    values: Invoice['status'][];
-} | {
-    name: 'invoice_date' | 'due_date' | 'created_at' | 'updated_at' | 'updated_to_final_at' | 'billing_period_date' | 'service_period';
-    value: {
-        startDate: string | undefined;
-        endDate: string | undefined;
-    };
-    values?: undefined;
-} | {
-    name: 'e_invoice_status';
-    value?: undefined;
-    values: EInvoiceStatus['status'][];
-};
-export type InvoiceQueryParams = {
-    order_by: string | null;
-    order_direction: string;
-    page: string;
-    limit?: string;
-    include_lines?: 'true' | 'false';
-};
-export declare const isInvoiceType: (str: string) => str is Invoice["type"];
 export interface InvoiceInfo {
     pricing_plan_schedule_id: PricingPlanSchedule['id'];
     invoices: Invoice[];
-}
-export interface InvoicePreview {
-    invoice: Invoice;
-    first_invoice: Invoice;
-    invoice_infos: InvoiceInfo[];
-}
-
-// types/vendor/@solvimon/solvimon-types/types/JWT.d.ts
-import type { Customer } from './Customers';
-import type { Environment } from './Environment';
-import type { Platform } from './Platform';
-export interface JWT {
-    aud: string;
-    email: string;
-    exp: number;
-    iat: string;
-    iss: string;
-    platform: string;
-    platform_id: string;
-    sub: string;
-    account: {
-        id: Customer['id'];
-        reference: string;
-        type: 'Customer';
-        environment: Environment;
-        account_group_id: string;
-        parent_id: Platform['id'];
-        roles: [];
-    };
-}
-/** The claims of a portal token, minted for one portal link; it carries no account. */
-export interface PortalJWT {
-    aud: string;
-    exp: number;
-    iss: string;
-    /** The portal URL id. */
-    sub: string;
-    platform_id: Platform['id'];
-    portal_type: string;
 }
 
 // types/vendor/@solvimon/solvimon-types/types/Markup.d.ts
@@ -4217,127 +3192,6 @@ export interface MeterConditionsExtended extends Omit<MeterConditions, 'expressi
     meter_properties?: ConfigMeterPropertiesExtended[];
 }
 
-// types/vendor/@solvimon/solvimon-types/types/MeterData.d.ts
-import type { MeterPropertyValue } from './MeterPropertyValue';
-import type { MeterValueValue } from './MeterValueValue';
-import type { PricingPlanSubscription } from './PricingPlanSubscription';
-import type { TimeStamp } from './Timestamp';
-export interface MeterData {
-    object_type: 'METER_DATA';
-    id: string;
-    customer_id: string;
-    meter_id: string;
-    reference?: string;
-    timestamp: TimeStamp;
-    created_at: TimeStamp;
-    meter_properties: MeterPropertyValue[];
-    meter_values: MeterValueValue[];
-    deleted: boolean;
-    processed_details?: ProcessedDetails;
-    pricing_plan_subscription_id?: PricingPlanSubscription['id'];
-}
-export interface ProcessedDetails {
-    duplicate_of_meter_data_id?: string;
-    type: 'DUPLICATE' | 'NOT_MATCHED';
-    not_matched?: {
-        variant?: string;
-    };
-}
-
-// types/vendor/@solvimon/solvimon-types/types/MeterDataExpanded.d.ts
-import type { Customer } from './Customers';
-import type { MeterData } from './MeterData';
-export interface MeterDataExpanded extends MeterData {
-    customer: Customer;
-}
-
-// types/vendor/@solvimon/solvimon-types/types/MeterInit.d.ts
-import type { BaseResourceStatus } from './BaseResourceStatus';
-import type { Meter } from './Meter';
-import type { MeterProperty } from './MeterProperty';
-import type { MeterValue } from './MeterValue';
-import type { CalculationType, MeterValueCalc } from './MeterValueCalculation';
-/**
- * A value or property the meter lists: an existing one by `id`, or by `reference` an existing one
- * or one defined in the same init. Every value and property the init defines must be listed here.
- */
-export type MeterInitField = ({
-    id: string;
-} | {
-    reference: string;
-}) & {
-    required?: boolean;
-};
-export interface MeterInitMeter {
-    reference: string;
-    name: string;
-    description?: string;
-    status?: Extract<BaseResourceStatus, 'DRAFT' | 'ACTIVE'>;
-    meter_values?: MeterInitField[];
-    meter_properties?: MeterInitField[];
-}
-/** A meter value the init creates; its reference must be new on the platform. */
-export interface MeterInitMeterValue {
-    reference: string;
-    name: string;
-    description?: string;
-    type: Extract<MeterValue['type'], 'NUMBER' | 'AMOUNT'>;
-    status?: BaseResourceStatus;
-}
-/** A meter property the init creates; its reference must be new on the platform. */
-export interface MeterInitMeterProperty {
-    reference: string;
-    name: string;
-    description?: string;
-    type: Extract<MeterProperty['type'], 'STRING' | 'ENUM'>;
-    enum_values?: string[];
-    status?: BaseResourceStatus;
-}
-/** A meter value calculation on the meter being created, over a value or property it lists. */
-export interface MeterInitMeterValueCalculation {
-    reference: string;
-    name?: string;
-    description?: string;
-    calculation_type: CalculationType;
-    persist?: boolean;
-    meter_value_id?: string;
-    meter_value_reference?: string;
-    meter_property_id?: string;
-    meter_property_reference?: string;
-}
-/** `POST /v1/meters/init`: creates the meter with its new values, properties and calculations in one transaction. */
-export interface MeterInitRequest {
-    meter: MeterInitMeter;
-    meter_values?: MeterInitMeterValue[];
-    meter_properties?: MeterInitMeterProperty[];
-    meter_value_calculations?: MeterInitMeterValueCalculation[];
-}
-export interface MeterInitResponse {
-    meter: Meter;
-    /** The values the request defined, in request order, then the existing ones it attached. */
-    meter_values: MeterValue[];
-    /** The properties the request defined, in request order, then the existing ones it attached. */
-    meter_properties: MeterProperty[];
-    meter_value_calculations: MeterValueCalc[];
-}
-/**
- * `POST /v1/meters/{id}/add-fields`: creates new values and properties and attaches them, with
- * existing ones, to an existing meter in one transaction. The `meter` lists name only what to
- * add; fields already attached and left out stay attached.
- */
-export interface MeterAddFieldsRequest {
-    meter: Pick<MeterInitMeter, 'meter_values' | 'meter_properties'>;
-    meter_values?: MeterInitMeterValue[];
-    meter_properties?: MeterInitMeterProperty[];
-}
-export interface MeterAddFieldsResponse {
-    meter: Meter;
-    /** The values the request defined, in request order, then the existing ones it attached. */
-    meter_values: MeterValue[];
-    /** The properties the request defined, in request order, then the existing ones it attached. */
-    meter_properties: MeterProperty[];
-}
-
 // types/vendor/@solvimon/solvimon-types/types/MeterProperty.d.ts
 import type { BaseResourceStatus } from './BaseResourceStatus';
 import type { ValueType } from './ValueType';
@@ -4360,25 +3214,6 @@ export interface MeterProperty {
         enum_values?: string[];
         status: BaseResourceStatus;
     };
-}
-export interface MeterPropertyExtended extends Omit<MeterProperty, 'object'> {
-    object?: {
-        object_type: 'METER_PROPERTY';
-        id: string;
-        reference: string;
-        name: string;
-        description: string;
-        type: ValueType;
-        enum_values: string[];
-        status: BaseResourceStatus;
-    };
-}
-
-// types/vendor/@solvimon/solvimon-types/types/MeterPropertyValue.d.ts
-export interface MeterPropertyValue {
-    id: string;
-    reference: string;
-    value: string;
 }
 
 // types/vendor/@solvimon/solvimon-types/types/MeterPropertyVariable.d.ts
@@ -4439,15 +3274,6 @@ export interface MeterValueCalcExtended extends MeterValueCalc {
     meter_value?: MeterValue;
 }
 
-// types/vendor/@solvimon/solvimon-types/types/MeterValueValue.d.ts
-import type { Amount } from './Amount';
-export interface MeterValueValue {
-    id: string;
-    reference: string;
-    number?: string;
-    amount?: Amount;
-}
-
 // types/vendor/@solvimon/solvimon-types/types/ModelType.d.ts
 export type ModelType = 'USAGE_BASED' | 'RECURRING' | 'ONE_OFF' | 'PER_SEAT' | 'CREDITS';
 
@@ -4467,46 +3293,6 @@ export interface NotificationPreference {
         type: NotificationPreferenceChannelType;
         enabled: boolean;
     }[];
-}
-
-// types/vendor/@solvimon/solvimon-types/types/OAuth.d.ts
-import type { Environment } from './Environment';
-import type { Platform } from './Platform';
-import type { Token } from './Token';
-/**
- * One platform the consenting user is a member of. `default` is not a hint to
- * pre-select: the authorization server only sets it when the user has a single
- * membership, so a user with a choice to make has no default at all.
- */
-export interface OAuthAuthorizationRequestAccount {
-    resource_id: Platform['id'];
-    reference: string;
-    environment: Environment;
-    default?: boolean;
-}
-/**
- * The display-safe view of a pending authorization request. The authorization
- * server deliberately withholds `redirect_uri` and `code_challenge` here, so
- * the consent screen cannot build the return redirect itself — approving and
- * denying both go back to the server for it.
- */
-export interface OAuthAuthorizationRequest {
-    client_name: string;
-    scopes: string[];
-    resource: string;
-    accounts: OAuthAuthorizationRequestAccount[];
-}
-export interface OAuthAuthorizationDecision {
-    redirect_to: string;
-}
-export interface OAuthCallbackPayload {
-    state: string;
-    code: string;
-    redirect_uri: string;
-}
-export interface SandboxSsoToken {
-    token: Token;
-    email: string;
 }
 
 // types/vendor/@solvimon/solvimon-types/types/Payment.d.ts
@@ -4562,7 +3348,6 @@ export interface PaymentDunningActionDetails {
     external_reference?: string;
     next_attempt_scheduled?: boolean;
 }
-export type PaymentContextType = 'INVOICE' | 'PAY_INVOICE' | 'CREATE_PAYMENT_METHOD' | 'INIT_PRICING_PLAN_SUBSCRIPTION' | 'PAYMENT_REQUEST' | 'CHARGE_ON_DEMAND' | 'DIRECT' | 'CREATE_PRICING_PLAN_SCHEDULE' | 'CHECKOUT_SESSION';
 export interface PayInvoicePaymentContext {
     invoice_id?: string;
 }
@@ -4647,13 +3432,6 @@ export type PaymentContext = {
     type: 'CHECKOUT_SESSION';
     checkout_session?: CheckoutSessionPaymentContext;
 };
-export type PaymentExtended = Payment & {
-    customer?: Customer;
-};
-export interface PaymentModificationResponse {
-    payment: PaymentExtended;
-    status: 'SUCCESS' | 'ACTION_REQUIRED' | 'FAILURE';
-}
 export interface AuthorizePaymentPayload {
     payment_acceptor_id: PaymentAcceptor['id'];
     customer_id?: Customer['id'];
@@ -4690,52 +3468,6 @@ export interface AuthorizePaymentInitPricingPlanSubscriptionContext {
         };
         pricing_plan_schedule_customizations?: PricingPlanScheduleCustomization[];
     };
-}
-export interface AuthorizePaymentBaseResponse {
-    payment_method: PaymentMethod;
-    payment: Payment;
-    status: 'SUCCESS' | 'ACTION_REQUIRED' | 'FAILURE' | 'REFUSED';
-    action: ActionRequiredBase;
-}
-export interface PaymentDetailsResponse {
-    payment_status: 'SUCCESS' | 'FAILURE' | 'ACTION_REQUIRED' | 'REFUSED';
-}
-export interface AuthorizePaymentSuccessResponse extends AuthorizePaymentBaseResponse {
-    status: 'SUCCESS';
-    payment_method: PaymentMethod;
-    payment: Payment;
-}
-export interface AuthorizePaymentActionRequiredResponse extends AuthorizePaymentBaseResponse {
-    status: 'ACTION_REQUIRED';
-    action: PaymentResponseActionAdyen | PaymentResponseActionStripe;
-}
-export interface AuthorizePaymentFailureResponse extends AuthorizePaymentBaseResponse {
-    status: 'FAILURE';
-}
-export interface AuthorizePaymentRefusedResponse extends AuthorizePaymentBaseResponse {
-    status: 'REFUSED';
-}
-export type AuthorizePaymentResponse = AuthorizePaymentSuccessResponse | AuthorizePaymentActionRequiredResponse | AuthorizePaymentRefusedResponse | AuthorizePaymentFailureResponse;
-export interface ActionRequiredBase {
-    url: string;
-    data: Record<string, string>;
-    method: string;
-    payment_gateway_variant: PaymentGatewayVariant;
-}
-export interface PaymentResponseActionAdyen extends ActionRequiredBase {
-    payment_gateway_variant: 'ADYEN';
-    adyen: {
-        result_code: ResultCode;
-        action_type: PaymentActionsType;
-        payment_data?: string;
-        payment_method_type?: string;
-        sdk_data?: Record<string, unknown>;
-    };
-}
-export type PaymentTab = 'payments' | 'payment-schedules';
-export interface PaymentResponseActionStripe extends ActionRequiredBase {
-    payment_gateway_variant: 'STRIPE';
-    client_secret: string;
 }
 
 // types/vendor/@solvimon/solvimon-types/types/PaymentAcceptor.d.ts
@@ -4942,7 +3674,6 @@ export interface PaymentActionCustomRedirect extends PaymentActionBase {
     };
 }
 export type PaymentAction = PaymentActionBankTransfer | PaymentActionAlternative | PaymentActionPaymentGatewayStripe | PaymentActionPaymentGatewayAdyen | PaymentActionCustomRedirect;
-export declare const isPaymentActionBankTransfer: (paymentAction: PaymentAction) => paymentAction is PaymentActionBankTransfer;
 
 // types/vendor/@solvimon/solvimon-types/types/PaymentMethod.d.ts
 import type { CountryCode } from './Country';
@@ -4955,7 +3686,6 @@ export type PaymentMethodOnlineBankingVariant = 'IDEAL' | 'EPS' | 'PAY_BY_BANK' 
 export type PaymentMethodDirectDebitVariant = 'ACH' | 'DIRECT_DEBIT_GB' | 'SEPA_DIRECT_DEBIT';
 export type PaymentMethodBuyNowPayLaterVariant = 'KLARNA' | 'ZIP';
 export type PaymentMethodDigitalWalletVariant = 'AMAZON_PAY' | 'APPLE_PAY' | 'CASH_APP' | 'DANA' | 'GCASH' | 'GOOGLE_PAY' | 'GO_PAY' | 'KAKAOPAY' | 'MOMO' | 'PAYPAL' | 'TWINT';
-export type PaymentMethodShopperInteraction = 'MOTO' | 'RECURRING' | 'ECOMMERCE';
 export interface PaymentMethodBase {
     object_type: 'PAYMENT_METHOD';
     id: string;
@@ -5043,85 +3773,10 @@ export interface PaymentMethodDirectDebit extends PaymentMethodBase, PaymentMeth
 export interface PaymentMethodDigitalWallet extends PaymentMethodBase, PaymentMethodDigitalWalletPayload {
 }
 export type PaymentMethod = PaymentMethodCard | PaymentMethodOnlineBanking | PaymentMethodBuyNowPayLater | PaymentMethodDirectDebit | PaymentMethodDigitalWallet;
-export type PaymentMethodPayload = PaymentMethodCardPayload | PaymentMethodOnlineBankingPayload | PaymentMethodBuyNowPayLaterPayload | PaymentMethodDirectDebitPayload | PaymentMethodDigitalWalletPayload;
-export interface PaymentMethodTokenizeBasePayload {
-    customer_id: Customer['id'];
-    payment_gateway_variant: PaymentGatewayVariant;
-    return_url: string;
-    payment_acceptor_id: PaymentAcceptor['id'];
-    shopper_interaction?: PaymentMethodShopperInteraction;
-}
-export interface PaymentMethodTokenizeAdyenPayload extends PaymentMethodTokenizeBasePayload {
-    payment_gateway_variant: 'ADYEN';
-    adyen?: {
-        risk_data?: Record<string, unknown>;
-        payment_method?: Record<string, unknown>;
-        browser_info?: Record<string, unknown>;
-    };
-}
-export interface PaymentMethodTokenizeStripePayload extends PaymentMethodTokenizeBasePayload {
-    payment_gateway_variant: 'STRIPE';
-    stripe: {
-        confirmation_token_id: string;
-    };
-}
-export type PaymentMethodTokenizePayload = PaymentMethodTokenizeAdyenPayload | PaymentMethodTokenizeStripePayload;
-export interface PaymentMethodTokenizeRequiredActionBase {
-    url?: string;
-    data?: Record<string, string> | null;
-    method?: string;
-    payment_gateway_variant: PaymentGatewayVariant;
-}
-export interface PaymentMethodTokenizeRequiredActionAdyen extends PaymentMethodTokenizeRequiredActionBase {
-    payment_gateway_variant: 'ADYEN';
-    adyen: {
-        result_code?: string | null;
-        action_type?: string | null;
-        payment_data?: string | null;
-        payment_method_type?: string | null;
-        sdk_data?: Record<string, string> | null;
-    };
-    stripe?: null;
-}
-export interface PaymentMethodTokenizeRequiredActionStripe extends PaymentMethodTokenizeRequiredActionBase {
-    payment_gateway_variant: 'STRIPE';
-    adyen?: null;
-    stripe: {
-        status?: string | null;
-        next_action?: {
-            type?: string;
-            redirect_to_url?: {
-                return_url?: string;
-                url?: string;
-            } | null;
-        } | null;
-    };
-}
-export type PaymentMethodTokenizeRequiredAction = PaymentMethodTokenizeRequiredActionAdyen | PaymentMethodTokenizeRequiredActionStripe;
-export interface PaymentMethodTokenizeBaseResponse {
-    payment_method?: PaymentMethod | null;
-    payment?: Payment | null;
-    status: 'SUCCESS' | 'ACTION_REQUIRED' | 'FAILURE';
-    action?: PaymentMethodTokenizeRequiredAction | null;
-}
-export interface PaymentMethodTokenizeSuccessResponse extends PaymentMethodTokenizeBaseResponse {
-    status: 'SUCCESS';
-    payment_method: PaymentMethod;
-    payment: Payment;
-}
-export interface PaymentMethodTokenizeActionRequiredResponse extends PaymentMethodTokenizeBaseResponse {
-    status: 'ACTION_REQUIRED';
-    action: PaymentMethodTokenizeRequiredAction;
-}
-export interface PaymentMethodTokenizeFailureResponse extends PaymentMethodTokenizeBaseResponse {
-    status: 'FAILURE';
-}
-export type PaymentMethodTokenizeResponse = PaymentMethodTokenizeSuccessResponse | PaymentMethodTokenizeActionRequiredResponse | PaymentMethodTokenizeFailureResponse;
 export {};
 
 // types/vendor/@solvimon/solvimon-types/types/PaymentMethodOptions.d.ts
 import type { Customer, PaymentAcceptor, PaymentIntegration, PricingPlanSubscription } from '../index';
-import type { PaymentMethodShopperInteraction } from './PaymentMethod';
 export type AdyenIssuer = {
     id: string;
     name: string;
@@ -5156,298 +3811,13 @@ export type PaymentMethodOptionResponseEntry = {
     integration: PaymentIntegration;
     options?: PaymentMethodOption[];
 };
-export type PaymentMethodOptionsPayload = {
-    customer_id: Customer['id'];
-    country?: string;
-    shopper_interaction?: PaymentMethodShopperInteraction;
-} | {
-    pricing_plan_subscription_id: PricingPlanSubscription['id'];
-    country?: string;
-};
 export type PaymentMethodOptionsResponse = PaymentMethodOptionResponseEntry[];
-
-// types/vendor/@solvimon/solvimon-types/types/PaymentSchedules.d.ts
-import type { Customer } from './Customers';
-import type { PaymentMethod } from './PaymentMethod';
-import type { ResourceStatus } from './ResourceStatus';
-import type { Amount } from './Amount';
-import type { TimePeriod } from './TimePeriod';
-export interface GetPaymentSchedulesOptions {
-    customerId: string;
-    page: number;
-}
-export declare const installmentsType: {
-    readonly INSTALLMENTS: "INSTALLMENTS";
-    readonly ONE_OFF: "ONE_OFF";
-    readonly RECURRING: "RECURRING";
-};
-export type InstallmentsType = (typeof installmentsType)[keyof typeof installmentsType];
-export declare const installmentsVariants: {
-    readonly INTERVAL: "INTERVAL";
-    readonly FIXED: "FIXED";
-};
-export type InstallmentsVariants = (typeof installmentsVariants)[keyof typeof installmentsVariants];
-export interface IntervalInstallments {
-    start_at: string;
-    period: TimePeriod;
-    charges: Charge[];
-}
-export interface Charge {
-    charge_at?: string;
-    amount: Amount;
-}
-export interface PaymentSchedule {
-    object_type: string;
-    id: string;
-    created_at: string;
-    status: ResourceStatus;
-    customer_id: string;
-    customer?: Customer;
-    reference: string;
-    description: string;
-    statement_descriptor: string;
-    payment_method_id: string;
-    billing_entity_id: string;
-    dunning: {
-        enabled: boolean;
-    };
-    payment_method_fallback: {
-        enabled: boolean;
-    };
-    payment_method: PaymentMethod;
-    type: InstallmentsType;
-    installments: {
-        total_amount: Amount;
-        variant: InstallmentsVariants;
-        number_of_installments: number;
-        interval?: IntervalInstallments;
-        fixed?: {
-            charges: {
-                charge_at: string;
-                amount: Amount;
-            }[];
-        };
-    } | null;
-    recurring: {
-        charge: {
-            amount: Amount;
-        };
-        start_at: string;
-        end_at: string | null;
-        period: TimePeriod;
-    } | null;
-    one_off: {
-        charge: {
-            charge_at: string;
-            amount: Amount;
-        };
-    } | null;
-    timestamp?: string;
-}
-export interface PaymentScheduleTableRow {
-    id: string;
-    data: {
-        amount: {
-            content: {
-                quantity: string;
-                currency: string;
-            };
-            id: string;
-        };
-        type: {
-            content: InstallmentsType;
-        };
-        customer: {
-            content: {
-                id: string;
-                name: string;
-            };
-        };
-        description: {
-            content: string;
-        };
-        paymentMethod: {
-            content: PaymentMethod;
-        };
-        status: {
-            content: ResourceStatus;
-        };
-        installments: {
-            content: PaymentSchedule['installments'];
-        };
-        recurring: {
-            content: PaymentSchedule['recurring'];
-        };
-    };
-}
-export interface CreatePaymentSchedulePayload {
-    customer_id: string;
-    billing_entity_id?: string;
-    payment_method_id?: string;
-    dunning?: {
-        enabled: boolean;
-    };
-    payment_method_fallback?: {
-        enabled: boolean;
-    };
-    description?: string;
-    reference: string;
-    statement_descriptor: string;
-    type: InstallmentsType;
-    installments?: PaymentSchedule['installments'];
-    recurring?: PaymentSchedule['recurring'];
-    one_off?: PaymentSchedule['one_off'];
-}
-export interface UpdatePaymentSchedulePayload {
-    reference?: string;
-    description?: string;
-    statement_descriptor?: string;
-    payment_method_id?: string;
-    billing_entity_id?: string;
-    payment_method_fallback?: {
-        payment_method_ids?: string[];
-        enabled?: boolean;
-    };
-}
-
-// types/vendor/@solvimon/solvimon-types/types/Permission.d.ts
-export type Permission = 'PLATFORM.CREATE' | 'ALERT_RULE.CREATE' | 'ALERT_RULE.DELETE' | 'ALERT_RULE.UPDATE' | 'ALERT_RULE.VIEW' | 'ALERT.VIEW' | 'API_REQUEST.ADMIN.VIEW' | 'API_REQUEST.VIEW' | 'APPROVAL_POLICY.CREATE' | 'APPROVAL_POLICY.DELETE' | 'APPROVAL_POLICY.UPDATE' | 'APPROVAL_POLICY.VIEW' | 'AUDIT_RECORD.VIEW' | 'BILLING_ENTITY.CREATE' | 'BILLING_ENTITY.UPDATE' | 'BILLING_ENTITY.VIEW' | 'BRANDING.UPDATE' | 'CONTACT.CREATE' | 'CONTACT.DELETE' | 'CONTACT.UPDATE' | 'CONTACT.VIEW' | 'CUSTOM_FIELD.CREATE' | 'CUSTOM_FIELD.DELETE' | 'CUSTOM_FIELD.UPDATE' | 'CUSTOM_FIELD.VIEW' | 'CUSTOMER.CREATE' | 'CUSTOMER.DELETE' | 'CUSTOMER.UPDATE' | 'CUSTOMER.VIEW' | 'CUSTOMER.STATUS.DRAFT.UPDATE' | 'CUSTOMER.STATUS.DRAFT.DELETE' | 'CUSTOMER.STATUS.UPDATE' | 'CREDIT_TYPE.CREATE' | 'CREDIT_TYPE.UPDATE' | 'CREDIT_TYPE.VIEW' | 'FEATURE.CREATE' | 'FEATURE.DELETE' | 'FEATURE.UPDATE' | 'FEATURE.VIEW' | 'FILE.METER_DATA.CREATE' | 'FILE.METER_DATA.UPDATE' | 'FILE.VIEW' | 'INTEGRATION.CREATE' | 'INTEGRATION.DELETE' | 'INTEGRATION.UPDATE' | 'INTEGRATION.VIEW' | 'INVOICE.CREDIT.CREATE' | 'INVOICE.DEFAULT_SETTINGS.EDIT' | 'INVOICE.E_INVOICE.DOWNLOAD' | 'INVOICE.E_INVOICE.REFRESH' | 'INVOICE.E_INVOICE.RESUBMIT' | 'INVOICE.E_INVOICE.STATUS.UPDATE' | 'INVOICE.EXPORT_ERP' | 'INVOICE.INSIGHT_REPORT' | 'INVOICE.LINE.EDIT' | 'INVOICE.ONE_OFF.CREATE' | 'INVOICE.PAY' | 'INVOICE.PDF.DOWNLOAD' | 'INVOICE.REFRESH' | 'INVOICE.REFUND' | 'INVOICE.SEND_EMAIL' | 'INVOICE.UBL.DOWNLOAD' | 'INVOICE.UPDATE' | 'INVOICE.USAGE_REPORT' | 'INVOICE.VIEW' | 'METER_DATA.DELETE' | 'METER_DATA.EVENT_TRACE.VIEW' | 'METER_DATA.INGEST' | 'METER_DATA.VIEW' | 'METER_PROPERTY.CREATE' | 'METER_PROPERTY.DELETE' | 'METER_PROPERTY.STATUS.UPDATE' | 'METER_PROPERTY.UPDATE' | 'METER_PROPERTY.VIEW' | 'METER_PROPERTY_VARIABLE.CREATE' | 'METER_PROPERTY_VARIABLE.DELETE' | 'METER_PROPERTY_VARIABLE.UPDATE' | 'METER_PROPERTY_VARIABLE.VIEW' | 'METER_VALUE.CREATE' | 'METER_VALUE.DELETE' | 'METER_VALUE.STATUS.UPDATE' | 'METER_VALUE.UPDATE' | 'METER_VALUE.VIEW' | 'METER_VALUE_CALCULATION.VIEW' | 'METER.CREATE' | 'METER.DELETE' | 'METER.STATUS.UPDATE' | 'METER.UPDATE' | 'METER.USAGE_METRIC.CREATE' | 'METER.VIEW' | 'PAYMENT.AUTHORIZE' | 'PAYMENT.REFUND' | 'PAYMENT.VIEW' | 'PAYMENT_ACCEPTOR.CREATE' | 'PAYMENT_ACCEPTOR.UPDATE' | 'PAYMENT_ACCEPTOR.VIEW' | 'PAYMENT_ACCEPTOR.DELETE' | 'PAYMENT_METHOD.CREATE' | 'PAYMENT_METHOD.UPDATE' | 'PAYMENT_METHOD.VIEW' | 'PAYMENT_SCHEDULE.VIEW' | 'PAYMENT_SCHEDULE.CREATE' | 'PLATFORM.DEFAULT_SETTINGS.EDIT' | 'PLATFORM.GO_LIVE' | 'PORTAL_URL.CREATE' | 'PORTAL_URL.REVOKE' | 'PORTAL_URL.UPDATE' | 'PORTAL_URL.VIEW' | 'PRICING_PLAN_SCHEDULE.COMMITMENT.EDIT' | 'PRICING_PLAN_SCHEDULE.CREATE' | 'PRICING_PLAN_SCHEDULE.DELETE' | 'PRICING_PLAN_SCHEDULE.DISCOUNT.EDIT' | 'PRICING_PLAN_SCHEDULE.MARKUP.EDIT' | 'PRICING_PLAN_SCHEDULE.PRICING_OVERRIDE.EDIT' | 'PRICING_PLAN_SCHEDULE.STATUS.UPDATE' | 'PRICING_PLAN_SCHEDULE.UPDATE' | 'PRICING_PLAN_SCHEDULE.VIEW' | 'PRICING_PLAN_SCHEDULE.WRITE_ACTIVE' | 'PRICING_PLAN_SUBSCRIPTION_GROUP.CREATE' | 'PRICING_PLAN_SUBSCRIPTION_GROUP.DELETE' | 'PRICING_PLAN_SUBSCRIPTION_GROUP.UPDATE' | 'PRICING_PLAN_SUBSCRIPTION_GROUP.VIEW' | 'PRICING_PLAN_SUBSCRIPTION.CANCEL' | 'PRICING_PLAN_SUBSCRIPTION.CREATE' | 'PRICING_PLAN_SUBSCRIPTION.DEFAULT_SETTINGS.EDIT' | 'PRICING_PLAN_SUBSCRIPTION.DELETE' | 'PRICING_PLAN_SUBSCRIPTION.PAUSE' | 'PRICING_PLAN_SUBSCRIPTION.STATUS.UPDATE' | 'PRICING_PLAN_SUBSCRIPTION.UPDATE' | 'PRICING_PLAN_SUBSCRIPTION.VIEW' | 'PRICING_PLAN_GROUP.CREATE' | 'PRICING_PLAN_GROUP.DELETE' | 'PRICING_PLAN_GROUP.STATUS.UPDATE' | 'PRICING_PLAN_GROUP.UPDATE' | 'PRICING_PLAN_GROUP.VIEW' | 'PRICING_PLAN.CREATE' | 'PRICING_PLAN.DELETE' | 'PRICING_PLAN.STATUS.UPDATE' | 'PRICING_PLAN.UPDATE' | 'PRICING_PLAN.VIEW' | 'PRODUCT_CATEGORY.CREATE' | 'PRODUCT_CATEGORY.DELETE' | 'PRODUCT_CATEGORY.UPDATE' | 'PRODUCT_CATEGORY.VIEW' | 'PRODUCT_ITEM.CREATE' | 'PRODUCT.CREATE' | 'PRODUCT.DELETE' | 'PRODUCT.STATUS.UPDATE' | 'PRODUCT.UPDATE' | 'PRODUCT.VIEW' | 'REPORT.CREATE' | 'REPORT_GENERATE_REQUEST.VIEW' | 'REPORT.VIEW' | 'REPORT_CONFIGURATION.VIEW' | 'REPORT_CONFIGURATION.CREATE' | 'REPORT_SUBSCRIPTION.CREATE' | 'QUOTE.CREATE' | 'QUOTE.DELETE' | 'QUOTE.UPDATE' | 'QUOTE.VIEW' | 'QUOTE.PRICING_PLAN_SUBSCRIPTION.VIEW' | 'QUOTE.PRICING_PLAN_SUBSCRIPTION.UPDATE' | 'QUOTE.PRICING_PLAN_SUBSCRIPTION.CREATE' | 'QUOTE.TEMPLATE.CREATE' | 'QUOTE.TEMPLATE.UPDATE' | 'QUOTE.TEMPLATE.VIEW' | 'REPROCESSING.REPROCESS.CREATE' | 'REPROCESSING.REPROCESS.VIEW' | 'SEAT_ASSIGNMENT.CREATE' | 'SEAT_ASSIGNMENT.DELETE' | 'SEAT_ASSIGNMENT.UPDATE' | 'SEAT_ASSIGNMENT.VIEW' | 'SHIPPING_ADDRESS.CREATE' | 'SHIPPING_ADDRESS.UPDATE' | 'SHIPPING_ADDRESS.VIEW' | 'SIGNATURE_REQUEST.UPDATE' | 'USAGE_LIMIT.CREATE' | 'USAGE_LIMIT.DELETE' | 'USAGE_LIMIT.UPDATE' | 'USAGE_LIMIT.VIEW' | 'USER.API.CREATE' | 'USER.API.UPDATE' | 'USER.API.VIEW' | 'USER.MORTAL.CREATE' | 'USER.MORTAL.UPDATE' | 'USER.MORTAL.VIEW' | 'WEBHOOK.CREATE' | 'WEBHOOK.DELETE' | 'WEBHOOK.UPDATE' | 'WEBHOOK.VIEW' | 'WEBHOOK_EVENT.VIEW' | 'WEBHOOK_EVENT.RESEND' | 'ROLE.VIEW' | 'BULK_ACTION.VIEW' | 'BULK_ACTION.CREATE' | 'COUPON.VIEW' | 'COUPON.CREATE' | 'COUPON.UPDATE' | 'PROMOTION_CODE.VIEW' | 'PROMOTION_CODE.CREATE' | 'PROMOTION_CODE.STATUS.UPDATE' | 'ATTACHMENT.VIEW' | 'ATTACHMENT.CREATE' | 'ATTACHMENT.UPDATE' | 'ATTACHMENT.DELETE' | 'ROLE.CREATE' | 'ROLE.UPDATE' | 'WALLET_TYPE.CREATE' | 'WALLET_TYPE.UPDATE' | 'WALLET_TYPE.VIEW' | 'WALLET_GRANT.VIEW' | 'WALLET_GRANT.CREATE' | 'WORKFLOW.VIEW' | 'WORKFLOW.CREATE' | 'WORKFLOW.UPDATE' | 'WORKFLOW.DELETE' | 'WORKFLOW_ACTION.CREATE' | 'WORKFLOW_ACTION.VIEW' | 'WORKFLOW_ACTION.DELETE' | 'WORKFLOW_ACTION.UPDATE' | 'WORKFLOW_ACTION_EXECUTION.CREATE' | 'WORKFLOW_ACTION_EXECUTION.VIEW' | 'WORKFLOW_ACTION_EXECUTION.UPDATE' | 'WORKFLOW_TRIGGER.CREATE' | 'WORKFLOW_TRIGGER.VIEW';
 
 // types/vendor/@solvimon/solvimon-types/types/Platform.d.ts
 import type { Nullable } from '../utils';
 import type { PricingPlanSubscription } from './PricingPlanSubscription';
 import type { TaxCategory } from './TaxCategory';
-import type { AccountGroup } from './User';
-export type PlatformDefaultPricingPlanSubscriptionSettings = Omit<Pick<PricingPlanSubscription, 'billing_entity_id' | 'due_date_configuration' | 'billing_period' | 'billing_currency' | 'billing_time' | 'combine' | 'payment_acceptor_ids' | 'initial_term' | 'renewal_term' | 'auto_renewal'>, 'initial_term' | 'renewal_term'> & {
-    initial_term?: PricingPlanSubscription['initial_term'] | null;
-    renewal_term?: PricingPlanSubscription['renewal_term'] | null;
-    init_invoice_on_hold: boolean;
-    display_invoice_sub_lines_per_processing_only_customer?: boolean;
-    show_original_customer_invoice_line?: Nullable<boolean>;
-};
-export interface PlatformQuotePdfConfiguration {
-    display_customer_details?: boolean;
-    display_billing_entity_details?: boolean;
-}
-export interface PlatformQuoteSettings {
-    quote_pdf_configuration?: PlatformQuotePdfConfiguration | null;
-    signing_required?: boolean;
-}
 export type PlatformBrandingDensity = 'DEFAULT' | 'COMPACT';
-export interface PlatformPayload {
-    reference: string;
-    status: string;
-    timezone: string;
-    description?: string;
-    default_product_tax_category: TaxCategory;
-    account_group_id: AccountGroup['id'];
-    default_pricing_currency?: string;
-    branding?: {
-        colors?: {
-            primary: string;
-            secondary: string;
-        };
-        logo?: {
-            file_name: string;
-            content_type: string;
-            content: string;
-            public_url: string;
-        };
-        emblem?: {
-            file_name: string;
-            content_type: string;
-            content: string;
-            public_url: string;
-        };
-        /** `null` removes the stored image. */
-        emblem_inverted?: {
-            file_name: string;
-            content_type: string;
-            content: string;
-            public_url: string;
-        } | null;
-        name?: string;
-        /** How compact Desk, the portal and the SDK are laid out; not set means `DEFAULT`. */
-        density?: PlatformBrandingDensity | null;
-        /** Design token overrides, e.g. `{ '--color-bg-chrome': '#eae5df' }`; tokens not listed keep their default. */
-        design_tokens?: Record<string, string> | null;
-    };
-    default_pricing_plan_subscription_settings?: PlatformDefaultPricingPlanSubscriptionSettings;
-    invoice_settings: {
-        invoice_number_configuration?: PlatformInvoiceSettings;
-        credit_invoice_number_configuration?: PlatformInvoiceSettings;
-        self_billing_invoice_number_configuration?: PlatformInvoiceSettings;
-        self_billing_credit_invoice_number_configuration?: PlatformInvoiceSettings;
-        invoice_date_determination_type?: string;
-        send_by_email?: {
-            trigger_type: 'MANUAL' | 'AUTOMATIC';
-        };
-        export_to_erp?: {
-            trigger_type: 'MANUAL' | 'AUTOMATIC';
-        };
-        footnote?: string;
-    };
-    quote_settings?: PlatformQuoteSettings;
-}
-type PlatformInvoiceSettingsPatch = keyof Pick<PlatformPayload['invoice_settings'], 'invoice_number_configuration' | 'credit_invoice_number_configuration' | 'self_billing_invoice_number_configuration' | 'self_billing_credit_invoice_number_configuration'>;
-export type PlatformPatchPayload = Partial<Omit<PlatformPayload, 'default_pricing_plan_subscription_settings' | 'invoice_settings'>> & {
-    default_pricing_plan_subscription_settings?: Partial<Omit<NonNullable<PlatformPayload['default_pricing_plan_subscription_settings']>, 'initial_term' | 'renewal_term'>> & {
-        initial_term?: PricingPlanSubscription['initial_term'] | null;
-        renewal_term?: PricingPlanSubscription['renewal_term'] | null;
-    };
-    invoice_settings?: Omit<PlatformPayload['invoice_settings'], PlatformInvoiceSettingsPatch> & {
-        [K in PlatformInvoiceSettingsPatch]?: Partial<PlatformInvoiceSettings>;
-    };
-};
-export interface PlatformProcessingSettings {
-    put_after_invoice_final_on_next_invoice?: Nullable<boolean>;
-    /** Read-only. */
-    use_clickhouse?: boolean;
-    /** Read-only. */
-    event_explorer_enabled?: boolean;
-}
-export interface Platform extends PlatformPayload {
-    object_type: 'PLATFORM';
-    id: string;
-    created_at: string;
-    entity_id?: string;
-    reporting_currency?: string;
-    processing_settings?: PlatformProcessingSettings;
-}
-export interface PlatformEntitlements {
-    entitlements?: PlatformEntitlement[];
-    pricing_plan_subscription_entitlements?: {
-        entitlements: PlatformEntitlement[];
-        pricing_plan_subscription_id: PricingPlanSubscription['id'];
-    }[];
-}
-export interface PlatformEntitlement {
-    feature_reference: Nullable<string>;
-    feature_id: Nullable<string>;
-    switch: Nullable<boolean>;
-}
-export interface PlatformInvoiceSettings {
-    prefix?: string;
-    dynamic_prefix: string[];
-    separator?: string;
-    increment_by: number;
-    first_number: number;
-    minimum_number_of_digits: number;
-    reset_period: {
-        type: string;
-        month?: string;
-    };
-}
-export interface UpToDatePlatform {
-    timestamp: string;
-    event_processing_up_to_date_until: string;
-    invoices_to_be_reprocessed: number;
-    reprocess: {
-        in_progress: boolean;
-        in_error: boolean;
-        items_scheduled: number;
-    };
-}
 export interface PlatformBranding {
     logo?: {
         content_type: string;
@@ -5473,79 +3843,6 @@ export interface PlatformBranding {
     design_tokens?: Record<string, string> | null;
 }
 export {};
-
-// types/vendor/@solvimon/solvimon-types/types/PlatformGoLive.d.ts
-import type { AddressPayload } from './Address';
-import type { BillingEntityPayload } from './BillingEntity';
-import type { SsoVariant } from './IdentityProvider';
-import type { Platform } from './Platform';
-/**
- * The new LIVE platform's names. Both are optional: the backend falls back to the TEST
- * platform's account group values without the word "sandbox".
- */
-export interface PlatformGoLivePlatform {
-    reference?: string;
-    description?: string;
-}
-/** The billing entity created on the LIVE platform, which becomes its default billing entity. */
-export type PlatformGoLiveBillingEntity = Pick<BillingEntityPayload, 'legal_name' | 'reference'> & Partial<Pick<BillingEntityPayload, 'email' | 'timezone' | 'registration_number' | 'tax_ids' | 'tax_settings'>> & {
-    registered_address: AddressPayload;
-};
-/** The Adyen details are only accepted when `enabled` is true. */
-export type PlatformGoLiveSolvimonPayments = {
-    enabled: false;
-} | {
-    enabled: true;
-    web_address: string;
-    /** Adyen industry code. */
-    industry_code: string;
-    /** E.164, e.g. `+31201234567`. */
-    phone_number: string;
-};
-export type PlatformGoLiveSso = {
-    enabled: false;
-} | {
-    enabled: true;
-    variant: Extract<SsoVariant, 'GOOGLE'>;
-    allowed_domains: string[];
-} | {
-    enabled: true;
-    variant: Exclude<SsoVariant, 'GOOGLE'>;
-    connection: string;
-};
-/**
- * `POST /v1/platforms/go-live`: creates the LIVE platform of a TEST platform, in the same account
- * group. Served by the LIVE API only, and only for users with `PLATFORM.GO_LIVE` (Solvimon
- * Administrators in the Solvimon team) on the TEST platform. It can run once per account group.
- */
-export interface PlatformGoLiveRequest {
-    platform_id: Platform['id'];
-    platform?: PlatformGoLivePlatform;
-    billing_entity: PlatformGoLiveBillingEntity;
-    solvimon_payments?: PlatformGoLiveSolvimonPayments;
-    sso?: PlatformGoLiveSso;
-}
-export type PlatformGoLiveStep = 'SSO_AUTHENTICATION_PROVIDER' | 'BILLING_ENTITY' | 'DEFAULT_BILLING_ENTITY' | 'PAYMENT_GATEWAY_INTEGRATION' | 'PAYMENT_ACCEPTOR' | 'DEFAULT_PAYMENT_ACCEPTOR';
-/** A step that failed, or was skipped, after the LIVE platform was created. */
-export interface PlatformGoLiveError {
-    step: PlatformGoLiveStep;
-    field?: string | null;
-    message: string;
-}
-/**
- * The ids are null when that part was not requested or could not be created; `errors` then says
- * which steps failed. The platform itself always exists in a 201.
- */
-export interface PlatformGoLiveResponse {
-    platform: Platform;
-    /** The LIVE platform's API key, only ever returned here. */
-    api_key: string;
-    sso_authentication_provider_id?: string | null;
-    billing_entity_id?: string | null;
-    payment_gateway_integration_id?: string | null;
-    payment_acceptor_id?: string | null;
-    errors?: PlatformGoLiveError[];
-}
 
 // types/vendor/@solvimon/solvimon-types/types/Portal.d.ts
 import type { PricingPlanSubscription } from './PricingPlanSubscription';
@@ -5610,77 +3907,10 @@ export interface CheckoutPagePortalUrlPayload extends BasePortalUrlPayload {
 export interface CheckoutPagePortalUrl extends BasePortalUrl, CheckoutPagePortalUrlPayload {
 }
 export type PortalUrl = CustomerPortalUrl | CheckoutPagePortalUrl;
-/** The answer to `POST /v1/portal/token`, which exchanges the handle of a session link. */
-export interface PortalToken {
-    issued_at: string;
-    access_token: string;
-    /** Seconds until the link expires: the token lives as long as the link. */
-    access_token_expires_in: number;
-    access_token_expires_at: string;
-    token_type: 'bearer';
-}
-export type PortalUrlNotUsableCode = 'PORTAL_URL_EXPIRED' | 'PORTAL_URL_REVOKED' | 'CHECKOUT_SESSION_CLOSED';
 export type CheckoutSessionStatus = 'OPEN' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
-/** The `410` body of the exchange for a link that can no longer be used. */
-export interface PortalUrlNotUsableError {
-    type: string;
-    code: PortalUrlNotUsableCode;
-    message: string;
-    checkout_session?: {
-        status: CheckoutSessionStatus;
-    };
-}
 export type CheckoutSessionNewCustomerType = 'ORGANIZATION' | 'INDIVIDUAL';
-/**
- * A customer of a checkout session: an existing one, or one the session creates when it completes,
- * which the rest of the session addresses by its `reference`.
- */
-export type CheckoutSessionCustomer = {
-    customer_id: string;
-} | {
-    customer: {
-        reference: string;
-        type: CheckoutSessionNewCustomerType;
-    };
-};
-/**
- * A checkout session to create, with the subset of its contract Desk sends: the customers it is
- * for and the template subscriptions to copy for them.
- */
-export interface CheckoutSessionPortalUrlPayload {
-    type: 'CHECKOUT_SESSION';
-    checkout_session: {
-        success_url?: string;
-        customers: CheckoutSessionCustomer[];
-        pricing_plan_subscriptions: {
-            template_pricing_plan_subscription_id: PricingPlanSubscription['id'];
-            pricing_plan_subscription: {
-                reference: string;
-            } & ({
-                customer_id: string;
-            } | {
-                customer_reference: string;
-            });
-        }[];
-    };
-}
 /** `CLOSED` once the link's session finished (COMPLETED or FAILED); the link stays readable. */
 export type CheckoutSessionPortalUrlStatus = 'PUBLISHED' | 'REVOKED' | 'CLOSED';
-/**
- * `GET /v1/portal/portal-urls/{id}` for a checkout session link, with the subset of the session the
- * portal reads; the session screen in solvimon-web reads the rest itself.
- */
-export interface CheckoutSessionPortalUrl {
-    object_type: 'PORTAL_URL';
-    id: string;
-    type: 'CHECKOUT_SESSION';
-    status: CheckoutSessionPortalUrlStatus;
-    authentication: 'SIGNED_TOKEN';
-    checkout_session: {
-        status: CheckoutSessionStatus;
-        locale?: string;
-    };
-}
 /** The create response of a checkout session, the only one that carries its handle and `url`. */
 export interface CreatedCheckoutSessionPortalUrl {
     object_type: 'PORTAL_URL';
@@ -5697,7 +3927,7 @@ export {};
 // types/vendor/@solvimon/solvimon-types/types/Pricing.d.ts
 import type { Entitlement } from './Entitlement';
 import type { PricingGroup } from './PricingGroup';
-import type { PricingItem, UnsavedPricingItem, UnsavedPricingItemOverride, UpdatedPricingItem } from './PricingItem';
+import type { PricingItem, UnsavedPricingItem, UnsavedPricingItemOverride } from './PricingItem';
 import type { PricingPlanSchedule } from './PricingPlanSchedule';
 import type { PricingPlanVersion } from './PricingPlanVersion';
 export type PricingType = 'FLAT' | 'FLAT_TOP_UP' | 'PASS_THROUGH' | 'FIXED' | 'TIERED' | 'TIERED_TOP_UP' | 'TOP_TIERED' | 'STAIR_STEP' | 'STAIR_STEP_TOP_UP' | 'FLEXIBLE' | 'NONE';
@@ -5729,11 +3959,6 @@ export interface UnsavedPricingOverride extends Omit<UnsavedPricing, 'items' | '
     items: (UnsavedPricingItemOverride | PricingItem)[];
     entitlements?: Pricing['entitlements'];
 }
-export interface UpdatedPricing extends Omit<UnsavedPricing, 'items'> {
-    id: Pricing['id'];
-    items: (UpdatedPricingItem | UnsavedPricingItem)[];
-}
-export type EditedPricing = UnsavedPricing | UpdatedPricing;
 export interface EnabledPricing {
     pricing_id: Pricing['id'];
     start_at?: string;
@@ -5741,8 +3966,8 @@ export interface EnabledPricing {
 }
 
 // types/vendor/@solvimon/solvimon-types/types/PricingCategory.d.ts
-import type { Pricing, UnsavedPricing, UpdatedPricing } from './Pricing';
-import type { PricingGroup, UnsavedPricingGroup, UpdatedPricingGroup } from './PricingGroup';
+import type { Pricing, UnsavedPricing } from './Pricing';
+import type { PricingGroup, UnsavedPricingGroup } from './PricingGroup';
 export interface PricingCategory {
     object_type?: string;
     product_category_id: string;
@@ -5754,11 +3979,6 @@ export interface UnsavedPricingCategory extends Omit<PricingCategory, 'object_ty
     pricings?: UnsavedPricing[];
     pricing_groups?: UnsavedPricingGroup[];
 }
-export interface UpdatedPricingCategory extends Omit<PricingCategory, 'pricings' | 'pricing_groups'> {
-    pricings: UpdatedPricing[];
-    pricing_groups: UpdatedPricingGroup[];
-}
-export type EditedPricingCategory = UnsavedPricingCategory | UpdatedPricingCategory;
 
 // types/vendor/@solvimon/solvimon-types/types/PricingCategoryExtended.d.ts
 import type { PricingCategory } from './PricingCategory';
@@ -5783,7 +4003,7 @@ export interface PricingExtended extends Pricing {
 }
 
 // types/vendor/@solvimon/solvimon-types/types/PricingGroup.d.ts
-import type { Pricing, UnsavedPricing, UpdatedPricing } from './Pricing';
+import type { Pricing, UnsavedPricing } from './Pricing';
 import type { PricingExtended } from './PricingExtended';
 import type { PricingPlanSchedule } from './PricingPlanSchedule';
 import type { PricingPlanVersion } from './PricingPlanVersion';
@@ -5807,14 +4027,9 @@ export interface UnsavedPricingGroup extends Omit<PricingGroup, 'object_type' | 
     product_type: PricingGroup['product_type'] | undefined;
     selection_constraint: PricingGroup['selection_constraint'] | undefined;
 }
-export interface UpdatedPricingGroup extends Omit<UnsavedPricingGroup, 'pricings'> {
-    id: PricingGroup['id'];
-    object_type: PricingGroup['object_type'];
-    pricings: UpdatedPricing[];
-}
 
 // types/vendor/@solvimon/solvimon-types/types/PricingItem.d.ts
-import type { PricingItemConfig, PricingItemConfigBillingPeriodConfig, PricingItemConfigExtended, UnsavedPricingItemConfig, UnsavedPricingItemConfigOverride, UpdatedPricingItemConfig } from './PricingItemConfig';
+import type { PricingItemConfig, PricingItemConfigBillingPeriodConfig, PricingItemConfigExtended, UnsavedPricingItemConfig, UnsavedPricingItemConfigOverride } from './PricingItemConfig';
 import type { Currency } from './Currency';
 import type { ProductItemExtended } from './ProductItem';
 export interface PricingItem {
@@ -5849,11 +4064,6 @@ export interface UnsavedPricingItem extends Omit<PricingItem, 'object_type' | 'i
     billing_period_configs?: PricingItemConfigBillingPeriodConfig<UnsavedPricingItemConfig>[];
     pricing_currency_configs?: PricingCurrencyConfig<UnsavedPricingItemConfig>[];
 }
-export interface UpdatedPricingItem extends Omit<UnsavedPricingItem, 'configs'> {
-    id: PricingItem['id'];
-    configs: UpdatedPricingItemConfig[];
-}
-export type EditedPricingItem = UnsavedPricingItem | UpdatedPricingItem;
 
 // types/vendor/@solvimon/solvimon-types/types/PricingItemConfig.d.ts
 import type { Amount } from './Amount';
@@ -5918,11 +4128,6 @@ export interface PricingItemConfig {
         meter_properties: SplitPricingMeterProperty[];
     };
     wallet_grants?: PricingItemConfigWalletGrant[];
-}
-export interface PricingItemConfigWalletGrantCredits {
-    quantity: string;
-    credit_type_id: string;
-    credit_type?: CreditType;
 }
 export interface PricingItemConfigWalletGrantExpiryPolicy {
     expiry_period: TimePeriod;
@@ -5994,56 +4199,6 @@ export interface UnsavedPricingItemConfig extends Omit<PricingItemConfig, 'objec
         configs?: UnsavedPricingItemConfig[];
     };
     wallet_grants?: PricingItemConfig['wallet_grants'];
-}
-export type UpdatedPricingItemConfig = Omit<PricingItemConfig, 'conditions' | 'object_type' | 'billing_period_configs'> & {
-    conditions?: Omit<NonNullable<UnsavedPricingItemConfig['conditions']>, 'configs'> & {
-        configs?: UpdatedPricingItemConfig[];
-    };
-    billing_period_configs?: PricingItemConfigBillingPeriodConfig<UpdatedPricingItemConfig>[];
-};
-export type EditedPricingItemConfig = UnsavedPricingItemConfig | UpdatedPricingItemConfig;
-
-// types/vendor/@solvimon/solvimon-types/types/PricingPlanGroups.d.ts
-import type { PricingPlan } from './PricingPlans';
-import type { PricingPlanVersion } from './PricingPlanVersion';
-import type { ResourceStatus } from './ResourceStatus';
-import type { Filter } from '../utils';
-export type PricingPlanGroupChangeType = 'IMMEDIATE' | 'IMMEDIATE_PRO_RATA' | 'NEXT_BILLING_PERIOD' | 'NOT_ALLOWED';
-export type PricingPlanGroupStatus = Filter<ResourceStatus, 'DRAFT' | 'ACTIVE' | 'DEPRECATED' | 'ARCHIVED'>;
-export interface PricingPlanGroupMember {
-    pricing_plan_id: PricingPlan['id'];
-    order: number;
-}
-export interface PricingPlanGroup {
-    object_type: 'PRICING_PLAN_GROUP';
-    id: string;
-    reference: string;
-    name?: string;
-    status: PricingPlanGroupStatus;
-    upgrade_type: PricingPlanGroupChangeType;
-    downgrade_type: PricingPlanGroupChangeType;
-    cancellation_type: PricingPlanGroupChangeType;
-    pricing_plans?: PricingPlanGroupMember[];
-    created_at?: string;
-    updated_at?: string;
-}
-export interface PricingPlanGroupMemberExpanded extends PricingPlanGroupMember {
-    /** Present with expand[]=pricing_plans.pricing_plan_id */
-    pricing_plan?: PricingPlan;
-    /** The plan's ACTIVE versions, present with expand[]=pricing_plans.pricing_plan_versions */
-    pricing_plan_versions?: PricingPlanVersion[];
-}
-export interface PricingPlanGroupExpanded extends Omit<PricingPlanGroup, 'pricing_plans'> {
-    pricing_plans?: PricingPlanGroupMemberExpanded[];
-}
-export interface PricingPlanGroupPayload {
-    reference: string;
-    upgrade_type: PricingPlanGroupChangeType;
-    downgrade_type: PricingPlanGroupChangeType;
-    cancellation_type: PricingPlanGroupChangeType;
-    name?: string;
-    status?: PricingPlanGroupStatus;
-    pricing_plans?: PricingPlanGroupMember[];
 }
 
 // types/vendor/@solvimon/solvimon-types/types/PricingPlanSchedule.d.ts
@@ -6129,9 +4284,6 @@ export interface PricingPlanSchedule {
     approval_status?: Nullable<PricingPlanScheduleApprovalStatus>;
     is_current?: boolean;
     updated_at?: string;
-}
-export interface PricingPlanScheduleWithCombinedPricingPlanVersion extends PricingPlanSchedule {
-    combined_pricing_plan_version: PricingPlanVersionExtended;
 }
 export type UnsavedPricingPlanSchedule = Omit<PricingPlanSchedule, 'start_at' | 'end_at' | 'pricing_plan_version_id' | 'override_pricings' | 'pricing_categories'> & {
     start_at: PricingPlanSchedule['start_at'] | undefined;
@@ -6277,19 +4429,6 @@ export interface PricingPlanSubscriptionExpanded extends PricingPlanSubscription
     pricing_plan_subscription_group: PricingPlanSubscriptionGroup;
     pricing_plan_schedule_infos: PricingPlanScheduleInfoExpanded[];
 }
-export interface PricingPlanSubscriptionExpandedListItem extends PricingPlanSubscription {
-    customer: Customer;
-    pricing_plan_subscription_group?: PricingPlanSubscriptionGroup;
-}
-
-// types/vendor/@solvimon/solvimon-types/types/PricingPlanSubscriptionChangePlan.d.ts
-import type { BillingPeriod } from './BillingPeriod';
-import type { PricingPlan } from './PricingPlans';
-export interface PricingPlanSubscriptionChangePlanPayload {
-    pricing_plan_id: PricingPlan['id'];
-    start_at?: string;
-    billing_period?: BillingPeriod;
-}
 
 // types/vendor/@solvimon/solvimon-types/types/PricingPlanSubscriptionGroup.d.ts
 import type { Nullable } from '../utils';
@@ -6323,21 +4462,6 @@ export type PricingPlanSubscriptionPauseUntil = {
 export interface PricingPlanSubscriptionInactivePeriodPause {
     from?: PricingPlanSubscriptionPauseFrom;
     until?: PricingPlanSubscriptionPauseUntil;
-    realign_billing_dates?: boolean;
-}
-export interface PricingPlanSubscriptionPausePayload {
-    from: PricingPlanSubscriptionPauseFrom;
-    until?: PricingPlanSubscriptionPauseUntil;
-    realign_billing_dates?: boolean;
-    reason?: string;
-}
-export interface PricingPlanSubscriptionPauseUpdatePayload {
-    from?: PricingPlanSubscriptionPauseFrom;
-    until?: PricingPlanSubscriptionPauseUntil;
-    realign_billing_dates?: boolean;
-    reason?: string | null;
-}
-export interface PricingPlanSubscriptionResumePayload {
     realign_billing_dates?: boolean;
 }
 
@@ -6460,17 +4584,6 @@ export type PricingPlan = WithCustomFields<{
         start_at?: string | null;
     };
 }>;
-export type PricingPlanPayload = WithCustomFieldsPayload<{
-    name: string;
-    reference: string;
-    description?: string;
-    agent_context?: AgentContext | null;
-    customer_id?: Customer['id'];
-    amount_type?: PricingPlanAmountType;
-    pricing_currencies?: Currency['currencyCode'][];
-    type?: PricingPlanType;
-    variant?: PricingPlanVariant;
-}>;
 
 // types/vendor/@solvimon/solvimon-types/types/Product.d.ts
 import type { AgentContext } from './AgentContext';
@@ -6510,42 +4623,6 @@ export interface ProductCategory {
     display_order?: number;
 }
 
-// types/vendor/@solvimon/solvimon-types/types/ProductInit.d.ts
-import type { AgentContext } from './AgentContext';
-import type { BaseResourceStatus } from './BaseResourceStatus';
-import type { Product, ProductType } from './Product';
-import type { ProductItem, ProductItemPayload } from './ProductItem';
-import type { TaxCategory } from './TaxCategory';
-/** The product a `POST /v1/products/init` creates; its reference must be new on the platform. */
-export interface ProductInitProduct {
-    category_id: string;
-    name: string;
-    reference: string;
-    description?: string;
-    product_type?: ProductType;
-    tax_category?: TaxCategory;
-    status?: Extract<BaseResourceStatus, 'DRAFT' | 'ACTIVE'>;
-    agent_context?: AgentContext | null;
-}
-/**
- * A product item the init creates on its product. It has no `product_id` or `status`: it belongs
- * to the product of the same request and takes that product's status.
- */
-export type ProductItemInit = Pick<ProductItemPayload, 'name' | 'reference' | 'model_type'> & Partial<Pick<ProductItemPayload, 'type' | 'description' | 'usage_based' | 'credits' | 'tax_category' | 'display_order' | 'unit_name' | 'custom_fields' | 'agent_context'>>;
-/**
- * `POST /v1/products/init`: creates the product and its product items in one transaction. When
- * anything is refused, nothing is written.
- */
-export interface ProductInitRequest {
-    product: ProductInitProduct;
-    product_items: ProductItemInit[];
-}
-export interface ProductInitResponse {
-    product: Product;
-    /** The created product items, in request order. */
-    product_items: ProductItem[];
-}
-
 // types/vendor/@solvimon/solvimon-types/types/ProductItem.d.ts
 import type { AgentContext } from './AgentContext';
 import type { CustomFieldOnResource, CustomFieldPayload } from './CustomFields';
@@ -6558,7 +4635,6 @@ import type { TaxCategory } from './TaxCategory';
 import type { Nullable, Filter } from '../utils';
 import type { ResourceStatus } from './ResourceStatus';
 export type ProductItemType = 'REVENUE' | 'DEDUCTION';
-export type ProductItemAndFeatureType = ProductItemType | 'FEATURE';
 export type ProductItemReferenceValueMode = 'PRO_RATA' | 'CUMULATIVE';
 export interface ProductItemReferenceValue {
     meter_value_id: string;
@@ -6600,14 +4676,6 @@ export interface ProductItem {
     status: Filter<ResourceStatus, 'DRAFT' | 'ACTIVE' | 'DEPRECATED' | 'ARCHIVED'>;
     custom_fields?: CustomFieldOnResource[];
 }
-export type ProductItemPayload = Omit<ProductItem, 'usage_based' | 'custom_fields'> & {
-    custom_fields?: CustomFieldPayload[];
-    usage_based?: Nullable<Omit<NonNullable<ProductItem['usage_based']>, 'conditions' | 'reference_value' | 'tiering_meter_value_calculation_id'> & {
-        conditions: Nullable<NonNullable<ProductItem['usage_based']>['conditions']>;
-        reference_value?: Nullable<ProductItemReferenceValue>;
-        tiering_meter_value_calculation_id?: Nullable<string>;
-    }>;
-};
 export type ProductItemExtended = ProductItem & {
     usage_based?: ProductItem['usage_based'] & {
         meter_value_calculation?: MeterValueCalcExtended & {
@@ -6636,30 +4704,10 @@ export interface ProductLimitedTo {
     products?: Product[];
     product_items?: ProductItem[];
 }
-export type ProductLimitedToPayload = Pick<ProductLimitedTo, 'product_category_ids' | 'product_ids' | 'product_item_ids'>;
-export type ProductLimitedToExpandable = 'limited_to.product_category_ids' | 'limited_to.product_ids' | 'limited_to.product_item_ids';
-
-// types/vendor/@solvimon/solvimon-types/types/PromotionCodes.d.ts
-import type { ResourceStatus } from '../index';
-export interface PromotionCode {
-    object_type: 'PROMOTION_CODE';
-    id: string;
-    code: string;
-    coupon_id: string;
-    status: PromotionCodeStatus;
-    number_of_redemptions: number;
-    created_at: string;
-    end_at?: string;
-    started_at: string;
-}
-type PromotionCodeStatus = Extract<ResourceStatus, 'ACTIVE' | 'DRAFT' | 'INACTIVE' | 'ARCHIVED' | 'DEPRECATED'>;
-export {};
 
 // types/vendor/@solvimon/solvimon-types/types/QuoteTemplates.d.ts
 import type { AgentContext } from './AgentContext';
 import type { BillingTime } from './BillingTime';
-export type QuoteTemplateStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
-export type QuoteVersionContentType = 'DEFAULT' | 'TIPTAP';
 export type QuoteVersionTiptapContent = {
     type: 'TIPTAP';
     tiptap?: string | null;
@@ -6671,63 +4719,6 @@ export type QuoteVersionDefaultContent = {
         footer?: string | null;
     } | null;
 };
-export type QuoteTemplatePeriod = {
-    type: 'DAY' | 'WEEK' | 'MONTH' | 'YEAR';
-    value: number;
-};
-export type QuoteTemplatePricingPlanSubscription = {
-    billing_currency?: string;
-    initial_term?: QuoteTemplatePeriod;
-    renewal_term?: QuoteTemplatePeriod;
-    auto_renewal?: boolean;
-    billing_time?: BillingTime;
-    billing_period?: QuoteTemplatePeriod | null;
-};
-export type QuoteTemplatePricingPlanSchedule = {
-    pricing_plan_version_id?: string;
-    billing_period?: QuoteTemplatePeriod;
-};
-export type QuoteTemplateQuoteVersion = {
-    content?: QuoteVersionDefaultContent | QuoteVersionTiptapContent;
-    document_ids?: string[];
-};
-export type QuoteTemplate = {
-    object_type: 'QUOTE_TEMPLATE';
-    id: string;
-    name: string;
-    reference: string;
-    description?: string;
-    agent_context?: AgentContext | null;
-    status: QuoteTemplateStatus;
-    signing_required?: boolean | null;
-    pricing_plan_subscription?: QuoteTemplatePricingPlanSubscription;
-    pricing_plan_schedule?: QuoteTemplatePricingPlanSchedule;
-    quote_version?: QuoteTemplateQuoteVersion;
-    created_at: string;
-    updated_at?: string;
-};
-export type QuoteTemplatePayload = {
-    name: string;
-    reference: string;
-    description?: string | null;
-    agent_context?: AgentContext | null;
-    status?: QuoteTemplateStatus;
-    signing_required?: boolean | null;
-    pricing_plan_schedule?: {
-        pricing_plan_version_id?: string | null;
-        billing_period?: QuoteTemplatePeriod | null;
-    };
-    pricing_plan_subscription?: {
-        billing_currency?: string | null;
-        initial_term?: QuoteTemplatePeriod | null;
-        renewal_term?: QuoteTemplatePeriod | null;
-        auto_renewal?: boolean | null;
-        billing_time?: BillingTime | null;
-        billing_period?: QuoteTemplatePeriod | null;
-    };
-    quote_version?: QuoteTemplateQuoteVersion;
-};
-export type QuoteTemplateUpdatePayload = Omit<Partial<QuoteTemplatePayload>, 'reference'>;
 
 // types/vendor/@solvimon/solvimon-types/types/QuoteVersions.d.ts
 import type { ResourceStatus } from './ResourceStatus';
@@ -6812,7 +4803,6 @@ export interface QuoteVersionPayload {
     recipients?: QuoteVersionRecipient[];
     attachment_ids?: string[] | null;
 }
-export type QuoteVersionCopyPayload = Partial<Pick<QuoteVersionPayload, 'expires_at' | 'notes' | 'internal_notes' | 'content'>>;
 export type QuoteVersionSubscriptionInfo = {
     id: PricingPlanSubscription['id'];
     customer_id?: Customer['id'];
@@ -6846,261 +4836,7 @@ export interface QuoteVersionInvoiceSummary {
 export interface QuoteVersionInvoicesInfo {
     first_invoice_summary?: QuoteVersionInvoiceSummary;
 }
-/** The period a quote version's summary is calculated over. assumed: the term was not set, so 12 months is used. */
-export type QuoteVersionSummaryTerm = {
-    start_at?: string;
-    end_at?: string;
-    months?: string;
-    assumed?: boolean;
-};
-export type QuoteVersionSummaryDiscount = {
-    amount?: Amount;
-    percentage?: string;
-};
-export type QuoteVersionSummaryProductAmount = {
-    product_id?: string;
-    product_name?: string;
-    amount_excluding_tax: Amount;
-};
-/**
- * A period an invoice bills. A one-off fee can sit in a period of its own that starts and ends at once. Commitment
- * top-ups, lines of several products and the rounding difference go in other_amount_excluding_tax, so it can be a
- * few cents negative.
- */
-export type QuoteVersionSummaryInvoicePeriod = {
-    start_at: string;
-    end_at: string;
-    billing_timing: 'IN_ADVANCE' | 'IN_ARREARS';
-    amount_excluding_tax: Amount;
-    per_product: QuoteVersionSummaryProductAmount[];
-    other_amount_excluding_tax?: Amount;
-};
-/** An invoice of the term. last_invoice is only present (true) on the schedule's final invoice. Usage counts as zero. */
-export type QuoteVersionSummaryInvoice = {
-    invoice_date: string;
-    last_invoice?: boolean;
-    amount_excluding_tax: Amount;
-    periods: QuoteVersionSummaryInvoicePeriod[];
-};
-/** invoices is absent on summaries stored before release 1.195. */
-export type QuoteVersionSummarySchedule = {
-    pricing_plan_schedule_id?: string;
-    start_at?: string;
-    end_at?: string;
-    invoice_count?: number;
-    first_invoice_base_amount?: Amount;
-    quoted_total?: Amount;
-    list_total?: Amount;
-    discount_total?: Amount;
-    markup_total?: Amount;
-    commitment_total?: Amount;
-    one_off_total?: Amount;
-    invoices?: QuoteVersionSummaryInvoice[];
-};
-export type QuoteVersionSummaryBand = {
-    amount?: Amount;
-    percentage?: string;
-    lower_bound?: string;
-    upper_bound?: string;
-};
-export type QuoteVersionSummaryLine = {
-    pricing_item_config_id?: string;
-    pricing_id?: string;
-    override_pricing_id?: string;
-    pricing_item_id?: string;
-    product_item_id?: string;
-    product_item_name?: string;
-    model_type?: string;
-    pricing_type?: string;
-    units?: string;
-    list_bands?: QuoteVersionSummaryBand[];
-    quoted_bands?: QuoteVersionSummaryBand[];
-    discount?: QuoteVersionSummaryDiscount;
-    override?: boolean;
-    one_off?: boolean;
-    variable?: boolean;
-    list_total?: Amount;
-    quoted_total?: Amount;
-    pricing_plan_schedule_ids?: string[];
-};
-export type QuoteVersionSummarySubscription = {
-    pricing_plan_subscription_id?: string;
-    term?: QuoteVersionSummaryTerm;
-    schedules?: QuoteVersionSummarySchedule[];
-    lines?: QuoteVersionSummaryLine[];
-};
-/** GET /quote-versions/{id}/summary: deal metrics over the term. All amounts are in currency. */
-export type QuoteVersionSummary = {
-    object_type: 'QUOTE_VERSION_SUMMARY';
-    quote_version_id?: string;
-    computed_at?: string;
-    currency?: string;
-    term?: QuoteVersionSummaryTerm;
-    tcv?: Amount;
-    list_tcv?: Amount;
-    acv?: Amount;
-    contracted_arr?: Amount;
-    contracted_arr_fully_ramped?: Amount;
-    one_off_total?: Amount;
-    commitment_total?: Amount;
-    discount_total?: Amount;
-    unallocated_discount_total?: Amount;
-    markup_total?: Amount;
-    estimated_usage_total?: Amount;
-    estimated_tcv?: Amount;
-    blended_discount?: QuoteVersionSummaryDiscount;
-    variable_note?: string;
-    pricing_plan_subscriptions?: QuoteVersionSummarySubscription[];
-};
 export {};
-
-// types/vendor/@solvimon/solvimon-types/types/Quotes.d.ts
-import type { QuoteVersion, QuoteVersionStatus } from './QuoteVersions';
-import type { Customer } from './Customers';
-import type { ResourceStatus } from './ResourceStatus';
-import type { PricingPlanSubscription } from './PricingPlanSubscription';
-import type { User, UserInfo } from './User';
-import type { TimePeriod } from './TimePeriod';
-import type { PricingPlanSchedule } from './PricingPlanSchedule';
-import type { PricingPlanVersion } from './PricingPlanVersion';
-import type { CustomFieldPayload } from './CustomFields';
-export interface QuotePayload {
-    contact_id: string;
-    customer_id: string;
-    name?: string | null;
-    description: string;
-    owner_user_id?: User['id'];
-}
-export interface Quote extends QuotePayload {
-    object_type: 'QUOTE';
-    id: string;
-    created_at: string;
-    updated_at: string;
-    /** The user or API key that created the quote. */
-    created_by_user_id?: User['id'];
-    status: QuoteVersionStatus;
-    customer?: Customer;
-    owner_user?: UserInfo;
-    quote_version_infos: QuoteVersionInfo[];
-}
-export interface QuoteVersionInfo {
-    version: number;
-    id: string;
-    status: ResourceStatus;
-    /** @deprecated Use `pricing_plan_subscription_ids`. Only set when the version has exactly one subscription. */
-    pricing_plan_subscription_id?: PricingPlanSubscription['id'];
-    pricing_plan_subscription_ids?: PricingPlanSubscription['id'][];
-}
-export interface QuoteInitPayload {
-    quote: {
-        customer_id: Customer['id'];
-        name?: Quote['name'];
-        owner_user_id?: User['id'];
-        custom_fields?: CustomFieldPayload[];
-    };
-    quote_template_id?: string;
-    pricing_plan_subscription: {
-        reference: string;
-        initial_term: TimePeriod;
-        renewal_term: TimePeriod;
-        billing_currency?: PricingPlanSubscription['billing_currency'];
-        billing_time?: PricingPlanSubscription['billing_time'];
-        billing_period?: PricingPlanSubscription['billing_period'];
-        custom_fields?: CustomFieldPayload[];
-    };
-    pricing_plan_schedule: Pick<PricingPlanSchedule, 'pricing_plan_version_id' | 'start_at' | 'end_at' | 'enabled_pricings' | 'pricing_currency' | 'billing_period'>;
-}
-export interface QuoteInit extends QuoteInitPayload {
-    quote: QuoteInitPayload['quote'] & {
-        id: Quote['id'];
-    };
-    quote_version: {
-        id: QuoteVersion['id'];
-    };
-    pricing_plan_subscription: QuoteInitPayload['pricing_plan_subscription'] & {
-        id: PricingPlanSubscription['id'];
-    };
-    pricing_plan_schedule: QuoteInitPayload['pricing_plan_schedule'] & {
-        id: PricingPlanSchedule['id'];
-    };
-}
-export interface QuoteUpgradeActionPayload {
-    quote: {
-        owner_user_id?: User['id'];
-        custom_fields?: CustomFieldPayload[];
-    };
-    quote_template_id?: string;
-    pricing_plan_subscription: {
-        id: PricingPlanSubscription['id'];
-        reference?: string;
-        custom_fields?: CustomFieldPayload[];
-    };
-    pricing_plan_schedule: {
-        pricing_plan_version_id?: PricingPlanVersion['id'];
-        start_at: string;
-        end_at?: string;
-    };
-}
-export interface QuoteUpgradeActionResponse {
-    quote: Quote;
-    quote_version: QuoteVersion;
-    pricing_plan_subscription: PricingPlanSubscription;
-}
-
-// types/vendor/@solvimon/solvimon-types/types/ReferenceCheck.d.ts
-import type { ResourceType } from './Resource';
-/**
- * The resource types `POST /v1/references/check` accepts. Each one has a reference that is
- * unique per platform and per type.
- */
-export type ReferenceCheckResourceType = Extract<ResourceType, 'CUSTOMER' | 'BILLING_ENTITY' | 'METER' | 'METER_VALUE' | 'METER_PROPERTY' | 'METER_VALUE_CALCULATION' | 'PRODUCT' | 'PRODUCT_ITEM' | 'PRODUCT_CATEGORY' | 'PRICING_PLAN'>;
-export interface ReferenceCheckRequest {
-    resource_type: ReferenceCheckResourceType;
-    /** Matched exactly: case-sensitive and not trimmed. */
-    reference: string;
-}
-/**
- * Both fields are absent when the reference is free.
- */
-export interface ReferenceCheckResult {
-    /** The resource of this type on the platform that already uses the reference. */
-    existing_resource_id?: string;
-    /** A free reference to use instead. Absent when it would be longer than 256 characters. */
-    suggested_reference?: string;
-}
-
-// types/vendor/@solvimon/solvimon-types/types/ReprocessLog.d.ts
-import type { Customer } from './Customers';
-export interface ReprocessLog {
-    object_type: 'REPROCESS';
-    id: string;
-    type: 'NOT_MATCHED' | 'INVOICE' | 'CUSTOMER';
-    created_at: string;
-    status: ReprocessStatus;
-    invoice?: {
-        invoice_id: string;
-    };
-    not_matched?: {
-        customer_id: string;
-        start_at?: string;
-        end_at?: string;
-    };
-    customer?: {
-        customer_id: string;
-        start_at?: string;
-        end_at?: string;
-    };
-    percentage: number;
-}
-export interface ReprocessLogExpanded extends ReprocessLog {
-    customer?: {
-        customer_id: string;
-        start_at?: string;
-        end_at?: string;
-        customer: Customer;
-    };
-}
-export type ReprocessStatus = 'CREATED' | 'QUEUED' | 'RESUBMIT_METER_DATA' | 'REPROCESSING_METER_DATA' | 'RESUBMIT_PERSIST_DATA' | 'REPROCESSING_PERSIST_DATA' | 'RESENT_PERSIST_WAITING_FOR_DONE' | 'SUMMARIES_DONE_WAITING_FOR_PERSIST' | 'REPROCESSING_PERSIST_DATA_DONE' | 'RESENT_WAITING_FOR_DONE' | 'DONE' | 'NOTHING_TODO' | 'CREATE_ERROR' | 'ERROR';
 
 // types/vendor/@solvimon/solvimon-types/types/Resource.d.ts
 export type ResourceIdentifier = {
@@ -7112,51 +4848,6 @@ export type ResourceType = 'PLATFORM' | 'CUSTOMER' | 'BILLING_ENTITY' | 'METER' 
 // types/vendor/@solvimon/solvimon-types/types/ResourceStatus.d.ts
 export declare const RESOURCE_STATUSES: readonly ["ACCEPTED", "ACTIVE", "APPROVED", "ARCHIVED", "CANCELLED", "CLOSED", "CREATED", "DECLINED", "DELETED", "DENIED", "DEPRECATED", "DONE", "DOWNLOADED", "DOWNLOADING", "DRAFT", "DUPLICATE", "EMPTY", "ERROR", "FINAL", "IGNORE", "IMPORTED", "IMPORTING", "INACTIVE", "NOT_MATCHED", "ON_HOLD", "PAUSED", "OPEN", "PAID", "UNPAID", "PARTIALLY_PAID", "OVERPAID", "PRICED", "PROCESSING", "REJECTED", "QUEUED", "SEND", "SUBMITTED", "SUCCESS", "TO_BE_DOWNLOADED", "TO_BE_REPROCESSED", "UPLOADED", "VOID", "VALID", "INVALID", "WAITING_APPROVAL", "PAYMENT_FAILED", "INVITED", "INVITE_REVOKED", "SCHEDULED", "GENERATING", "PENDING_REVIEW", "SIGNATURE_REQUESTED", "SIGNED", "NONE", "PENDING", "SUCCEEDED", "FAILED", "NOT_EXECUTED", "TO_BE_PROCESSED", "VALIDATED", "DONE_WITH_ERRORS", "EXPIRED", "SKIPPED", "REVERTED"];
 export type ResourceStatus = (typeof RESOURCE_STATUSES)[number];
-
-// types/vendor/@solvimon/solvimon-types/types/Role.d.ts
-export interface Role {
-    id: string;
-    name: string;
-    description?: string;
-    child_role_ids?: string[];
-    entity_id?: string;
-    /**
-     * @deprecated replaced by child_role_ids to prevent explosion of data
-     */
-    child_roles?: Role[];
-}
-export type RoleGroup = Role & {
-    child_role_ids: string[];
-};
-export type PlatformRoleGroup = RoleGroup & {
-    entity_id: string;
-};
-export type SystemRoleGroup = Omit<RoleGroup, 'entity_id'>;
-export type RoleGroupPayload = Omit<RoleGroup, 'id' | 'entity_id'>;
-
-// types/vendor/@solvimon/solvimon-types/types/SeatAssignment.d.ts
-import type { Customer } from './Customers';
-import type { ProductItem } from './ProductItem';
-export type SeatAssignmentStatus = 'SCHEDULED' | 'ACTIVE' | 'ENDED';
-export interface SeatAssignment {
-    object_type: 'SEAT_ASSIGNMENT';
-    id: string;
-    status: SeatAssignmentStatus;
-    parent_customer_id: Customer['id'];
-    customer_id: Customer['id'];
-    product_item_id: ProductItem['id'];
-    start_at: string;
-    end_at?: string | null;
-    created_at?: string;
-    updated_at?: string;
-}
-export interface SeatAssignmentPayload {
-    parent_customer_id: Customer['id'];
-    customer_id: Customer['id'];
-    product_item_id: ProductItem['id'];
-    start_at: string;
-    end_at?: string | null;
-}
 
 // types/vendor/@solvimon/solvimon-types/types/ShippingAddress.d.ts
 import type { Nullable } from '../utils';
@@ -7201,10 +4892,6 @@ export interface ShippingAddress {
     created_at: string;
     updated_at?: Nullable<string>;
 }
-export interface ShippingAddressQueryParams {
-    customer_id?: string;
-    statuses?: ShippingAddressStatus[];
-}
 export interface ShippingAddressCreatePayload {
     reference: string;
     customer_id: string;
@@ -7212,7 +4899,6 @@ export interface ShippingAddressCreatePayload {
     recipient: ShippingAddressRecipient;
     address: ShippingAddressAddress;
 }
-export type ShippingAddressUpdatePayload = Partial<Omit<ShippingAddressCreatePayload, 'customer_id'>>;
 
 // types/vendor/@solvimon/solvimon-types/types/SignatureRequest.d.ts
 export type SignatureRequestStatus = 'VOID' | 'IN_PROGRESS' | 'COMPLETED';
@@ -7261,9 +4947,6 @@ export interface TaxIdValidationResult {
 }
 export type TaxIdValidationStatus = 'VALID' | 'NOT_VALID' | 'UNKNOWN';
 export type TaxIdentifierPayload = TaxIdentifier;
-export interface TaxIdType {
-    type: string;
-}
 
 // types/vendor/@solvimon/solvimon-types/types/TaxSummary.d.ts
 import type { Amount } from './Amount';
@@ -7295,207 +4978,11 @@ export interface TimePeriod {
     value: number;
 }
 
-// types/vendor/@solvimon/solvimon-types/types/Timestamp.d.ts
-/**
- * String with the following format: yyyy-MM-dd'T'HH:mm:ssXXX
- */
-export type TimeStamp = string;
-
 // types/vendor/@solvimon/solvimon-types/types/Token.d.ts
 export interface Token {
     access_token: string;
     expires_in: number;
     token_type: 'bearer';
-}
-export type RefreshToken = Token;
-
-// types/vendor/@solvimon/solvimon-types/types/UsageLimit.d.ts
-import type { Amount } from './Amount';
-import type { Customer } from './Customers';
-import type { Credits } from './PricingItemConfig';
-export declare const USAGE_LIMIT_TYPES: readonly ["METER_VALUE", "CREDITS"];
-export type UsageLimitType = (typeof USAGE_LIMIT_TYPES)[number];
-export declare const USAGE_LIMIT_SCOPES: readonly ["SELF", "CHILDREN"];
-export type UsageLimitScope = (typeof USAGE_LIMIT_SCOPES)[number];
-export declare const USAGE_LIMIT_RESOURCE_STATUSES: readonly ["ACTIVE", "ARCHIVED"];
-export type UsageLimitResourceStatus = (typeof USAGE_LIMIT_RESOURCE_STATUSES)[number];
-export interface UsageLimitMeterValue {
-    meter_value_calculation_id: string;
-}
-export interface UsageLimitCredits {
-    credit_type_id: string;
-}
-export type UsageLimitMeasure = {
-    type: 'METER_VALUE';
-    meter_value: UsageLimitMeterValue;
-    credits?: never;
-} | {
-    type: 'CREDITS';
-    credits: UsageLimitCredits;
-    meter_value?: never;
-};
-export interface UsageLimitValue {
-    number?: string;
-    amount?: Amount;
-    credits?: Credits;
-}
-export type UsageLimit = UsageLimitMeasure & {
-    object_type: 'USAGE_LIMIT';
-    id: string;
-    status: UsageLimitResourceStatus;
-    customer_id: string;
-    readonly customer?: Customer;
-    scope: UsageLimitScope;
-    limit: UsageLimitValue;
-    created_at: string;
-    updated_at: string;
-};
-export type CreateUsageLimitPayload = UsageLimitMeasure & {
-    customer_id: string;
-    scope: UsageLimitScope;
-    limit: UsageLimitValue;
-};
-export interface UpdateUsageLimitPayload {
-    scope?: UsageLimitScope;
-    limit?: UsageLimitValue;
-}
-export interface UsageLimitStatusUpdatePayload {
-    status: UsageLimitResourceStatus;
-}
-export interface UsageLimitStatusUsageLimit {
-    usage_limit_id: string;
-    customer_id: string;
-}
-export type UsageLimitStatusEntry = UsageLimitMeasure & {
-    customer_id: string;
-    usage_limit?: UsageLimitStatusUsageLimit;
-    scope: UsageLimitScope;
-    limit: UsageLimitValue;
-    consumed: UsageLimitValue;
-    percentage: string;
-};
-export interface UsageLimitStatusResponse {
-    period_start?: string;
-    period_end?: string;
-    data?: UsageLimitStatusEntry[];
-}
-export interface GetUsageLimitsParams {
-    customer_id?: string;
-    statuses?: UsageLimitResourceStatus[];
-    page?: number;
-    limit?: number;
-}
-export interface GetUsageLimitStatusParams {
-    customer_id: string;
-    include_children?: boolean;
-}
-
-// types/vendor/@solvimon/solvimon-types/types/User.d.ts
-import type { Environment } from './Environment';
-import type { Nullable, Filter } from '../utils';
-import type { Permission } from './Permission';
-import type { Role } from './Role';
-import type { ResourceStatus } from './ResourceStatus';
-export type UserType = 'MORTAL' | 'API' | 'PROXY';
-export type AccountUserType = 'USER' | 'ADMIN' | 'PARTNER';
-export interface UserInfo {
-    active: boolean;
-    status: 'INVITED' | 'INVITE_REVOKED' | 'ACTIVE' | 'INACTIVE';
-    created_at: string;
-    entity_id?: string;
-    id: string;
-    owner_account_id?: string;
-    user_type: 'MORTAL';
-    username: string;
-    type?: string;
-    privileges?: Privilege[];
-}
-export interface Privilege {
-    privilege: Permission;
-}
-export interface AccountGroup {
-    id?: string | undefined;
-    entity_id: string;
-    reference: string;
-    description?: string | undefined;
-}
-export interface AccountGroupExpanded extends AccountGroup {
-    account_memberships: AccountMembership[];
-    account_group: {
-        id: string;
-        entity_id: string;
-        description: string;
-        reference?: string;
-    };
-}
-export interface AccountGroupAccount {
-    account_group_id: string;
-    account_group: AccountGroup;
-    accounts: Account[];
-}
-export interface AccountMembership {
-    account_id: string;
-    account: Account;
-    id: string;
-    type: AccountUserType;
-    role_ids: string[];
-    /**
-     * @deprecated will be replaced with the role_ids, any read usages should already be moved to role_ids
-     */
-    roles?: AccountMembershipRole[];
-    /**
-     * @deprecated use environment from account
-     */
-    environment: Environment;
-}
-export interface Account {
-    id: string;
-    reference: string;
-    account_type_code: string;
-    environment: Environment;
-    account_group_id: string;
-    platform_id?: string;
-}
-export interface AccountMembershipRole extends Role {
-    permissions: {
-        id: string;
-        name: string;
-        description: string;
-    }[];
-}
-export interface User {
-    id: string;
-    username: string;
-    password?: Nullable<string>;
-    entity_id: Nullable<string>;
-    created_at: Nullable<string>;
-    /**
-     * @deprecated use status instead
-     */
-    active: Nullable<boolean>;
-    /**
-     * @deprecated replaced by calling dedicated endpoints
-     */
-    account_memberships: AccountMembership[];
-    user_type: Nullable<UserType>;
-    status: Filter<ResourceStatus, 'INVITED' | 'INVITE_REVOKED' | 'ACTIVE' | 'INACTIVE'>;
-    credential_value: Nullable<string>;
-    salt: Nullable<string>;
-    iteration_count: Nullable<number>;
-}
-export interface InviteUserPayload extends Omit<User, 'id' | 'password' | 'created_at' | 'active' | 'user_type' | 'credential_value' | 'salt' | 'iteration_count' | 'status' | 'account_memberships'> {
-    username: string;
-    entity_id: string;
-    account_memberships: {
-        account_id: string;
-        type: string;
-        role_ids: string[];
-    }[];
-}
-export interface TeamMember {
-    team_id: string;
-    start_at: string;
-    end_at: string;
 }
 
 // types/vendor/@solvimon/solvimon-types/types/ValueType.d.ts
@@ -7530,7 +5017,6 @@ export interface WalletBalanceValue {
     amount?: Amount | null;
     credits?: WalletCreditsBalance | null;
 }
-export type WalletGrantSource = 'FIXED' | 'SEAT_POOL' | 'PER_SEAT';
 export interface WalletBalanceCustomerDetail {
     customer_id: Customer['id'];
     reserved_balance?: WalletBalanceValue | null;
@@ -7549,10 +5035,6 @@ export interface CustomerWalletBalanceItem {
     wallet?: Wallet | null;
     wallet_balance: WalletBalanceStatus;
     charge_on_demand_pricing_items?: ChargeOnDemandPricingItem[];
-}
-export interface CustomerWalletBalancesResponse {
-    wallet_balances: CustomerWalletBalanceItem[];
-    balance_at?: string | null;
 }
 
 // types/vendor/@solvimon/solvimon-types/types/WalletAutoTopUpConfigs.d.ts
@@ -7579,64 +5061,9 @@ export interface WalletAutoTopUpConfig {
     created_at?: string;
     updated_at?: string;
 }
-export type WalletAutoTopUpConfigPayload = Omit<WalletAutoTopUpConfig, 'object_type' | 'id' | 'created_at' | 'updated_at'>;
-export interface WalletAutoTopUpConfigsFilters {
-    wallet_id: Wallet['id'];
-    pricing_plan_schedule_id?: PricingPlanSchedule['id'];
-}
-
-// types/vendor/@solvimon/solvimon-types/types/WalletGrant.d.ts
-import type { Amount } from './Amount';
-import type { BillingEntity } from './BillingEntity';
-import type { Customer } from './Customers';
-import type { Invoice } from './Invoice';
-import type { Credits, WalletGrantWhen } from './PricingItemConfig';
-import type { ProductItem } from './ProductItem';
-import type { ResourceStatus } from './ResourceStatus';
-import type { Wallet, WalletBalanceValue, WalletGrantSource } from './Wallet';
-export type WalletGrantType = 'DEFAULT' | 'PROMOTION';
-export type WalletGrantRevertReason = 'INVOICE_VOIDED' | 'SCHEDULE_DATES_CHANGED' | 'SCHEDULE_DELETED' | 'SUBSCRIPTION_CANCELLED' | 'SUBSCRIPTION_UPGRADED' | 'SUBSCRIPTION_VOIDED' | 'SUBSCRIPTION_CANCEL_UNDONE' | 'SUBSCRIPTION_PAUSED' | 'SUBSCRIPTION_PAUSE_DELETED' | 'WALLET_GRANT_REVERTED';
-export type WalletGrantStatus = Extract<ResourceStatus, 'PENDING' | 'SCHEDULED' | 'ACTIVE' | 'EXPIRED' | 'REVERTED'>;
-export interface WalletGrantOrigin {
-    type: 'INVOICE';
-    invoice?: {
-        invoice_id: Invoice['id'];
-    };
-}
-export interface WalletGrant {
-    object_type: 'WALLET_GRANT';
-    id: string;
-    customer_id: Customer['id'];
-    billing_entity_id: BillingEntity['id'];
-    wallet_id: Wallet['id'];
-    type: WalletGrantType;
-    created_at: string;
-    source?: WalletGrantSource;
-    grant_when?: WalletGrantWhen;
-    origin?: WalletGrantOrigin;
-    seat?: {
-        customer_id: Customer['id'];
-        product_item_id?: ProductItem['id'];
-    };
-    over_granted?: WalletBalanceValue;
-    description?: string;
-    grant_amount?: Amount;
-    grant_credits?: Credits;
-    paid_amount?: Amount;
-    start_at?: string;
-    expire_at?: string;
-    reverted_at?: string;
-    revert_reason?: WalletGrantRevertReason;
-    status?: WalletGrantStatus;
-}
-export interface WalletGrantsQueryParams {
-    wallet_id?: Wallet['id'];
-    customer_id?: Customer['id'];
-    source?: WalletGrantSource;
-}
 
 // types/vendor/@solvimon/solvimon-types/types/WalletType.d.ts
-import type { ProductLimitedTo, ProductLimitedToExpandable } from './ProductLimitedTo';
+import type { ProductLimitedTo } from './ProductLimitedTo';
 import type { TaxCategory } from './TaxCategory';
 export type WalletTypeStatus = 'DRAFT' | 'ACTIVE' | 'INACTIVE' | 'DEPRECATED' | 'ARCHIVED';
 export type WalletTypeType = 'CREDIT' | 'BALANCE';
@@ -7673,7 +5100,6 @@ export interface WalletTypeBalance {
     auto_settlement?: WalletTypeBalanceAutoSettlement;
 }
 export type WalletTypeLimitedTo = ProductLimitedTo;
-export type WalletTypeExpandable = ProductLimitedToExpandable;
 interface WalletTypeBase {
     object_type: 'WALLET_TYPE';
     id: string;
@@ -7699,332 +5125,7 @@ export type WalletTypeWithBalance = WalletTypeBase & {
     limited_to?: never;
 };
 export type WalletType = WalletTypeWithCredit | WalletTypeWithBalance;
-export interface GetWalletTypesParams {
-    statuses?: WalletTypeStatus[];
-    page?: number;
-    limit?: number;
-    expand?: WalletTypeExpandable[];
-}
 export {};
-
-// types/vendor/@solvimon/solvimon-types/types/Webhook.d.ts
-import type { Nullable } from '../utils';
-export type WebhookAuthenticationType = 'PASSWORD' | 'API_KEY' | 'NONE';
-export interface WebhookPenaltyBoxData {
-    retry_count?: number;
-    retry_at?: string;
-    cause?: string;
-    payload?: string;
-}
-export interface Webhook {
-    object_type: 'WEBHOOK';
-    id: string;
-    url: string;
-    active: boolean;
-    api_header_field?: string;
-    api_key?: string;
-    excluded_actions?: string[];
-    included_actions?: string[];
-    username?: string;
-    previous_secret_key?: string;
-    previous_signing_protocol?: string;
-    secret_key?: string;
-    secret_rolled_at?: string;
-    signing_protocol?: string;
-    penalty_box?: string;
-    include_previous_data?: boolean;
-    penalty_box_data?: WebhookPenaltyBoxData;
-    name?: string;
-    reference?: string;
-    authentication_type: WebhookAuthenticationType;
-}
-export interface WebhookAction {
-    object_type: string;
-    actions: string[];
-}
-export interface WebhookConnectionResponse {
-    successful?: boolean;
-    message?: string | null;
-}
-export interface WebhookPayload extends Omit<Webhook, 'api_header_field' | 'api_key' | 'excluded_actions' | 'included_actions' | 'id' | 'object_type' | 'username' | 'password' | 'previous_secret_key' | 'previous_signing_protocol' | 'secret_key' | 'secret_rolled_at' | 'penalty_box' | 'penalty_box_data'> {
-    api_header_field: Nullable<Webhook['api_header_field']>;
-    api_key: Nullable<Webhook['api_key']>;
-    excluded_actions: NonNullable<Webhook['excluded_actions']>;
-    included_actions: NonNullable<Webhook['included_actions']>;
-    username: Nullable<Webhook['username']>;
-    password: Nullable<string> | undefined;
-    name: string;
-    reference: string;
-}
-
-// types/vendor/@solvimon/solvimon-types/types/WebhookEvent.d.ts
-import type { Nullable } from '../utils';
-import type { ResourceStatus } from './ResourceStatus';
-export interface WebhookEventFailureData {
-    error?: Nullable<string>;
-    response_body?: Nullable<string>;
-}
-export interface WebhookEvent {
-    object_type: 'WEBHOOK_EVENT';
-    id?: string;
-    webhook_id: string;
-    action: string;
-    status: Extract<ResourceStatus, 'SUCCEEDED' | 'FAILED' | 'PENDING'>;
-    status_code?: number | null;
-    failure_data?: WebhookEventFailureData;
-    created_at: string;
-    updated_at?: string | null;
-    request_payload?: string;
-}
-
-// types/vendor/@solvimon/solvimon-types/types/Workflows.d.ts
-import type BillingPeriod = require('./BillingPeriod');
-import type { Comparator } from './Comparator';
-import type { Amount } from './Amount';
-import type { Credits } from './PricingItemConfig';
-import type { ResourceStatus } from './ResourceStatus';
-import type { WalletBalanceValue } from './Wallet';
-import type { Customer } from './Customers';
-import type { UsageLimitMeasure } from './UsageLimit';
-/**
- * Later we will be able to extend this list with available workflow types
- */
-export declare const WORKFLOW_TYPES: readonly ["INVOICE", "PAYMENT", "SUBSCRIPTION", "PRICING_PLAN_SUBSCRIPTION", "WALLET", "USAGE"];
-export type WorkflowType = (typeof WORKFLOW_TYPES)[number] | (string & {});
-export declare const WORKFLOW_INVOICE_VARIANTS: readonly ["TO_FINAL", "OVERDUE", "UPCOMING_PAYMENT_REMINDER"];
-export type WorkflowInvoiceVariant = (typeof WORKFLOW_INVOICE_VARIANTS)[number] | (string & {});
-export declare const WORKFLOW_PAYMENT_VARIANTS: readonly ["FAILED_PAYMENT"];
-export type WorkflowPaymentVariant = (typeof WORKFLOW_PAYMENT_VARIANTS)[number] | (string & {});
-export declare const WORKFLOW_PRICING_PLAN_SUBSCRIPTION_VARIANTS: readonly ["FREE_TRIAL_REMINDER"];
-export type WorkflowPricingPlanSubscriptionVariant = (typeof WORKFLOW_PRICING_PLAN_SUBSCRIPTION_VARIANTS)[number] | (string & {});
-export declare const WORKFLOW_WALLET_VARIANTS: readonly ["WALLET_BALANCE"];
-export type WorkflowWalletVariant = (typeof WORKFLOW_WALLET_VARIANTS)[number] | (string & {});
-export declare const WORKFLOW_USAGE_VARIANTS: readonly ["USAGE_LIMIT"];
-export type WorkflowUsageVariant = (typeof WORKFLOW_USAGE_VARIANTS)[number] | (string & {});
-export declare const USAGE_THRESHOLD_TYPES: readonly ["PERCENTAGE", "NUMBER", "AMOUNT", "CREDITS"];
-export type UsageThresholdType = (typeof USAGE_THRESHOLD_TYPES)[number];
-export interface WorkflowInvoiceConfiguration {
-    variant: WorkflowInvoiceVariant;
-    overdue?: {
-        periods: BillingPeriod.BillingPeriod[];
-    };
-    upcoming_payment?: {
-        periods: BillingPeriod.BillingPeriod[];
-    };
-}
-export interface WorkflowPaymentConfiguration {
-    variant: WorkflowPaymentVariant;
-}
-export interface WorkflowPricingPlanSubscriptionConfiguration {
-    variant: WorkflowPricingPlanSubscriptionVariant;
-    reminder_periods?: BillingPeriod.BillingPeriod[];
-}
-export declare const WORKFLOW_CONDITIONS_TYPES: readonly ["GROUP", "COMPARISON"];
-export type WorkflowConditionsType = (typeof WORKFLOW_CONDITIONS_TYPES)[number];
-export declare const WORKFLOW_CONDITIONS_OPERATORS: readonly ["AND", "OR"];
-export type WorkflowConditionsOperator = (typeof WORKFLOW_CONDITIONS_OPERATORS)[number];
-export interface WorkflowConditionsComparison {
-    field: string;
-    comparator: Comparator;
-    value: string;
-}
-export interface WorkflowConditionsGroup {
-    operator: WorkflowConditionsOperator;
-    operands: WorkflowConditions[];
-}
-export type WorkflowConditions = {
-    type: 'GROUP';
-    group: WorkflowConditionsGroup;
-} | {
-    type: 'COMPARISON';
-    comparison: WorkflowConditionsComparison;
-};
-export declare const WORKFLOW_CONDITIONS_RESULTS: readonly ["MATCHED", "NOT_MATCHED"];
-export type WorkflowConditionsResult = (typeof WORKFLOW_CONDITIONS_RESULTS)[number];
-export interface WorkflowConditionsResultComparison {
-    field: string;
-    field_value: string;
-    comparator: Comparator;
-    value: string;
-}
-export interface WorkflowConditionsResultGroup {
-    operator: WorkflowConditionsOperator;
-    operands: WorkflowConditionsResultTree[];
-}
-export type WorkflowConditionsResultTree = {
-    result: WorkflowConditionsResult;
-} & ({
-    type: 'GROUP';
-    group: WorkflowConditionsResultGroup;
-} | {
-    type: 'COMPARISON';
-    comparison: WorkflowConditionsResultComparison;
-} | {
-    type: 'EMPTY';
-});
-export interface WorkflowWalletBalanceThreshold {
-    percentage?: string;
-    amount?: Amount;
-    credits?: Credits;
-}
-export interface WorkflowWalletBalanceConfiguration {
-    wallet_type_id: string;
-    comparator: 'LESS_THAN';
-    threshold: WorkflowWalletBalanceThreshold;
-}
-export interface WorkflowWalletConfiguration {
-    variant: WorkflowWalletVariant;
-    wallet_balance?: WorkflowWalletBalanceConfiguration;
-}
-export interface WorkflowUsageThreshold {
-    percentage?: string;
-    number?: string;
-    amount?: Amount;
-    credits?: Credits;
-}
-export type WorkflowUsageLimitConfiguration = UsageLimitMeasure & {
-    thresholds: WorkflowUsageThreshold[];
-};
-export interface WorkflowUsageConfiguration {
-    variant: WorkflowUsageVariant;
-    usage_limit?: WorkflowUsageLimitConfiguration;
-}
-export interface WorkflowNotificationPreferences {
-    failure_notification_email?: string | null;
-}
-export interface Workflow {
-    object_type: string;
-    id: string;
-    name: string;
-    description?: string;
-    type: WorkflowType;
-    reference: string;
-    status: ResourceStatus;
-    /** Managed by Solvimon: the workflow and its actions can be read but not changed. */
-    locked?: boolean;
-    conditions?: WorkflowConditions;
-    notification_preferences?: WorkflowNotificationPreferences | null;
-    created_at: string;
-    updated_at: string;
-    customer_ids: string[];
-    invoice?: WorkflowInvoiceConfiguration;
-    payment?: WorkflowPaymentConfiguration;
-    pricing_plan_subscription?: WorkflowPricingPlanSubscriptionConfiguration;
-    wallet?: WorkflowWalletConfiguration;
-    usage?: WorkflowUsageConfiguration;
-}
-export declare const WORKFLOW_TRIGGER_TYPES: readonly ["MANUAL", "EVENT"];
-export type WorkflowTriggerType = (typeof WORKFLOW_TRIGGER_TYPES)[number];
-export interface WorkflowInvoiceTriggerOverdue {
-    period: BillingPeriod.BillingPeriod;
-}
-export interface WorkflowInvoiceTriggerEvent {
-    variant: WorkflowInvoiceVariant;
-    readonly overdue?: WorkflowInvoiceTriggerOverdue;
-}
-export interface WorkflowInvoiceTriggerManual {
-    readonly user_id?: string;
-    variant: WorkflowInvoiceVariant;
-    overdue?: WorkflowInvoiceTriggerOverdue;
-}
-export interface WorkflowInvoiceTrigger {
-    invoice_id: string;
-    readonly event?: WorkflowInvoiceTriggerEvent;
-    manual?: WorkflowInvoiceTriggerManual;
-}
-export interface WorkflowPaymentTriggerEvent {
-    variant: WorkflowPaymentVariant;
-}
-export interface WorkflowPaymentTriggerManual {
-    readonly user_id?: string;
-    variant: WorkflowPaymentVariant;
-}
-export interface WorkflowPaymentTrigger {
-    payment_id: string;
-    readonly event?: WorkflowPaymentTriggerEvent;
-    manual?: WorkflowPaymentTriggerManual;
-}
-export interface WorkflowPricingPlanSubscriptionTriggerEvent {
-    variant: WorkflowPricingPlanSubscriptionVariant;
-}
-export interface WorkflowPricingPlanSubscriptionTriggerManual {
-    readonly user_id?: string;
-    variant: WorkflowPricingPlanSubscriptionVariant;
-}
-export interface WorkflowPricingPlanSubscriptionTrigger {
-    pricing_plan_subscription_id: string;
-    pricing_plan_schedule_id: string;
-    trial_end_at: string;
-    readonly event?: WorkflowPricingPlanSubscriptionTriggerEvent;
-    manual?: WorkflowPricingPlanSubscriptionTriggerManual;
-}
-export interface WorkflowWalletTriggerEvent {
-    variant: WorkflowWalletVariant;
-}
-export interface WorkflowWalletTriggerBalance {
-    readonly open_balance?: WalletBalanceValue;
-    readonly threshold?: WalletBalanceValue;
-}
-export interface WorkflowWalletTrigger {
-    wallet_type_id: string;
-    wallet_id: string;
-    readonly customer_reference?: string;
-    readonly wallet_reference?: string;
-    readonly billing_entity_id?: string;
-    readonly event?: WorkflowWalletTriggerEvent;
-    readonly wallet_balance?: WorkflowWalletTriggerBalance;
-}
-export interface WorkflowUsageTriggerEvent {
-    variant: WorkflowUsageVariant;
-    readonly customer_id?: string;
-    readonly parent_customer_id?: string;
-    readonly threshold?: string;
-    readonly threshold_type?: UsageThresholdType;
-    readonly limit?: string;
-    readonly consumed?: string;
-    readonly period_start?: string;
-    readonly period_end?: string;
-}
-export type WorkflowUsageTrigger = UsageLimitMeasure & {
-    readonly event?: WorkflowUsageTriggerEvent;
-};
-export interface WorkflowTrigger {
-    readonly object_type: string;
-    readonly id: string;
-    customer_id?: string;
-    /** returns the customer when expanded */
-    customer?: Customer;
-    workflow_id: string;
-    /** returns the workflow when expanded */
-    type: WorkflowTriggerType;
-    /** returns the invoice when expanded */
-    invoice?: WorkflowInvoiceTrigger;
-    /** returns the payment when expanded */
-    payment?: WorkflowPaymentTrigger;
-    /** returns the pricing plan subscription when expanded */
-    pricing_plan_subscription?: WorkflowPricingPlanSubscriptionTrigger;
-    /** returns the wallet when expanded */
-    wallet?: WorkflowWalletTrigger;
-    /** returns the usage when expanded */
-    usage?: WorkflowUsageTrigger;
-}
-export interface WorkflowActionExecution {
-    readonly object_type: string;
-    readonly id: string;
-    readonly created_at: string;
-    readonly updated_at: string;
-    readonly workflow_id: string;
-    readonly conditions_result_tree?: WorkflowConditionsResultTree;
-    workflow_action_id: string;
-    workflow_trigger_id: string;
-    /** returns workflow trigger when expanded */
-    workflow_trigger?: WorkflowTrigger;
-    status: Extract<ResourceStatus, 'PENDING' | 'NOT_EXECUTED' | 'FAILED' | 'SUCCEEDED'>;
-    reason?: string;
-}
-export interface SendWebhookAction {
-    webhook_id: string;
-}
 
 // types/vendor/@solvimon/solvimon-types/types/forms.d.ts
 export type FormFieldError = Record<string, string> | undefined;
@@ -8034,19 +5135,7 @@ export type FormFieldError = Record<string, string> | undefined;
  * Types
  */
 export type Nullable<T> = T | null;
-
-export type AtLeast<T, K extends keyof T> = Partial<T> & Pick<T, K>;
-
-export type Optional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
-
 export type Filter<Union, Type extends Partial<Union>> = Extract<Union, Type>;
-
-export type WithNonNullableProperties<T> = {
-    [P in keyof T]: NonNullable<T[P]>;
-};
-export type WithOnlyOptionalProperties<T> = {
-    [P in keyof T]?: T[P];
-};
 
 // types/vendor/@solvimon/solvimon-ui/components/providers/BrandProvider/BrandProvider.types.d.ts
 export interface BrandProviderProps {

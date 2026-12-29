@@ -30,8 +30,10 @@ import type { SolvimonSubscriptionDetailsEntryProps } from '@/public/screens/Sub
 import type { SolvimonPaymentMethodsManagementEntryProps } from '@/public/screens/PaymentMethodsManagement/PaymentMethodsManagement.entry.types';
 
 /**
- * Shared configuration passed to all mounted Solvimon components and screens.
- * Extends the base entry props (environment, locale, branding, etc.).
+ * The configuration every mounted Solvimon screen and component takes, whatever it renders: the
+ * environment it calls, the locale and messages it renders in, its branding and style overrides,
+ * and where its logs go. What one particular screen or component needs is named by its own entry
+ * props, which sit beside this rather than within it.
  */
 export interface SolvimonMountConfig {
     /** The Solvimon environment the portal object belongs to. An element without one renders nothing. */

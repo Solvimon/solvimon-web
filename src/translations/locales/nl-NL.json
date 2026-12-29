@@ -419,6 +419,7 @@
     "portal.unverified.title": "We konden deze pagina niet openen",
     "pricing_description.item_list": "{list} · {item}",
     "pricing_description.named_item": "{name}: {pricing}",
+    "pricing_group_multiple_editor.description": "Selecteer een of meer opties",
     "pricing_item_pricing.unsupported_pricing_error": "Niet-ondersteunde prijsstelling",
     "screens.payment_method_management.add_button": "Betaalmethode toevoegen",
     "screens.payment_method_management.cancel_button": "Annuleren",

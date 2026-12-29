@@ -419,6 +419,7 @@
     "portal.unverified.title": "Impossibile aprire questa pagina",
     "pricing_description.item_list": "{list} · {item}",
     "pricing_description.named_item": "{name}: {pricing}",
+    "pricing_group_multiple_editor.description": "Seleziona una o più opzioni",
     "pricing_item_pricing.unsupported_pricing_error": "Tariffa non supportata",
     "screens.payment_method_management.add_button": "Aggiungi metodo di pagamento",
     "screens.payment_method_management.cancel_button": "Annulla",

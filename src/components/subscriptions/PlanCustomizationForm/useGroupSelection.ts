@@ -2,8 +2,9 @@ import { computed, watch, type Ref } from 'vue';
 import type { Pricing, PricingExtended } from '@solvimon/solvimon-types';
 
 /**
- * The one pricing a group that takes a single choice contributes to the order, within the flat list
- * of ids the whole plan shares.
+ * What one pricing group contributes to the order, within the flat list of ids the whole plan
+ * shares: `selectedId` for a group that takes a single choice, `selectedIds` for one that takes
+ * several.
  *
  * An editor is reused across plan changes, so what the group offers now is not everything it has to
  * answer for: a pricing it has stopped offering is still the customer's choice in this group, and
@@ -28,14 +29,16 @@ export function useGroupSelection(
         offeredIds.has(pricingId) &&
         (offers(pricingId) || !planPricingIds?.value?.includes(pricingId));
 
-    const selectedId = computed<Pricing['id'] | undefined>(() =>
-        enabledPricingIds.value.find(offers),
-    );
+    const selectedIds = computed<Pricing['id'][]>(() => enabledPricingIds.value.filter(offers));
 
-    const select = (pricingId?: Pricing['id']) => {
+    const selectedId = computed<Pricing['id'] | undefined>(() => selectedIds.value[0]);
+
+    const selectMany = (pricingIds: Pricing['id'][]) => {
         const otherGroups = enabledPricingIds.value.filter((id) => !isOwn(id));
-        enabledPricingIds.value = pricingId ? [...otherGroups, pricingId] : otherGroups;
+        enabledPricingIds.value = [...otherGroups, ...pricingIds];
     };
 
-    return { selectedId, select };
+    const select = (pricingId?: Pricing['id']) => selectMany(pricingId ? [pricingId] : []);
+
+    return { selectedId, selectedIds, select, selectMany };
 }

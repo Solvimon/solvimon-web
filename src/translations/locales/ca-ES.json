@@ -419,6 +419,7 @@
     "portal.unverified.title": "No hem pogut obrir aquesta pàgina",
     "pricing_description.item_list": "{list} · {item}",
     "pricing_description.named_item": "{name}: {pricing}",
+    "pricing_group_multiple_editor.description": "Selecciona una o més opcions",
     "pricing_item_pricing.unsupported_pricing_error": "Preu no compatible",
     "screens.payment_method_management.add_button": "Afegeix un mètode de pagament",
     "screens.payment_method_management.cancel_button": "Cancel·la",

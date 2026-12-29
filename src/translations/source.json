@@ -1679,6 +1679,10 @@
     "defaultMessage": "{name}: {pricing}",
     "description": "One item of a pricing with several items, as its name and its price"
   },
+  "pricing_group_multiple_editor.description": {
+    "defaultMessage": "Select one or more",
+    "description": "The description of the editor for a pricing group the customer picks one or more of"
+  },
   "pricing_item_pricing.unsupported_pricing_error": {
     "defaultMessage": "Unsupported pricing",
     "description": "Text displayed when the pricing item pricing is unsupported"

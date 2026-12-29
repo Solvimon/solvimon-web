@@ -8,6 +8,7 @@ import type { PlanCustomizationEditorProps } from './PlanCustomizationEditor.typ
 import AddonSingleEditor from './AddonSingleEditor.vue';
 import AddonMultipleEditor from './AddonMultipleEditor.vue';
 import PricingGroupSingleEditor from './PricingGroupSingleEditor.vue';
+import PricingGroupMultipleEditor from './PricingGroupMultipleEditor.vue';
 import { getFirstPricingPlanScheduleOfType } from '@/utils/pricingPlanSchedule';
 import { getPricingGroupsFromExtendedPricingPlanSubscription } from '@/utils/subscription';
 import { getPricingsFromScheduleInfo } from '@/utils/pricing';
@@ -119,6 +120,20 @@ const planUnitsModel = planValuesModel(unitsModel);
                     v-if="
                         pricingGroup.product_type === 'DEFAULT' &&
                         pricingGroup.selection_constraint === 'EXACTLY_ONE'
+                    "
+                    v-model="enabledPricingIdsModel"
+                    class="sv-plan-customization__group"
+                    :group-name="pricingGroup.name"
+                    :pricings="pricingGroup.pricings"
+                    :plan-pricing-ids="planPricingIds"
+                    :billing-period="billingPeriod"
+                    :currency="currency"
+                />
+
+                <PricingGroupMultipleEditor
+                    v-else-if="
+                        pricingGroup.product_type === 'DEFAULT' &&
+                        pricingGroup.selection_constraint === 'AT_LEAST_ONE'
                     "
                     v-model="enabledPricingIdsModel"
                     class="sv-plan-customization__group"

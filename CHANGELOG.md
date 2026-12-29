@@ -25,6 +25,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A pricing group the customer picks one or more of — a group of plan pricings that needs at least
+  one enabled — was never shown. The checkout rendered an editor for the other three kinds of group
+  and silently left this one out of the Customize plan block it was already showing, while the first
+  of its pricings was preselected and charged for. The customer never saw the group, never saw what
+  they were paying for, and could not pick anything else in it. It is now shown as a list to tick,
+  with the last ticked pricing staying on, since a plan the group enables nothing of is one the API
+  refuses.
+
 - A group that takes a single choice — an add-on group offering at most one, or a pricing group that
   takes exactly one — could put two of its pricings in the order. Making way for a new choice meant
   clearing the pricings the group offers, but a plan can change while the checkout or the manage

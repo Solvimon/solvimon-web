@@ -21,6 +21,7 @@ describe('payment acceptors service', () => {
         await createPaymentAcceptorsService().getPaymentAcceptors({ customerId: 'cust_1' });
 
         expect(mockRequest).toHaveBeenCalledWith({
+            operation: 'payment_acceptor.view_list',
             url: 'https://api.test/portal/payment-acceptors',
             query: { customer_id: 'cust_1' },
             isCollection: true,
@@ -50,6 +51,7 @@ describe('payment acceptors service', () => {
         });
 
         expect(mockRequest).toHaveBeenCalledWith({
+            operation: 'payment_acceptor.edit',
             url: 'https://api.test/portal/payment-acceptors/paya_1',
             data: { name: 'Renamed' },
             options: { method: 'PATCH' },
@@ -62,6 +64,7 @@ describe('payment acceptors service', () => {
         });
 
         expect(mockRequest).toHaveBeenCalledWith({
+            operation: 'payment_acceptor.edit',
             url: 'https://api.test/portal/payment-acceptors/paya_1',
             data: { status: 'ARCHIVED' },
             options: { method: 'PATCH' },

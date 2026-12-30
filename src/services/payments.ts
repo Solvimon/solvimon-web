@@ -38,6 +38,7 @@ export const createPaymentsService = () => {
      */
     function getPayments(invoiceId: string) {
         return request<Payment>({
+            operation: 'payment.view_list',
             url: buildUrl(config.apiUrls.transaction, ...BASE_PATH),
             query: { invoice_id: invoiceId },
             isCollection: true,
@@ -62,6 +63,7 @@ export const createPaymentsService = () => {
         };
     }) {
         return request<PaymentDetailsResponse>({
+            operation: 'payment.verify_details',
             url: buildUrl(config.apiUrls.transaction, ...BASE_PATH, 'verify-details'),
             options: {
                 method: 'POST',
@@ -81,6 +83,7 @@ export const createPaymentsService = () => {
     function authorizePayment(data: AuthorizePaymentRequestPayload) {
         const { amount: _amount, ...withoutAmount } = data;
         return request<AuthorizePaymentResponse>({
+            operation: 'payment.authorize',
             url: buildUrl(config.apiUrls.transaction, ...BASE_PATH, 'authorize'),
             options: {
                 method: 'POST',
@@ -104,6 +107,7 @@ export const createPaymentsService = () => {
         amount,
     }: ChargeStoredPaymentMethodPayload) {
         return request<AuthorizePaymentResponse>({
+            operation: 'payment.authorize',
             url: buildUrl(config.apiUrls.transaction, ...BASE_PATH, 'authorize'),
             options: { method: 'POST', expectedStatusCodes: [400, 422] },
             data: {
@@ -111,10 +115,7 @@ export const createPaymentsService = () => {
                 customer_id: customerId,
                 payment_method_id: paymentMethodId,
                 amount,
-                context: {
-                    type: 'INVOICE',
-                    related_resource_ids: [{ type: 'INVOICE', id: invoiceId }],
-                },
+                context: { type: 'PAY_INVOICE', pay_invoice: { invoice_id: invoiceId } },
             },
         });
     }

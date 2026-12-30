@@ -26,6 +26,7 @@ describe('autoTopUpConfigs service', () => {
             await getAutoTopUpConfigs({ wallet_id: 'wlt_1' });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'auto_top_up_config.view_list',
                 url: 'https://api.test/portal/auto-top-up-configs',
                 query: { wallet_id: 'wlt_1' },
                 isCollection: true,
@@ -65,6 +66,7 @@ describe('autoTopUpConfigs service', () => {
             const response = await getAutoTopUpConfig('atuc_1');
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'auto_top_up_config.view',
                 url: 'https://api.test/portal/auto-top-up-configs/atuc_1',
             });
             expect(response).toBe(config);
@@ -86,6 +88,7 @@ describe('autoTopUpConfigs service', () => {
             });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'auto_top_up_config.create',
                 url: 'https://api.test/portal/auto-top-up-configs',
                 options: { method: 'POST' },
                 data: {
@@ -126,6 +129,7 @@ describe('autoTopUpConfigs service', () => {
             const response = await deactivateAutoTopUpConfig('atuc_1');
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'auto_top_up_config.deactivate',
                 url: 'https://api.test/portal/auto-top-up-configs/atuc_1/deactivate',
                 options: { method: 'POST' },
             });

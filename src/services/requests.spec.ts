@@ -22,6 +22,10 @@ const authState = {
 vi.mock('@/components/providers/AuthProvider', () => ({
     useAuth: vi.fn(() => authState),
 }));
+const mockIsRequestGranted = vi.fn(() => true);
+vi.mock('@/composables/usePortalScope', () => ({
+    usePortalScope: () => ({ isRequestGranted: mockIsRequestGranted }),
+}));
 vi.mock('@/components/providers/LoggerProvider/composables/useLogger', () => ({
     useLogger: () => ({
         debug: vi.fn(),
@@ -205,6 +209,26 @@ describe('createRequestService', () => {
             expect.anything(),
         );
     });
+    it('marks a request the scope refuses as reported, and does not send it', async () => {
+        mockIsRequestGranted.mockReturnValueOnce(false);
+        const request = createRequestService();
+
+        const error: unknown = await request({
+            url: CALLED_URL,
+            operation: 'payment.view_list',
+        }).catch((refusal: unknown) => refusal);
+
+        expect(error).toMatchObject({ statusCode: 403, errorCode: 'USER_NOT_ALLOWED' });
+        expect(isReported(error)).toBe(true);
+        expect(mockFetch).not.toHaveBeenCalled();
+        expect(loggerWarn).toHaveBeenCalledWith(
+            'PORTAL_SCOPE_DENIED',
+            expect.any(String),
+            expect.objectContaining({ operation: 'payment.view_list' }),
+        );
+        expect(loggerError).not.toHaveBeenCalled();
+    });
+
     it('reports a failed request under its own code, with the error itself', async () => {
         const request = createRequestService();
         const errorResponse = new TypeError('Failed to fetch');

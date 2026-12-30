@@ -22,6 +22,7 @@ import { useCustomerPaymentMethodOptions } from '@/composables/useCustomerPaymen
 import LoadFailedNotice from '@/components/shared/LoadFailedNotice.vue';
 import type { PaymentMethodsModalStep } from '@/components/payments/PaymentMethodsModal/PaymentMethodsModal.types';
 import { useAddPaymentMethodRedirectReturn } from '@/composables/useAddPaymentMethodRedirectReturn';
+import { usePortalScope } from '@/composables/usePortalScope';
 import { isPaymentAnswerStillComing } from '@/utils/paymentFailure';
 
 /** Only customers with an order that ships see it, so the rest never download it. */
@@ -100,6 +101,10 @@ const shownPaymentMethods = computed(() =>
 
 /** Shipping addresses are only shown to a customer with a subscription, of any status, that ships. */
 const shippedSubscriptions = useHasShippedSubscription({ customerId });
+
+const { isGranted } = usePortalScope();
+const mayViewPaymentAcceptors = isGranted({ action: 'payment_acceptor.view_list' });
+const mayViewShippingAddresses = isGranted({ action: 'shipping_address.view_list' });
 
 /** Payment acceptors are only shown to a customer with the self-billing role. */
 const isSelfBilling = computed(
@@ -229,9 +234,9 @@ useActiveScheduleWarning(subscriptions.items);
 
 <template>
     <ContentWithAsideLayout class="sv-customer-overview sv-root sv-screen">
-        <template #header>
+        <!-- A slot left out drops its column or row from the layout; an empty one keeps it. -->
+        <template v-if="customer.customer.value && subscriptions.isAllowed" #header>
             <SubscriptionsList
-                v-if="customer.customer.value"
                 class="sv-customer-overview__subscriptions"
                 :customer="customer.customer.value"
                 :subscriptions="shownSubscriptions"
@@ -240,7 +245,7 @@ useActiveScheduleWarning(subscriptions.items);
                 :has-error="Boolean(subscriptions.error.value)"
             />
         </template>
-        <template #content>
+        <template v-if="invoices.isAllowed" #content>
             <InvoicesList
                 class="sv-customer-overview__invoices"
                 :configuration="props.configuration?.invoices"
@@ -253,6 +258,7 @@ useActiveScheduleWarning(subscriptions.items);
         </template>
         <template #aside>
             <CustomerWalletBalances
+                v-if="customerWalletBalances.isAllowed"
                 class="sv-customer-overview__wallet-balances"
                 :has-error="customerWalletBalances.apiStatus.value === ApiStatus.Failed"
                 :is-loading="isLoading"
@@ -268,6 +274,7 @@ useActiveScheduleWarning(subscriptions.items);
             />
 
             <CustomerPaymentMethods
+                v-if="paymentMethods.isAllowed"
                 class="sv-customer-overview__payment-methods"
                 :configuration="configuration?.paymentMethods"
                 :is-loading="isLoading"
@@ -315,7 +322,11 @@ useActiveScheduleWarning(subscriptions.items);
             />
 
             <CustomerPaymentAcceptors
-                v-if="isSelfBilling && configuration?.paymentAcceptors !== false"
+                v-if="
+                    mayViewPaymentAcceptors &&
+                    isSelfBilling &&
+                    configuration?.paymentAcceptors !== false
+                "
                 class="sv-customer-overview__payment-acceptors"
                 :is-loading="isLoading"
                 :customer-id="customerId"
@@ -324,7 +335,7 @@ useActiveScheduleWarning(subscriptions.items);
             />
 
             <CustomerShippingAddresses
-                v-if="shippedSubscriptions.hasShippedSubscription.value"
+                v-if="mayViewShippingAddresses && shippedSubscriptions.hasShippedSubscription.value"
                 class="sv-customer-overview__shipping-addresses"
                 :is-loading="isLoading"
                 :customer-id="customerId"

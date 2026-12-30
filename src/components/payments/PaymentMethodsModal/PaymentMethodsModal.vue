@@ -11,6 +11,8 @@ import OnDemandPaymentModalShell from '@/components/payments/OnDemandPaymentModa
 import PaymentMethodsList from '@/components/payments/PaymentMethodsList/PaymentMethodsList.vue';
 import { useAddPaymentMethodStep } from '@/composables/useAddPaymentMethodStep';
 import { useCustomerPaymentMethodOptions } from '@/composables/useCustomerPaymentMethodOptions';
+import { usePortalScope } from '@/composables/usePortalScope';
+import { ACTION_REQUEST_SCOPE_CHECKS } from '@/scopes/portalScopeChecks';
 
 const props = withDefaults(defineProps<PaymentMethodsModalProps>(), {
     closeOnSuccess: true,
@@ -18,6 +20,10 @@ const props = withDefaults(defineProps<PaymentMethodsModalProps>(), {
 const emit = defineEmits<PaymentMethodsModalEmits>();
 
 const { $t } = useIntl();
+
+const mayAddPaymentMethod = usePortalScope().isGranted(
+    ACTION_REQUEST_SCOPE_CHECKS['add-payment-method'],
+);
 
 const step = ref<PaymentMethodsModalStep>('LIST');
 /** The step the modal opened on, which is where closing it is one step back. */
@@ -193,7 +199,7 @@ const cancelButtonText = computed(() =>
                     @delete="emit('changed')"
                 />
                 <button
-                    v-if="!hasNoPaymentMethodOptions"
+                    v-if="mayAddPaymentMethod && !hasNoPaymentMethodOptions"
                     type="button"
                     class="sv-action sv-action--link sv-payment-methods-modal__add inline-flex w-fit items-center gap-1 rounded text-sm text-primary-900 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600"
                     @click="openAddPaymentMethod"

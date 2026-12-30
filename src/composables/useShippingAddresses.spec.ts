@@ -15,6 +15,12 @@ vi.mock('@/services/shippingAddresses', () => ({
     createShippingAddressesService: () => mockService,
 }));
 
+const grantedFields = vi.hoisted(() => ({ value: undefined as ReadonlySet<string> | undefined }));
+
+vi.mock('@/composables/usePortalScope', () => ({
+    usePortalScope: () => ({ getGrantedFields: () => grantedFields.value }),
+}));
+
 vi.mock('@/components/providers', () => ({
     useLogger: () => ({ error: mockLoggerError }),
 }));
@@ -31,6 +37,7 @@ const address = (overrides: Partial<ShippingAddress> = {}) =>
 describe('useShippingAddresses', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        grantedFields.value = undefined;
         mockService.getShippingAddresses.mockResolvedValue({ data: [] });
     });
 
@@ -233,6 +240,28 @@ describe('useShippingAddresses', () => {
             });
             expect(mockService.deleteShippingAddress).toHaveBeenCalledTimes(2);
             expect(replacement).toBe(corrected);
+        });
+
+        it('stores a correction as another new address when it may not edit one', async () => {
+            grantedFields.value = new Set();
+            mockService.deleteShippingAddress.mockRejectedValueOnce(new Error('nope'));
+            const addresses = useShippingAddresses({ customerId: 'cust_1' });
+            const progress = {};
+            const old = address({ id: 'shad_old' });
+            const typo = { customer_id: 'cust_1', address: { line1: 'Damrk 1' } } as never;
+            const fixed = { customer_id: 'cust_1', address: { line1: 'Damrak 1' } } as never;
+
+            await expect(addresses.replace(old, typo, progress)).rejects.toThrow('nope');
+            mockService.createShippingAddress.mockResolvedValueOnce(address({ id: 'shad_fixed' }));
+            const replacement = await addresses.replace(old, fixed, progress);
+
+            expect(mockService.updateShippingAddress).not.toHaveBeenCalled();
+            expect(mockService.deleteShippingAddress.mock.calls.map(([call]) => call)).toEqual([
+                { shippingAddressId: 'shad_old' },
+                { shippingAddressId: 'shad_new' },
+                { shippingAddressId: 'shad_old' },
+            ]);
+            expect(replacement.id).toBe('shad_fixed');
         });
 
         it('does not touch the stored replacement when the form is unchanged but for its reference', async () => {

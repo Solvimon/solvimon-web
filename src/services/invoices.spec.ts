@@ -32,6 +32,7 @@ describe('invoices service', () => {
             await getInvoicePdf({ id: 'inv_123', invoice_number: 'INV-001' });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'invoice.download',
                 url: 'https://api.test/portal/invoices/inv_123/pdf',
                 options: { headers: { Accept: 'application/pdf', 'Content-Type': null } },
             });
@@ -59,6 +60,7 @@ describe('invoices service', () => {
             await createInvoicesService().getInvoice('inv/../1' as Invoice['id']);
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'invoice.view',
                 url: 'https://api.test/portal/invoices/inv%2F..%2F1',
             });
         });
@@ -147,6 +149,7 @@ describe('invoices service', () => {
             } as never);
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'invoice.charge_on_demand',
                 url,
                 options: { method: 'POST' },
                 data: {
@@ -191,6 +194,7 @@ describe('invoices service', () => {
             });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'invoice.preview_change_plan',
                 url: 'https://api.test/portal/invoices/change-plan/preview',
                 options: { method: 'POST' },
                 data: { pricing_plan_subscription_id: 'ppsu_1', pricing_plan_id: 'ppla_pro' },

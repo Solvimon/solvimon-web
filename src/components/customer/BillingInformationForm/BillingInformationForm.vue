@@ -8,6 +8,8 @@ import type {
 import {
     getBillingInformationFormApiErrors,
     hasBillingAddress,
+    isBillingInformationFormField,
+    type BillingInformationFormField,
 } from './BillingInformationForm.lib';
 import { useBillingInformationForm } from './useBillingInformationForm';
 import CheckoutAddressFields from '@/components/customer/CheckoutForm/CheckoutAddressFields.vue';
@@ -20,14 +22,19 @@ import { useTaxIDValidationCheck } from '@/composables/useTaxIDValidationCheck';
 import { useHostEvent } from '@/components/providers/HostElementProvider/composables/useHostEvent';
 import { createCustomerService } from '@/services/customer';
 import { asOptionalText, formControlModel } from '@/utils/formControl';
+import { usePortalScope } from '@/composables/usePortalScope';
 
 const props = defineProps<BillingInformationFormProps>();
 const emit = defineEmits<BillingInformationFormEmits>();
 
 const { $t } = useIntl();
 const labels = useCustomerFormLabels();
-const { validation, form, updateInitialState, submit, hasChanges, isRequired } =
+const portalScope = usePortalScope();
+const grantedFields = portalScope.getGrantedFields('customer.edit');
+const mayCheckTaxId = portalScope.isGranted({ action: 'customer.validate_tax_id' });
+const { validation, form, updateInitialState, submit, hasChanges, isRequired, isGranted } =
     useBillingInformationForm({
+        grantedFields,
         onSubmit: ({ customerId, payload }) => props.updateCustomer({ customerId, payload }),
     });
 
@@ -36,7 +43,7 @@ const taxIdCheck = useTaxIDValidationCheck(
     form,
     createCustomerService().checkTaxID,
     true,
-    'VALIDATE',
+    mayCheckTaxId ? 'VALIDATE' : undefined,
 );
 
 const fields = reactive({
@@ -61,7 +68,11 @@ const isCompanyPurchase = computed<boolean>(() => form.value.type === 'ORGANIZAT
  * A customer without a billing address yet says whether it is for a person or a company. Once
  * there is one, the type stays as it is.
  */
-const canChooseType = computed(() => !hasBillingAddress(props.customer));
+const canChooseType = computed(
+    () => !hasBillingAddress(props.customer) && (!grantedFields || grantedFields.has('type')),
+);
+
+const isLocked = (field: BillingInformationFormField): boolean => !isGranted(field);
 
 const companyPurchaseModel = computed({
     get: () => isCompanyPurchase.value,
@@ -92,7 +103,7 @@ const getError = (field: ValidatedField) =>
         : apiErrors.value.fields[field];
 
 const getOptionalSuffix = (field: keyof CheckoutFormState): string =>
-    isRequired(field)
+    isRequired(field) || (isBillingInformationFormField(field) && isLocked(field))
         ? ''
         : ' ' +
           $t({
@@ -160,6 +171,7 @@ watch(
         <div class="grid grid-cols-1 gap-2">
             <Input
                 v-model="fields.email"
+                :disabled="isLocked('email')"
                 required
                 type="email"
                 name="email"
@@ -179,6 +191,8 @@ watch(
             <CompanyDetailsFields
                 v-if="isCompanyPurchase"
                 v-model="form"
+                :is-legal-name-disabled="isLocked('companyLegalName')"
+                :is-vat-number-disabled="isLocked('companyVatNumber')"
                 :tax-id-check="taxIdCheck"
                 :errors="{
                     companyLegalName: getError('companyLegalName'),
@@ -200,6 +214,7 @@ watch(
             <div v-if="!isCompanyPurchase" class="grid grid-cols-2 gap-2">
                 <Input
                     v-model="fields.firstName"
+                    :disabled="isLocked('firstName')"
                     name="first_name"
                     autocomplete="billing given-name"
                     :label="
@@ -220,6 +235,7 @@ watch(
                 />
                 <Input
                     v-model="fields.lastName"
+                    :disabled="isLocked('lastName')"
                     name="last_name"
                     autocomplete="billing family-name"
                     :label="
@@ -242,6 +258,14 @@ watch(
 
             <CheckoutAddressFields
                 v-model="form"
+                :disabled-fields="{
+                    line1: isLocked('addressLine1'),
+                    line2: isLocked('addressLine2'),
+                    postalCode: isLocked('postalCode'),
+                    city: isLocked('city'),
+                    state: isLocked('state'),
+                    country: isLocked('country'),
+                }"
                 variant="BILLING"
                 with-country
                 :country-label="labels.countryLabel"

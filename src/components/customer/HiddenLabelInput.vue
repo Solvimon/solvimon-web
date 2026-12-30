@@ -14,6 +14,7 @@ const props = defineProps<{
     placeholder?: string;
     error?: string | ErrorObject[];
     autocomplete?: string;
+    disabled?: boolean;
 }>();
 
 const model = defineModel<TextControlValue>();
@@ -35,6 +36,7 @@ const hasError = computed(() =>
             :placeholder="placeholder"
             :error="error"
             :autocomplete="autocomplete"
+            :disabled="disabled"
         >
             <template v-if="hasError" #helper>
                 <FormMessage :message="error" />

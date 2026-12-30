@@ -34,6 +34,7 @@ import { toNumber } from '@/components/wallets/ConvertedAmountInput/ConvertedAmo
 import ConvertedAmountInput from '@/components/wallets/ConvertedAmountInput/ConvertedAmountInput.vue';
 import PaymentMethodSelector from '@/components/payments/PaymentMethodSelector/PaymentMethodSelector.vue';
 import { useDefaultPaymentMethod } from '@/composables/useDefaultPaymentMethod';
+import { usePortalScope } from '@/composables/usePortalScope';
 import { useWalletBalanceFormat } from '@/composables/useWalletBalanceFormat';
 import { createInvoicesService } from '@/services/invoices';
 import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
@@ -243,12 +244,16 @@ const pricingItems = computed(() => {
     return chargeable.length > 0 ? chargeable : undefined;
 });
 
+const isAutoTopUpGranted = usePortalScope().isGranted({ action: 'auto_top_up_config.create' });
+
 /**
  * Nothing unless the wallet offers a choose-your-amount top-up — the only kind a rule can charge —
- * and has no rule yet, an existing one being the auto top-up modal's to change.
+ * has no rule yet, an existing one being the auto top-up modal's to change, and the scope grants
+ * saving one.
  */
 const autoTopUpEditor = computed(() => {
     const canSetUpAutoTopUp =
+        isAutoTopUpGranted &&
         !props.isNewWallet &&
         !props.autoTopUpConfig &&
         chargeableItems.value.some(({ flexiblePricing }) => flexiblePricing);

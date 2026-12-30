@@ -372,6 +372,9 @@ An element follows the properties you change after it has mounted:
 
 - A `portalObject` with another token, or another `environment`, starts the element over: it signs
   in again and reloads everything.
+- A `portalObject` with the same token but another `customer.scope` does not: an element reads the
+  scope once, as it loads. A portal_url's scope never changes, so pass the object complete, as the
+  API returned it, from the start.
 - An id in `configuration` — `invoiceId` or `subscriptionId` — loads the new invoice or
   subscription. Whatever the customer had open for the old one is closed.
 - `experimentalFeatures`, `branding` and `cssOverrides` apply in place.
@@ -843,6 +846,7 @@ The SDK emits structured log entries via the [`onLog`](#error-logging) callback.
 | `ON_DEMAND_CHARGE_REFUSED`                 | The on-demand order was refused or its payment did not go through                                            |
 | `PAYMENT_INTEGRATION_NOT_RENDERABLE`       | No Adyen payment methods to offer                                                                            |
 | `PAYMENT_OUTCOME_UNCONFIRMED`              | The payment outcome could not be confirmed yet                                                               |
+| `PORTAL_SCOPE_DENIED`                      | The portal_url scope does not allow this element                                                             |
 | `PROMOTION_CODE_REJECTED`                  | The promotion code was not accepted                                                                          |
 | `RECURRING_AMOUNT_UNRESOLVED`              | Could not tell the recurring part of the invoice from the one-off part; the mandate states the invoice total |
 | `REQUEST_FAILED`                           | Request failed, and the block that asked for it says so                                                      |

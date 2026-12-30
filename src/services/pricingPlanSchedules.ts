@@ -31,6 +31,7 @@ export function createPricingPlanSchedulesService() {
         scheduleId,
     }: GetOnDemandPricingItemsPayload): Promise<OnDemandPricingItemsResponse> {
         return request<OnDemandPricingItemsResponse>({
+            operation: 'pricing_plan_schedule.view_on_demand_pricing_items',
             url: buildUrl(
                 config.apiUrls.config,
                 'portal',
@@ -53,6 +54,7 @@ export function createPricingPlanSchedulesService() {
         enabledPricings,
     }: CreatePricingPlanSchedulePayload): Promise<PricingPlanSchedule> {
         return request<PricingPlanSchedule>({
+            operation: 'pricing_plan_schedule.create',
             url: buildUrl(config.apiUrls.config, 'portal', 'pricing-plan-schedules'),
             options: { method: 'POST' },
             data: {

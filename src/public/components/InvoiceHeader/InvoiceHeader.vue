@@ -2,9 +2,12 @@
 import { InvoiceHeader } from '@solvimon/solvimon-ui';
 import { computed } from 'vue';
 import type { InvoiceHeaderProps } from './InvoiceHeader.types';
+import { usePortalScope } from '@/composables/usePortalScope';
 import { withInvoiceTimezone } from '@/utils/invoiceState';
 
 const props = defineProps<InvoiceHeaderProps>();
+
+const canDownload = usePortalScope().isGranted({ action: 'invoice.download' });
 
 const datedInvoice = computed(() => withInvoiceTimezone(props.invoice));
 </script>
@@ -15,7 +18,7 @@ const datedInvoice = computed(() => withInvoiceTimezone(props.invoice));
         :payment-attempts="payments ?? []"
         :invoice="datedInvoice"
         :download-service="() => invoiceDownloadService(invoice)"
-        :show-download-button="configuration.showDownloadButton"
+        :show-download-button="configuration.showDownloadButton && canDownload"
         variant="external"
     />
 </template>

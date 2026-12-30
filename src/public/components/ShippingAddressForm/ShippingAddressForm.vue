@@ -7,6 +7,8 @@ import LoadFailedNotice from '@/components/shared/LoadFailedNotice.vue';
 import Skeleton from '@/components/shared/Skeleton.vue';
 import { useLogger } from '@/components/providers';
 import { useHostEvent } from '@/components/providers/HostElementProvider/composables/useHostEvent';
+import { usePortalScope } from '@/composables/usePortalScope';
+import { EDIT_SHIPPING_ADDRESS_SCOPE_CHECK } from '@/scopes/portalScopeChecks';
 import type {
     ShippingAddressReplacement,
     UseShippingAddresses,
@@ -35,6 +37,11 @@ const hasSaveFailed = ref(false);
 /** The address the next save replaces: the one edited, or the one this form stored already. */
 const saved = ref<ShippingAddress>();
 const target = computed(() => saved.value ?? props.address);
+
+const canReplace = usePortalScope().isGranted(EDIT_SHIPPING_ADDRESS_SCOPE_CHECK);
+/** Without the grants to replace it, saving again would leave a second active address. */
+const isLocked = computed(() => Boolean(saved.value) && !canReplace);
+
 /** How far replacing the target got, which a retry carries on from. */
 let replacement: ShippingAddressReplacement = {};
 
@@ -54,7 +61,7 @@ const title = computed(() =>
 
 const save = async () => {
     // A second save while the first is out would store the address twice.
-    if (isSaving.value) return;
+    if (isSaving.value || isLocked.value) return;
 
     isSaving.value = true;
     hasSaveFailed.value = false;
@@ -121,7 +128,7 @@ const save = async () => {
             ref="formRef"
             :customer="customer"
             :address="address"
-            :disabled="isSaving"
+            :disabled="isSaving || isLocked"
         />
 
         <ErrorNotification
@@ -137,12 +144,20 @@ const save = async () => {
             "
         />
 
-        <Button type="submit" intent="primary" :loading="isSaving" class="mt-4">{{
-            $t({
-                defaultMessage: 'Save address',
-                id: 'shipping_addresses_modal.save_button.label',
-                description: 'Label of the button that stores a new or changed shipping address',
-            })
-        }}</Button>
+        <Button
+            type="submit"
+            intent="primary"
+            :loading="isSaving"
+            :disabled="isLocked"
+            class="mt-4"
+            >{{
+                $t({
+                    defaultMessage: 'Save address',
+                    id: 'shipping_addresses_modal.save_button.label',
+                    description:
+                        'Label of the button that stores a new or changed shipping address',
+                })
+            }}</Button
+        >
     </form>
 </template>

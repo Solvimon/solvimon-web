@@ -1,6 +1,9 @@
 import type { Customer } from '@solvimon/solvimon-types';
 import { ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue';
+import { isEqual } from '@solvimon/solvimon-ui';
 import { useLogger } from '@/components/providers';
+import { usePortalScope } from '@/composables/usePortalScope';
+import { pickGrantedFields } from '@/scopes/portalScope';
 import { createShippingAddressesService } from '@/services/shippingAddresses';
 import type { CreateShippingAddressPayload, ShippingAddress } from '@/types/shippingAddress';
 
@@ -55,6 +58,11 @@ export function useShippingAddresses({
 }): UseShippingAddresses {
     const service = createShippingAddressesService();
     const logger = useLogger();
+
+    const grantedFields = usePortalScope().getGrantedFields('shipping_address.edit');
+    /** Editing an address needs no edit grant until a retry corrects the one it stored. */
+    const mayEditInPlace = (payload: Record<string, unknown>): boolean =>
+        isEqual(pickGrantedFields(payload, grantedFields), payload);
 
     const items = ref<ShippingAddress[]>([]);
     const isPending = ref(false);
@@ -117,18 +125,29 @@ export function useShippingAddresses({
                 progress.replacement = await storeActive(payload);
                 progress.storedDetails = detailsOf(payload);
             } else if (progress.storedDetails !== detailsOf(payload)) {
-                // Still new, so no order ships to it yet and it can take the correction in place.
                 // Named field by field: the portal refuses an edit carrying a create-only field
                 // such as `customer_id`, and a spread would not be type-checked for one.
-                progress.replacement = await service.updateShippingAddress({
-                    shippingAddressId: progress.replacement.id,
-                    payload: {
-                        reference: progress.replacement.reference ?? payload.reference,
-                        description: payload.description,
-                        recipient: payload.recipient,
-                        address: payload.address,
-                    },
-                });
+                const correction = {
+                    reference: progress.replacement.reference ?? payload.reference,
+                    description: payload.description,
+                    recipient: payload.recipient,
+                    address: payload.address,
+                };
+
+                if (mayEditInPlace(correction)) {
+                    // Still new, so no order ships to it yet and it can take the correction.
+                    progress.replacement = await service.updateShippingAddress({
+                        shippingAddressId: progress.replacement.id,
+                        payload: correction,
+                    });
+                } else {
+                    // Forgotten only once retired, so a retry never leaves two active addresses.
+                    await service.deleteShippingAddress({
+                        shippingAddressId: progress.replacement.id,
+                    });
+                    progress.replacement = undefined;
+                    progress.replacement = await storeActive(payload);
+                }
                 progress.storedDetails = detailsOf(payload);
             }
 

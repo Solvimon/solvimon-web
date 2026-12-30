@@ -1,9 +1,14 @@
 import { isIndividual, isOrganization } from '@solvimon/solvimon-ui';
 import { taxId } from '@solvimon/solvimon-ui/validators';
 import type { ValidatorFn } from '@vuelidate/core';
-import { email, required, requiredIf } from '@vuelidate/validators';
+import { email, requiredIf } from '@vuelidate/validators';
 import type { Customer, TaxIdentifier } from '@solvimon/solvimon-types';
 import { ref } from 'vue';
+import {
+    getCustomerField,
+    isBillingInformationFormField,
+    type BillingInformationFormField,
+} from './BillingInformationForm.lib';
 import useForm from '@/composables/useForm';
 import type { CheckoutFormState } from '@/components/customer/CheckoutForm/CheckoutForm.types';
 import {
@@ -20,12 +25,19 @@ import {
 import { useAddressFormats } from '@/components/customer/CheckoutForm/useAddressFormats';
 import type { AddressFormat } from '@/components/customer/CheckoutForm/addressFormat';
 import { isCountryCode } from '@/utils/countryCode';
+import { pickGrantedFields } from '@/scopes/portalScope';
 
 export function useBillingInformationForm<TResult>({
     initialState = {},
+    grantedFields,
     onSubmit,
 }: {
     initialState?: Partial<CheckoutFormState>;
+    /**
+     * The API refuses a body that sets a field outside the scope, even to its current value, so only
+     * these are validated and sent. `undefined`: all fields.
+     */
+    grantedFields?: ReadonlySet<string>;
     onSubmit: ({
         customerId,
         payload,
@@ -34,11 +46,14 @@ export function useBillingInformationForm<TResult>({
         payload: Partial<Customer>;
     }) => Promise<TResult>;
 }) {
+    const isOrganizationForm = (): boolean => form.value.type === 'ORGANIZATION';
+    const isGranted = (field: BillingInformationFormField): boolean =>
+        !grantedFields || grantedFields.has(getCustomerField(field, form.value.type));
     // What the checkout asks of a billing address that is not also shipped to, so a customer is
     // never held to more here than when they bought.
     const isRequired = (field: keyof CheckoutFormState): boolean =>
-        getRequiredFieldsForCountry(form.value.country).includes(field);
-    const isOrganizationForm = (): boolean => form.value.type === 'ORGANIZATION';
+        getRequiredFieldsForCountry(form.value.country).includes(field) &&
+        (!isBillingInformationFormField(field) || isGranted(field));
 
     // The customer's tax ids as stored. The form edits the first one only; the rest are kept.
     const storedTaxIds = ref<TaxIdentifier[]>([]);
@@ -54,12 +69,17 @@ export function useBillingInformationForm<TResult>({
         !isVatNumberChanged(value) ||
         taxId.$validator(value, siblings, vm);
 
+    // A stored email the rule rejects must not stop a save by a customer who may not correct it.
+    const grantedEmail: ValidatorFn = (value, siblings, vm) =>
+        !isGranted('email') || email.$validator(value, siblings, vm);
+
     const format = (): AddressFormat | undefined => formatOf(form.value.country);
     const postalCodeRule = postalCodeFormat(format);
 
     // Like a stored tax id, a stored postal code the format rule rejects must not stop a save of
     // something else: it is only judged once it or the country is edited.
     const changedPostalCode = (value: unknown): boolean =>
+        !isGranted('postalCode') ||
         (form.value.postalCode === currentInitialState.value.postalCode &&
             form.value.country === currentInitialState.value.country) ||
         postalCodeRule.$validator(value);
@@ -79,9 +99,14 @@ export function useBillingInformationForm<TResult>({
                 ...requiredWhenAsked(isRequired, 'postalCode'),
                 postalCodeFormat: { ...postalCodeRule, $validator: changedPostalCode },
             },
-            email: { required, email },
-            country: { required },
-            companyLegalName: { required: requiredIf(isOrganizationForm) },
+            email: {
+                required: requiredIf(() => isGranted('email')),
+                email: { ...email, $validator: grantedEmail },
+            },
+            country: { required: requiredIf(() => isGranted('country')) },
+            companyLegalName: {
+                required: requiredIf(() => isOrganizationForm() && isGranted('companyLegalName')),
+            },
             companyVatNumber: { taxId: { ...taxId, $validator: changedTaxId } },
         },
         nullifyEmptyValues: true,
@@ -101,12 +126,15 @@ export function useBillingInformationForm<TResult>({
     const submit = (customerId: string, data: CheckoutFormState = form.value): Promise<TResult> => {
         return onSubmit({
             customerId,
-            payload: mapFormStateToCustomerPayload(
-                data,
-                // A hidden VAT number, as in the US, is neither checked nor sent.
-                isVatNumberShown(data) && isVatNumberChanged(data.companyVatNumber)
-                    ? getTaxIds(storedTaxIds.value, data.companyVatNumber)
-                    : undefined,
+            payload: pickGrantedFields(
+                mapFormStateToCustomerPayload(
+                    data,
+                    // The VAT number is hidden in some countries, such as the US.
+                    isVatNumberShown(data) && isVatNumberChanged(data.companyVatNumber)
+                        ? getTaxIds(storedTaxIds.value, data.companyVatNumber)
+                        : undefined,
+                ),
+                grantedFields,
             ),
         });
     };
@@ -119,6 +147,7 @@ export function useBillingInformationForm<TResult>({
         updateInitialState,
         submit,
         isRequired,
+        isGranted,
     };
 }
 

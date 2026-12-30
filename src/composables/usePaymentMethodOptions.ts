@@ -1,6 +1,7 @@
 import type { PaymentMethodOptionsResponse } from '@solvimon/solvimon-types';
 import { isEqual } from '@solvimon/solvimon-ui';
 import { useService } from './useService';
+import { usePortalScope } from '@/composables/usePortalScope';
 import { createPaymentMethodsService } from '@/services/paymentMethods';
 import type {
     GetPaymentMethodOptionsByCustomerIdPayload,
@@ -22,7 +23,18 @@ function hasCustomerId(
 
 export function usePaymentMethodOptions() {
     const { getPaymentMethodOptions } = createPaymentMethodsService();
-    const request = (payload: GetPaymentMethodOptionsPayload) =>
+    const { isGranted } = usePortalScope();
+    const isAllowed = isGranted({ action: 'payment.view_method_options' });
+    // Adyen hands a 3DS challenge or a redirect back to be verified. Refused there, the customer has
+    // been through their bank's step and is never told whether it went through.
+    const canVerify = isGranted({ action: 'payment.verify_details' });
+    const withUsableGateways = (options: PaymentMethodOptionsResponse) =>
+        canVerify
+            ? options
+            : options.filter(
+                  ({ integration }) => integration?.payment_gateway?.variant !== 'ADYEN',
+              );
+    const lookUp = (payload: GetPaymentMethodOptionsPayload) =>
         hasPortalUrlId(payload)
             ? getPaymentMethodOptions({ portalUrlId: payload.portalUrlId })
             : hasCustomerId(payload)
@@ -70,7 +82,7 @@ export function usePaymentMethodOptions() {
             return inFlight.options;
         }
 
-        const options = request(payload);
+        const options = lookUp(payload).then(withUsableGateways);
         const clear = () => {
             if (inFlight?.options === options) {
                 inFlight = undefined;
@@ -100,6 +112,8 @@ export function usePaymentMethodOptions() {
         payload: GetPaymentMethodOptionsPayload,
         { fresh = false }: { fresh?: boolean } = {},
     ): Promise<PaymentMethodOptionsResponse> => {
+        if (!isAllowed) return initialValue;
+
         latestPayload = payload;
 
         if (!fresh && held && isEqual(payload, held.payload)) {

@@ -15,6 +15,7 @@ defineProps<SolvimonInvoicesListEntryProps>();
         :entry="$props"
         :component-name="componentName"
         :allowed-portal-types="['CUSTOMER']"
+        :required-scope="{ action: 'invoice.view_list' }"
     >
         <InvoicesListView v-bind="$props">
             <template #default="{ invoices, isLoading }">

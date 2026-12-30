@@ -56,6 +56,11 @@ interface SharedTokenState {
     onVisibilityChange: () => void;
     /** Fetches an identity token again, after the first attempt got no answer. */
     retrySignIn?: () => void;
+    /**
+     * The token user this session signed in as. Sessions on one page share the refresh cookie, so a
+     * refresh can return a token for another session's user.
+     */
+    tokenUserName?: string;
 }
 
 interface Subscriber {
@@ -138,11 +143,36 @@ function expireSession(state: SharedTokenState, err: unknown) {
     );
 }
 
+/** Reads the `email` claim unverified: only for telling sessions apart, never for access. */
+export function readTokenUserName(accessToken: string): string | undefined {
+    try {
+        const payload = accessToken.split('.')[1];
+        if (!payload) return undefined;
+        const json: unknown = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+        const email: unknown = typeof json === 'object' && json ? Reflect.get(json, 'email') : null;
+        return typeof email === 'string' ? email : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+/**
+ * The refresh cookie belongs to the portal_url that signed in last. When it returns another user's
+ * token, signing in again gets this session's own.
+ */
+async function refreshOwnToken(state: SharedTokenState): Promise<Token> {
+    const token = await state.tokens.refreshAccessToken();
+    const expected = state.tokenUserName;
+    const issuedTo = readTokenUserName(token.access_token);
+    if (!expected || issuedTo === undefined || issuedTo === expected) return token;
+    return state.tokens.getAccessToken(expected);
+}
+
 async function runRefresh(state: SharedTokenState): Promise<string | undefined> {
     if (state.subscribers.size === 0) return undefined;
 
     try {
-        applyToken(state, await state.tokens.refreshAccessToken());
+        applyToken(state, await refreshOwnToken(state));
         state.consecutiveRefresh401s = 0;
         state.lastRefreshFailed = false;
         return state.accessToken.value;
@@ -268,6 +298,7 @@ function startSession(
     }
 
     const { tokenUserName } = credential;
+    state.tokenUserName = tokenUserName;
     const fetchToken = async () => {
         try {
             applyToken(state, await state.tokens.getAccessToken(tokenUserName));

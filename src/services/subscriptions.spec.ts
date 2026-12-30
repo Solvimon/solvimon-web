@@ -25,6 +25,7 @@ describe('subscriptions service', () => {
             const response = await getSubscription({ id: 'ppsu_1' });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'pricing_plan_subscription.view',
                 url: 'https://api.test/portal/pricing-plan-subscriptions/ppsu_1',
                 query: {},
             });
@@ -36,6 +37,7 @@ describe('subscriptions service', () => {
             await getSubscription({ id: 'ppsu_1', expanded: true });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'pricing_plan_subscription.view',
                 url: 'https://api.test/portal/pricing-plan-subscriptions/ppsu_1',
                 query: { expand: ['ALL'] },
             });
@@ -48,6 +50,7 @@ describe('subscriptions service', () => {
             await getSubscriptionsOfEveryStatus({ customerId: 'cust_1', page: 2, pageSize: 50 });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'pricing_plan_subscription.view_list',
                 url: 'https://api.test/portal/pricing-plan-subscriptions',
                 query: { customer_id: 'cust_1', page: '2', limit: 50 },
                 isCollection: true,
@@ -64,6 +67,7 @@ describe('subscriptions service', () => {
             const response = await getActiveSubscriptions({ customerId: 'cust_1' });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'pricing_plan_subscription.view_list',
                 url: 'https://api.test/portal/pricing-plan-subscriptions',
                 query: {
                     customer_id: 'cust_1',
@@ -108,6 +112,7 @@ describe('subscriptions service', () => {
             const response = await setSubscriptionCancellation({ id: 'ppsu_1', variant: 'CANCEL' });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'pricing_plan_subscription.cancel',
                 url: 'https://api.test/portal/pricing-plan-subscriptions/ppsu_1/cancel',
                 data: { type: 'NEXT_BILLING_PERIOD' },
                 options: { method: 'POST' },
@@ -120,6 +125,7 @@ describe('subscriptions service', () => {
             await setSubscriptionCancellation({ id: 'ppsu_1', variant: 'RENEW' });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'pricing_plan_subscription.cancel',
                 url: 'https://api.test/portal/pricing-plan-subscriptions/ppsu_1/cancel',
                 data: { type: 'UNDO' },
                 options: { method: 'POST' },
@@ -133,6 +139,7 @@ describe('subscriptions service', () => {
             await changeSubscriptionPlan({ id: 'ppsu_1', pricingPlanId: 'ppla_pro' });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'pricing_plan_subscription.change_plan',
                 url: 'https://api.test/portal/pricing-plan-subscriptions/ppsu_1/change-plan',
                 data: { pricing_plan_id: 'ppla_pro' },
                 options: { method: 'POST' },
@@ -146,6 +153,7 @@ describe('subscriptions service', () => {
             await getSubscriptionPricingPlanGroup({ id: 'ppsu_1' });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'pricing_plan_subscription.view_pricing_plan_group',
                 url: 'https://api.test/portal/pricing-plan-subscriptions/ppsu_1/pricing-plan-group',
                 query: { expand: ['ALL'] },
                 options: { expectedStatusCodes: [404] },
@@ -172,6 +180,7 @@ describe('subscriptions service', () => {
             await setSubscriptionPaymentAcceptors({ id: 'ppsu_1', paymentAcceptorIds: ['paya_1'] });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'pricing_plan_subscription.set_payment_acceptors',
                 url: 'https://api.test/portal/pricing-plan-subscriptions/ppsu_1/set-payment-acceptors',
                 data: { payment_acceptor_ids: ['paya_1'] },
                 options: { method: 'POST' },
@@ -183,6 +192,7 @@ describe('subscriptions service', () => {
             await setSubscriptionPaymentAcceptors({ id: 'ppsu_1', paymentAcceptorIds: null });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'pricing_plan_subscription.set_payment_acceptors',
                 url: 'https://api.test/portal/pricing-plan-subscriptions/ppsu_1/set-payment-acceptors',
                 data: { payment_acceptor_ids: null },
                 options: { method: 'POST' },

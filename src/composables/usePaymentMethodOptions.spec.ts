@@ -1,10 +1,12 @@
 import type {
+    CustomerPortalScope,
     PaymentMethodOptionsResponse,
     PricingPlanSubscription,
 } from '@solvimon/solvimon-types';
 import { ApiStatus } from '@solvimon/solvimon-types';
 import { usePaymentMethodOptions } from './usePaymentMethodOptions';
 import type { GetPaymentMethodOptionsPayload } from '@/services/paymentMethods.types';
+import { createPaymentMethodOptionEntry } from '@/test-utils/paymentMethodOptionsFixture';
 
 const mockGetPaymentMethodOptions =
     vi.fn<(payload: GetPaymentMethodOptionsPayload) => Promise<PaymentMethodOptionsResponse>>();
@@ -14,6 +16,17 @@ vi.mock('@/services/paymentMethods', () => ({
         getPaymentMethodOptions: mockGetPaymentMethodOptions,
     })),
 }));
+
+const scope = vi.hoisted(() => ({ current: undefined as CustomerPortalScope | undefined }));
+
+vi.mock('@/composables/usePortalScope', async () => {
+    const { isGranted } = await import('@/scopes');
+    return {
+        usePortalScope: () => ({
+            isGranted: (check: Parameters<typeof isGranted>[1]) => isGranted(scope.current, check),
+        }),
+    };
+});
 
 const NL = { customerId: 'cust_123', country: 'NL' } as const;
 const US = { customerId: 'cust_123', country: 'US' } as const;
@@ -43,10 +56,26 @@ const settled = (promise: Promise<unknown>) => promise.catch(() => undefined);
 describe('usePaymentMethodOptions', () => {
     beforeEach(() => {
         mockGetPaymentMethodOptions.mockReset();
+        scope.current = undefined;
     });
 
     afterEach(() => {
         vi.clearAllMocks();
+    });
+
+    it('leaves out Adyen when a 3DS challenge or redirect could not be verified', async () => {
+        const adyen = createPaymentMethodOptionEntry({ integrationId: 'int_adyen' });
+        const stripe = createPaymentMethodOptionEntry({
+            integrationId: 'int_stripe',
+            gateway: 'STRIPE',
+        });
+        mockGetPaymentMethodOptions.mockResolvedValue([adyen, stripe]);
+
+        scope.current = { payment: { view_method_options: {} } };
+        expect(await usePaymentMethodOptions().get(NL)).toEqual([stripe]);
+
+        scope.current = { payment: { view_method_options: {}, verify_details: {} } };
+        expect(await usePaymentMethodOptions().get(NL)).toEqual([adyen, stripe]);
     });
 
     it('fetches payment method options and updates state', async () => {
@@ -69,6 +98,17 @@ describe('usePaymentMethodOptions', () => {
         });
         expect(paymentMethodOptions.paymentMethodOptions.value).toEqual(response);
         expect(paymentMethodOptions.apiStatus.value).toBe(ApiStatus.Done);
+    });
+
+    it("asks for nothing the portal_url's scope does not let it view", async () => {
+        scope.current = {};
+        const { get, paymentMethodOptions, apiStatus } = usePaymentMethodOptions();
+
+        expect(await get(NL)).toEqual([]);
+
+        expect(mockGetPaymentMethodOptions).not.toHaveBeenCalled();
+        expect(paymentMethodOptions.value).toEqual([]);
+        expect(apiStatus.value).toBe(ApiStatus.Initial);
     });
 
     it('scopes a customer lookup to a subscription when given one', async () => {

@@ -1,6 +1,7 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, nextTick, ref } from 'vue';
 import type {
+    CustomerPortalScope,
     Customer,
     Invoice,
     PaymentMethod,
@@ -73,6 +74,17 @@ vi.mock('@/services/invoices', () => ({
 vi.mock('@/components/providers/LoggerProvider/composables/useLogger', () => ({
     useLogger: () => ({ warn: vi.fn(), error: vi.fn() }),
 }));
+
+const scope = vi.hoisted(() => ({ current: undefined as CustomerPortalScope | undefined }));
+
+vi.mock('@/composables/usePortalScope', async () => {
+    const { isGranted } = await import('@/scopes');
+    return {
+        usePortalScope: () => ({
+            isGranted: (check: Parameters<typeof isGranted>[1]) => isGranted(scope.current, check),
+        }),
+    };
+});
 
 vi.mock('@solvimon/solvimon-ui', async () => {
     const { createSolvimonUiMock } = await import('@/test-utils/solvimonUiMock');
@@ -859,5 +871,18 @@ describe('ChargeOnDemandModal', () => {
 
             expect(findForm(wrapper).props('paymentMethodId')).toBe('pmet_other');
         });
+    });
+});
+
+describe("ChargeOnDemandModal — the portal_url's scope", () => {
+    afterEach(() => {
+        scope.current = undefined;
+    });
+
+    it('offers adding a method only when it may store one', () => {
+        expect(findForm(mountModal()).props('canAddPaymentMethod')).toBe(true);
+
+        scope.current = { payment: { view_method_options: {} } };
+        expect(findForm(mountModal()).props('canAddPaymentMethod')).toBe(false);
     });
 });

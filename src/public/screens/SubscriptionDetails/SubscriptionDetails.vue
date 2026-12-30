@@ -17,6 +17,8 @@ import EmptyStatePlaceholder from '@/components/checkout/EmptyStatePlaceholder.v
 import Skeleton from '@/components/shared/Skeleton.vue';
 import EnabledPricingsList from '@/components/subscriptions/EnabledPricingsList/EnabledPricingsList.vue';
 import OnDemandItemsCard from '@/components/subscriptions/OnDemandItemsCard/OnDemandItemsCard.vue';
+import { usePortalScope } from '@/composables/usePortalScope';
+import { CHARGE_ON_DEMAND_SCOPE_CHECK } from '@/scopes/portalScopeChecks';
 import SubscriptionCancellationModal from '@/components/subscriptions/SubscriptionCancellationModal/SubscriptionCancellationModal.vue';
 import SubscriptionCancellationSuccess from '@/components/subscriptions/SubscriptionCancellationSuccess/SubscriptionCancellationSuccess.vue';
 
@@ -46,7 +48,11 @@ const props = withDefaults(defineProps<SubscriptionDetailsProps>(), {
 });
 const emit = defineEmits<SubscriptionDetailsEmits>();
 const { dispatch } = useHostEvent();
-const { dispatchAction } = useActionDispatchProvider();
+const { dispatchAction, canRequestAction } = useActionDispatchProvider();
+
+const { isGranted } = usePortalScope();
+const canOrderOnDemand = isGranted(CHARGE_ON_DEMAND_SCOPE_CHECK);
+const mayViewPaymentAcceptors = isGranted({ action: 'payment_acceptor.view_list' });
 
 const { $t } = useIntl();
 
@@ -240,6 +246,7 @@ const title = computed<string>(() =>
             <OnDemandItemsCard
                 v-if="!isLoading && onDemandItems.length > 0"
                 :items="onDemandItems"
+                :show-order-button="canOrderOnDemand"
                 class="sv-subscription-details__on-demand-items"
                 @order="openOnDemandOrder"
             />
@@ -248,6 +255,7 @@ const title = computed<string>(() =>
                 v-if="currentScheduleInfo"
                 class="sv-subscription-details__upgrades"
                 :pricing-plan-schedule="currentScheduleInfo"
+                :show-upgrade-button="canRequestAction('manage-subscription')"
                 @upgrade="(entry) => handleUpgrade(entry.pricingId)"
             />
 
@@ -261,7 +269,11 @@ const title = computed<string>(() =>
             />
 
             <CustomerPaymentAcceptors
-                v-if="subscription?.variant === 'SELF_BILLING' && paymentAcceptors !== false"
+                v-if="
+                    mayViewPaymentAcceptors &&
+                    subscription?.variant === 'SELF_BILLING' &&
+                    paymentAcceptors !== false
+                "
                 class="sv-subscription-details__payment-acceptors"
                 :is-loading="isLoading"
                 :subscription="subscription"
@@ -281,7 +293,9 @@ const title = computed<string>(() =>
                 :items="onDemandItems"
                 :customer="customer"
                 :payment-methods="paymentMethods"
-                :show-view-invoice-button="showViewInvoiceButton"
+                :show-view-invoice-button="
+                    showViewInvoiceButton && canRequestAction('view-invoice')
+                "
                 @close="isOnDemandOrderOpen = false"
                 @payment-method-stored="$emit('payment-method-stored')"
                 @invoice-created="

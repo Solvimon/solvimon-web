@@ -18,6 +18,7 @@ export function createAutoTopUpConfigsService() {
         filters: WalletAutoTopUpConfigsFilters,
     ): Promise<ApiSuccessCollectionResponse<WalletAutoTopUpConfig>> {
         return request<WalletAutoTopUpConfig>({
+            operation: 'auto_top_up_config.view_list',
             url: buildUrl(config.apiUrls.config, ...BASE_PATH),
             query: { ...filters },
             isCollection: true,
@@ -28,6 +29,7 @@ export function createAutoTopUpConfigsService() {
         configId: NonNullable<WalletAutoTopUpConfig['id']>,
     ): Promise<WalletAutoTopUpConfig> {
         return request<WalletAutoTopUpConfig>({
+            operation: 'auto_top_up_config.view',
             url: buildUrl(config.apiUrls.config, ...BASE_PATH, configId),
         });
     }
@@ -36,6 +38,7 @@ export function createAutoTopUpConfigsService() {
         payload: WalletAutoTopUpConfigPayload,
     ): Promise<WalletAutoTopUpConfig> {
         return request<WalletAutoTopUpConfig>({
+            operation: 'auto_top_up_config.create',
             url: buildUrl(config.apiUrls.config, ...BASE_PATH),
             options: { method: 'POST' },
             data: payload,
@@ -47,6 +50,7 @@ export function createAutoTopUpConfigsService() {
         configId: NonNullable<WalletAutoTopUpConfig['id']>,
     ): Promise<WalletAutoTopUpConfig> {
         return request<WalletAutoTopUpConfig>({
+            operation: 'auto_top_up_config.deactivate',
             url: buildUrl(config.apiUrls.config, ...BASE_PATH, configId, 'deactivate'),
             options: { method: 'POST' },
         });

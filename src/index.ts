@@ -3,10 +3,24 @@ export {
     getRegisteredScreenIds,
     getRegisteredComponentIds,
     SolvimonTagConflictError,
+    ACTION_REQUEST_SCOPE_CHECKS,
+    getGrantedFields,
+    getListableSubscriptionStatuses,
+    isGranted,
+    getPortalObjectScope,
 } from './public/core';
 // Everything here comes through core rather than from each type's own module: core already states
 // where every one of them is defined, and two manifests drift apart the moment one of them moves.
 export type {
+    CustomerPortalScope,
+    InvoicePortalScope,
+    PayInvoicePortalUrl,
+    PortalScope,
+    PortalScopeAction,
+    PortalScopeActionCheck,
+    PortalScopeEditAction,
+    PortalScopeField,
+    PortalScopeCheck,
     SolvimonMountConfig,
     CoreConfiguration,
     ComponentConfigurationById,

@@ -23,6 +23,7 @@ import SlidingPanes from '@/components/shared/SlidingPanes/SlidingPanes.vue';
 import { useLogger } from '@/components/providers';
 import { usePaymentAcceptorMenuItems } from '@/composables/usePaymentAcceptorMenuItems';
 import { usePaymentAcceptorErrorMessages } from '@/composables/usePaymentAcceptorErrorMessages';
+import { usePortalScope } from '@/composables/usePortalScope';
 
 const props = defineProps<PaymentAcceptorsManageModalProps>();
 const emit = defineEmits<PaymentAcceptorsManageModalEmits>();
@@ -68,6 +69,8 @@ const { getMenuItems } = usePaymentAcceptorMenuItems({
     onEdit: (paymentAcceptor) => goTo('EDIT', paymentAcceptor),
     onDelete: (paymentAcceptor) => goTo('DELETE', paymentAcceptor),
 });
+
+const canAdd = usePortalScope().isGranted({ action: 'payment_acceptor.create' });
 
 const isBackStep = computed(() => step.value !== 'LIST' && openedAt.value === 'LIST');
 
@@ -293,6 +296,7 @@ const cancelButtonText = computed(() => {
                                 :get-menu-items="getMenuItems"
                             />
                             <button
+                                v-if="canAdd"
                                 type="button"
                                 class="sv-action sv-action--link sv-payment-acceptors-manage-modal__add inline-flex w-fit items-center gap-1 rounded text-sm text-primary-900 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600"
                                 @click="goTo('ADD')"

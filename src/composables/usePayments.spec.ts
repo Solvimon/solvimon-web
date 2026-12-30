@@ -1,4 +1,4 @@
-import type { Invoice, Payment } from '@solvimon/solvimon-types';
+import type { CustomerPortalScope, Invoice, Payment } from '@solvimon/solvimon-types';
 import { ApiStatus } from '@solvimon/solvimon-types';
 import { usePayments } from './usePayments';
 
@@ -10,9 +10,21 @@ vi.mock('@/services/payments', () => ({
     })),
 }));
 
+const scope = vi.hoisted(() => ({ current: undefined as CustomerPortalScope | undefined }));
+
+vi.mock('@/composables/usePortalScope', async () => {
+    const { isGranted } = await import('@/scopes');
+    return {
+        usePortalScope: () => ({
+            isGranted: (check: Parameters<typeof isGranted>[1]) => isGranted(scope.current, check),
+        }),
+    };
+});
+
 describe('usePayments', () => {
     beforeEach(() => {
         mockGetPayments.mockReset();
+        scope.current = undefined;
     });
 
     afterEach(() => {
@@ -49,6 +61,17 @@ describe('usePayments', () => {
         expect(error.value).toBeNull();
         expect(apiStatus.value).toBe(ApiStatus.Done);
         expect(isPending.value).toBe(false);
+    });
+
+    it("asks for nothing the portal_url's scope does not let it list", async () => {
+        scope.current = {};
+        const { payments, get, error } = usePayments();
+
+        await get('inv_123');
+
+        expect(mockGetPayments).not.toHaveBeenCalled();
+        expect(payments.value).toBeUndefined();
+        expect(error.value).toBeNull();
     });
 
     it('sets error state when the payments service fails', async () => {

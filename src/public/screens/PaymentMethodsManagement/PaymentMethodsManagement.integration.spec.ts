@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { defineComponent, h, nextTick } from 'vue';
 import type {
+    CustomerPortalScope,
     Customer,
     PaymentMethod,
     PaymentMethodOptionsResponse,
@@ -24,6 +25,17 @@ vi.mock('@/services/paymentMethods', () => ({
 }));
 
 // ─── UI library mock ──────────────────────────────────────────────────────────
+
+const scope = vi.hoisted(() => ({ current: undefined as CustomerPortalScope | undefined }));
+
+vi.mock('@/composables/usePortalScope', async () => {
+    const { isGranted } = await import('@/scopes');
+    return {
+        usePortalScope: () => ({
+            isGranted: (check: Parameters<typeof isGranted>[1]) => isGranted(scope.current, check),
+        }),
+    };
+});
 
 vi.mock('@solvimon/solvimon-ui', async () => {
     const { createSolvimonUiMock } = await import('@/test-utils/solvimonUiMock');
@@ -384,5 +396,19 @@ describe('PaymentMethodsManagement', () => {
         await nextTick();
 
         expect(wrapper.emitted('set-default')).toHaveLength(1);
+    });
+});
+
+describe("PaymentMethodsManagement — the portal_url's scope", () => {
+    afterEach(() => {
+        scope.current = undefined;
+    });
+
+    it('offers adding a method only when it may store one', () => {
+        const hasAddButton = () => mountComponent().text().includes('Add payment method');
+        expect(hasAddButton()).toBe(true);
+
+        scope.current = { payment_method: { view_list: {} } };
+        expect(hasAddButton()).toBe(false);
     });
 });

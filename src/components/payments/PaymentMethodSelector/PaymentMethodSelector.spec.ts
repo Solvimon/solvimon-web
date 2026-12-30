@@ -1,10 +1,25 @@
 import type { ErrorObject } from '@vuelidate/core';
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';
-import type { PaymentMethod, PaymentMethodOptionsResponse } from '@solvimon/solvimon-types';
+import type {
+    CustomerPortalScope,
+    PaymentMethod,
+    PaymentMethodOptionsResponse,
+} from '@solvimon/solvimon-types';
 import PaymentMethodSelector from './PaymentMethodSelector.vue';
 
 enableAutoUnmount(afterEach);
+
+const scope = vi.hoisted(() => ({ current: undefined as CustomerPortalScope | undefined }));
+
+vi.mock('@/composables/usePortalScope', async () => {
+    const { isGranted } = await import('@/scopes');
+    return {
+        usePortalScope: () => ({
+            isGranted: (check: Parameters<typeof isGranted>[1]) => isGranted(scope.current, check),
+        }),
+    };
+});
 
 vi.mock('@solvimon/solvimon-ui', async () => {
     const { createSolvimonUiMock } = await import('@/test-utils/solvimonUiMock');
@@ -259,5 +274,26 @@ describe('PaymentMethodSelector — reporting an error', () => {
         const wrapper = mountComponent({ paymentMethods: [] });
 
         expect(wrapper.text()).not.toContain('Select a payment method');
+    });
+});
+
+describe("PaymentMethodSelector — the portal_url's scope", () => {
+    afterEach(() => {
+        scope.current = undefined;
+    });
+
+    it('offers adding a method only when it may read the customer and the options, and store one', () => {
+        const hasAddButton = () => mountComponent().find('[data-testid="add-button"]').exists();
+        expect(hasAddButton()).toBe(true);
+
+        scope.current = { payment: { view_method_options: {} } };
+        expect(hasAddButton()).toBe(false);
+
+        const storing = { payment: { view_method_options: {} }, payment_method: { tokenize: {} } };
+        scope.current = storing;
+        expect(hasAddButton()).toBe(false);
+
+        scope.current = { ...storing, customer: { view: {} } };
+        expect(hasAddButton()).toBe(true);
     });
 });

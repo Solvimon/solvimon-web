@@ -1,6 +1,7 @@
 import type { PaymentMethod } from '@solvimon/solvimon-types';
 import { useIncrementalLoading } from './useIncrementalLoading';
 import { createPaymentMethodsService } from '@/services/paymentMethods';
+import { usePortalScope } from '@/composables/usePortalScope';
 import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
 
 export interface PaymentMethodsOrder {
@@ -35,6 +36,7 @@ export function usePaymentMethods({
     const methods = useIncrementalLoading<PaymentMethod>({
         id: 'payment-methods',
         service,
+        isAllowed: usePortalScope().isGranted({ action: 'payment_method.view_list' }),
         // Named here for every screen that reads the methods, rather than left to the list's
         // unnamed report or named again by each of them.
         reportsFailuresItself: true,

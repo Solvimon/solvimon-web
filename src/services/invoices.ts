@@ -56,6 +56,7 @@ export function createInvoicesService(): InvoicesService {
      */
     async function getInvoice(invoiceId: Invoice['id']): Promise<Invoice> {
         return request<Invoice>({
+            operation: 'invoice.view',
             url: buildUrl(config.apiUrls.transaction, 'portal', 'invoices', invoiceId),
         });
     }
@@ -74,6 +75,7 @@ export function createInvoicesService(): InvoicesService {
         );
 
         return request<Invoice>({
+            operation: 'invoice.view_list',
             url: buildUrl(config.apiUrls.transaction, 'portal', 'invoices'),
             query: queryParams,
             isCollection: true,
@@ -89,6 +91,7 @@ export function createInvoicesService(): InvoicesService {
         invoice_number,
     }: Pick<Invoice, 'id' | 'invoice_number'>): Promise<void> {
         return request<Blob>({
+            operation: 'invoice.download',
             url: buildUrl(config.apiUrls.transaction, 'portal', 'invoices', id, 'pdf'),
             options: { headers: { Accept: 'application/pdf', 'Content-Type': null } },
         }).then((response) => {
@@ -111,6 +114,7 @@ export function createInvoicesService(): InvoicesService {
         forExistingSubscription = false,
     }: GetInvoicePreviewPayload) {
         return request<InvoicePreview>({
+            operation: 'invoice.preview',
             url: buildUrl(config.apiUrls.transaction, 'portal', 'invoices', 'preview'),
             options: { method: 'POST', isExpectedError: isRejectedPromotionCode },
             data: {
@@ -144,6 +148,7 @@ export function createInvoicesService(): InvoicesService {
         pricingPlanId,
     }: ChangeSubscriptionPlanPayload): Promise<Invoice> {
         return request<Invoice>({
+            operation: 'invoice.preview_change_plan',
             url: buildUrl(
                 config.apiUrls.transaction,
                 'portal',
@@ -171,6 +176,7 @@ export function createInvoicesService(): InvoicesService {
         startAt,
     }: ChargeOnDemandPricingItemsPreviewPayload) {
         return request<Invoice>({
+            operation: 'invoice.charge_on_demand',
             url: chargeOnDemandPricingItemsUrl,
             options: { method: 'POST' },
             data: {
@@ -194,6 +200,7 @@ export function createInvoicesService(): InvoicesService {
      */
     function chargeOnDemandPricingItems(payload: ChargeOnDemandPricingItemsPayload) {
         return request<Invoice>({
+            operation: 'invoice.charge_on_demand',
             url: chargeOnDemandPricingItemsUrl,
             options: { method: 'POST' },
             data: {

@@ -29,6 +29,7 @@ describe('pricingPlanSchedules service', () => {
             const response = await getOnDemandPricingItems({ scheduleId: 'pps_1' });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'pricing_plan_schedule.view_on_demand_pricing_items',
                 url: 'https://api.test/portal/pricing-plan-schedules/pps_1/on-demand-pricing-items',
             });
             expect(response).toBe(items);
@@ -53,6 +54,7 @@ describe('pricingPlanSchedules service', () => {
             });
 
             expect(mockRequest).toHaveBeenCalledWith({
+                operation: 'pricing_plan_schedule.create',
                 url: 'https://api.test/portal/pricing-plan-schedules',
                 options: { method: 'POST' },
                 data: {

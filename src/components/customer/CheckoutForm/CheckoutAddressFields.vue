@@ -109,6 +109,7 @@ const localize = (errors?: ErrorObject[] | string): ErrorObject[] | string | und
             label-screen-reader-only
             :i18n="{ placeholderDefault: labels.countryPlaceholder }"
             required
+            :disabled="disabledFields?.country"
             :label="countryLabel ?? labels.countryLabel"
             :name="`${namePrefix}country`"
             :error="errors?.country"
@@ -189,6 +190,7 @@ const localize = (errors?: ErrorObject[] | string): ErrorObject[] | string | und
             label-screen-reader-only
             :i18n="{ placeholderDefault: labels.countryPlaceholder }"
             required
+            :disabled="disabledFields?.country"
             :label="countryLabel ?? labels.countryLabel"
             :name="`${namePrefix}country`"
             :error="errors?.country"
@@ -196,6 +198,7 @@ const localize = (errors?: ErrorObject[] | string): ErrorObject[] | string | und
         <HiddenLabelInput
             v-if="shownParts.has('line1')"
             v-model="fields.addressLine1"
+            :disabled="disabledFields?.line1"
             :name="`${namePrefix}address_line_1`"
             :autocomplete="`${section} address-line1`"
             :label="labels.addressLine1Label"
@@ -211,6 +214,7 @@ const localize = (errors?: ErrorObject[] | string): ErrorObject[] | string | und
         <HiddenLabelInput
             v-if="shownParts.has('line2')"
             v-model="fields.addressLine2"
+            :disabled="disabledFields?.line2"
             :name="`${namePrefix}address_line_2`"
             :autocomplete="`${section} address-line2`"
             :label="labels.addressLine2Label"
@@ -226,6 +230,7 @@ const localize = (errors?: ErrorObject[] | string): ErrorObject[] | string | und
             <HiddenLabelInput
                 v-if="shownParts.has('postalCode')"
                 v-model="fields.postalCode"
+                :disabled="disabledFields?.postalCode"
                 :name="`${namePrefix}postal_code`"
                 :autocomplete="`${section} postal-code`"
                 :label="labels.postalCodeLabel"
@@ -235,6 +240,7 @@ const localize = (errors?: ErrorObject[] | string): ErrorObject[] | string | und
             <HiddenLabelInput
                 v-if="shownParts.has('city')"
                 v-model="fields.city"
+                :disabled="disabledFields?.city"
                 :name="`${namePrefix}city`"
                 :autocomplete="`${section} address-level2`"
                 :label="labels.cityLabel"
@@ -244,6 +250,7 @@ const localize = (errors?: ErrorObject[] | string): ErrorObject[] | string | und
             <HiddenLabelInput
                 v-if="shownParts.has('state')"
                 v-model="fields.state"
+                :disabled="disabledFields?.state"
                 :name="`${namePrefix}state`"
                 :autocomplete="`${section} address-level1`"
                 :label="labels.stateLabel"

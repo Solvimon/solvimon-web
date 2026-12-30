@@ -19,6 +19,7 @@ import PaymentAcceptorForm from '@/components/payments/PaymentAcceptorForm/Payme
 import SlidingPanes from '@/components/shared/SlidingPanes/SlidingPanes.vue';
 import { useLogger } from '@/components/providers';
 import { usePaymentAcceptorErrorMessages } from '@/composables/usePaymentAcceptorErrorMessages';
+import { usePortalScope } from '@/composables/usePortalScope';
 
 type Step = 'CHOOSE' | 'ADD';
 
@@ -28,6 +29,7 @@ const props = defineProps<PaymentAcceptorsModalProps>();
 const emit = defineEmits<PaymentAcceptorsModalEmits>();
 
 const { $t } = useIntl();
+const canAdd = usePortalScope().isGranted({ action: 'payment_acceptor.create' });
 const logger = useLogger();
 const { describeSaveError } = usePaymentAcceptorErrorMessages();
 
@@ -89,7 +91,7 @@ watch(
                 : [];
         choiceError.value = undefined;
 
-        opensOnAdding.value = usesAll.value && props.paymentAcceptors.length === 0;
+        opensOnAdding.value = canAdd && usesAll.value && props.paymentAcceptors.length === 0;
         goTo(opensOnAdding.value ? 'ADD' : 'CHOOSE');
     },
     { immediate: true },
@@ -368,6 +370,7 @@ const cancelButtonText = computed(() =>
                                 </div>
 
                                 <button
+                                    v-if="canAdd"
                                     type="button"
                                     class="sv-action sv-action--link sv-payment-acceptors-modal__add inline-flex w-fit items-center gap-1 rounded text-sm text-primary-900 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
                                     :disabled="isWorking"

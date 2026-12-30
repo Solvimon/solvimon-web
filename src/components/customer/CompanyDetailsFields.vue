@@ -20,6 +20,8 @@ const props = defineProps<{
     isVatNumberInvalid?: boolean;
     hidesLegalName?: boolean;
     hidesVatNumber?: boolean;
+    isLegalNameDisabled?: boolean;
+    isVatNumberDisabled?: boolean;
 }>();
 
 const model = defineModel<CheckoutFormState>({ required: true });
@@ -36,6 +38,7 @@ const showVatIdInput = computed(() => isVatNumberShown(model.value));
 
 const isCheckDisabled = computed(
     () =>
+        props.isVatNumberDisabled ||
         !props.taxIdCheck?.isTaxIDCheckEnabled.value ||
         props.taxIdCheck.isTaxIDCheckPending.value ||
         !!props.isVatNumberInvalid,
@@ -48,6 +51,7 @@ const isCheckDisabled = computed(
             v-if="!hidesLegalName"
             v-model="fields.companyLegalName"
             required
+            :disabled="isLegalNameDisabled"
             name="legal_name"
             autocomplete="billing organization"
             :label="labels.legalNameLabel"
@@ -58,6 +62,7 @@ const isCheckDisabled = computed(
         <Input
             v-if="showVatIdInput && !hidesVatNumber"
             v-model="fields.companyVatNumber"
+            :disabled="isVatNumberDisabled"
             name="vat_number"
             autocomplete="off"
             input-class="focus:outline-none focus:ring-0"

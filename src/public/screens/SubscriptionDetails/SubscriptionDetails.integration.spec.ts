@@ -1,15 +1,18 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, h, ref } from 'vue';
+import type { Plugin } from 'vue';
 import type {
     CustomerWalletBalanceItem,
     PaymentMethod,
     PricingPlanSubscriptionExpanded,
 } from '@solvimon/solvimon-types';
 import SubscriptionDetails from './SubscriptionDetails.vue';
+import { createPortalScopePlugin } from '@/test-utils/portalScopePlugin';
 import { HOST_ELEMENT_PROVIDER_INJECTION_KEY } from '@/components/providers/HostElementProvider/HostElementProvider.lib';
 
-const { mockDispatchAction } = vi.hoisted(() => ({
+const { mockDispatchAction, mockCanRequestAction } = vi.hoisted(() => ({
     mockDispatchAction: vi.fn(),
+    mockCanRequestAction: vi.fn<(action: string) => boolean>(() => true),
 }));
 
 vi.mock('@solvimon/solvimon-ui', async () => {
@@ -56,7 +59,10 @@ vi.mock('@solvimon/solvimon-ui', async () => {
 });
 
 vi.mock('@/components/providers', () => ({
-    useActionDispatchProvider: () => ({ dispatchAction: mockDispatchAction }),
+    useActionDispatchProvider: () => ({
+        dispatchAction: mockDispatchAction,
+        canRequestAction: mockCanRequestAction,
+    }),
 }));
 
 // The real modal builds its own request services, which need providers this mount does not have.
@@ -247,10 +253,15 @@ const subscriptionWithPaymentMethod = {
     payment_method_id: 'pmet_subscription',
 } as unknown as PricingPlanSubscriptionExpanded;
 
-const mountComponent = (props: Record<string, unknown> = {}, host?: HTMLElement) =>
+const mountComponent = (
+    props: Record<string, unknown> = {},
+    host?: HTMLElement,
+    plugins: Plugin[] = [],
+) =>
     mount(SubscriptionDetails, {
         props: { isLoading: false, subscription: mockSubscription, ...props },
         global: {
+            plugins,
             provide: host
                 ? {
                       [HOST_ELEMENT_PROVIDER_INJECTION_KEY as symbol]: {
@@ -265,6 +276,7 @@ const mountComponent = (props: Record<string, unknown> = {}, host?: HTMLElement)
 describe('SubscriptionDetails', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mockCanRequestAction.mockReturnValue(true);
     });
 
     it('renders a skeleton while loading', () => {
@@ -454,7 +466,7 @@ describe('SubscriptionDetails', () => {
             });
         });
 
-        it('lets the order offer its invoice only when the host can open it', async () => {
+        it('lets the order offer its invoice only when the host can open it and the scope grants it', async () => {
             const findModal = async (props: Record<string, unknown>) => {
                 const wrapper = mountComponent({
                     onDemandItems,
@@ -470,6 +482,11 @@ describe('SubscriptionDetails', () => {
             expect(
                 (await findModal({ showViewInvoiceButton: true })).props('showViewInvoiceButton'),
             ).toBe(true);
+
+            mockCanRequestAction.mockImplementation((action) => action !== 'view-invoice');
+            expect(
+                (await findModal({ showViewInvoiceButton: true })).props('showViewInvoiceButton'),
+            ).toBe(false);
         });
 
         it('asks the host to open the invoice of a placed order', async () => {
@@ -485,6 +502,35 @@ describe('SubscriptionDetails', () => {
                 action: 'view-invoice',
                 data: { invoiceId: 'inv_1' },
             });
+        });
+
+        it('lists the items without a way to order them when the scope does not grant it', () => {
+            const wrapper = mountComponent(
+                { onDemandItems, onDemandScheduleId: 'ppsc_1' },
+                undefined,
+                [createPortalScopePlugin({ pricing_plan_subscription: { view: {} } })],
+            );
+
+            expect(wrapper.find('.sv-on-demand-items-card__item').exists()).toBe(true);
+            expect(wrapper.find('.sv-on-demand-items-card__order').exists()).toBe(false);
+        });
+
+        it.each([
+            { methods: 'with', payment_method: { view_list: {} }, offered: true },
+            { methods: 'without', payment_method: {}, offered: false },
+        ])('$methods the stored methods to charge, offers an order: $offered', (testCase) => {
+            const wrapper = mountComponent(
+                { onDemandItems, onDemandScheduleId: 'ppsc_1' },
+                undefined,
+                [
+                    createPortalScopePlugin({
+                        invoice: { charge_on_demand: {} },
+                        payment_method: testCase.payment_method,
+                    }),
+                ],
+            );
+
+            expect(wrapper.find('.sv-on-demand-items-card__order').exists()).toBe(testCase.offered);
         });
 
         it('hides the block when there is nothing to order', () => {
@@ -587,6 +633,15 @@ describe('SubscriptionDetails', () => {
                 data: { subscriptionId: 'ppsu_1', currentPricingId: 'pri_1' },
             });
         });
+
+        it('lists the pricings without an upgrade when the scope does not grant managing', () => {
+            mockCanRequestAction.mockImplementation((action) => action !== 'manage-subscription');
+
+            const wrapper = mountComponent({ subscription: withUpgrade });
+
+            expect(wrapper.find('.sv-enabled-pricings-list__item-name').exists()).toBe(true);
+            expect(wrapper.find('.sv-enabled-pricings-list__item-upgrade').exists()).toBe(false);
+        });
     });
 
     describe('payment method', () => {
@@ -661,6 +716,17 @@ describe('SubscriptionDetails', () => {
             const block = wrapper.findComponent({ name: 'CustomerPaymentAcceptorsStub' });
             expect(block.exists()).toBe(true);
             expect(block.props('subscription')).toEqual(selfBilling);
+        });
+
+        it('leaves them out when the scope does not grant listing them', async () => {
+            const wrapper = mountComponent({ subscription: selfBilling }, undefined, [
+                createPortalScopePlugin({ pricing_plan_subscription: { view: {} } }),
+            ]);
+            await flushPromises();
+
+            expect(wrapper.findComponent({ name: 'CustomerPaymentAcceptorsStub' }).exists()).toBe(
+                false,
+            );
         });
 
         it('leaves them out of any other subscription', async () => {

@@ -21,6 +21,7 @@ import SlidingPanes from '@/components/shared/SlidingPanes/SlidingPanes.vue';
 import { useLogger } from '@/components/providers';
 import type { ShippingAddressReplacement } from '@/composables/useShippingAddresses';
 import { useShippingAddressMenuItems } from '@/composables/useShippingAddressMenuItems';
+import { usePortalScope } from '@/composables/usePortalScope';
 import type { ShippingAddress } from '@/types/shippingAddress';
 
 type Step = ShippingAddressesModalStart['step'];
@@ -166,6 +167,8 @@ const confirmDelete = async () => {
 
     if (deleted) finish();
 };
+
+const canAdd = usePortalScope().isGranted({ action: 'shipping_address.create' });
 
 const { getMenuItems } = useShippingAddressMenuItems({
     onEdit: (address) => goTo({ step: 'EDIT', address }),
@@ -320,6 +323,7 @@ const cancelButtonText = computed(() => {
                             </EmptyStatePlaceholder>
 
                             <Button
+                                v-if="canAdd"
                                 class="sv-action sv-action--secondary sv-action--full-width sv-shipping-addresses-modal__add w-full"
                                 intent="secondary"
                                 icon-prefix="add"

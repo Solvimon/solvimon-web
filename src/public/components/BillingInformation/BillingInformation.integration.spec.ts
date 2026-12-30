@@ -10,6 +10,7 @@ const { mockDispatchAction } = vi.hoisted(() => ({
 
 vi.mock('@/components/providers', () => ({
     useActionDispatchProvider: () => ({
+        canRequestAction: () => true,
         dispatchAction: mockDispatchAction,
     }),
 }));

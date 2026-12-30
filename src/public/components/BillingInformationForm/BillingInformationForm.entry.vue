@@ -4,10 +4,13 @@ import BillingInformationFormEntryView from './BillingInformationForm.entry.view
 import type { SolvimonBillingInformationFormEntryProps } from './BillingInformationForm.entry.types';
 import { EntryProvider } from '@/components/providers';
 import { getComponentName } from '@/utils/component';
+import { ACTION_REQUEST_SCOPE_CHECKS } from '@/scopes/portalScopeChecks';
 
 const componentName = getComponentName('billing-information-form');
 
 defineProps<SolvimonBillingInformationFormEntryProps>();
+
+const editBillingInformationScope = ACTION_REQUEST_SCOPE_CHECKS['edit-billing-information'];
 </script>
 
 <template>
@@ -15,6 +18,7 @@ defineProps<SolvimonBillingInformationFormEntryProps>();
         :entry="$props"
         :component-name="componentName"
         :allowed-portal-types="['CUSTOMER']"
+        :required-scope="editBillingInformationScope"
     >
         <BillingInformationFormEntryView v-bind="$props">
             <template #default="{ customer, updateCustomer, isLoading, apiError }">

@@ -1,9 +1,11 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { defineComponent, h, ref } from 'vue';
+import type { Plugin } from 'vue';
 import type { Invoice, Payment } from '@solvimon/solvimon-types';
 import InvoiceHeaderEntry from './InvoiceHeader.entry.vue';
 import type { SolvimonInvoiceHeaderEntryProps } from './InvoiceHeader.entry.types';
 import { createTestPortalObject } from '@/test-utils/portalObjectFixture';
+import { createPortalScopePlugin } from '@/test-utils/portalScopePlugin';
 import { EntryProvider } from '@/components/providers';
 
 const {
@@ -36,6 +38,7 @@ vi.mock('@solvimon/solvimon-ui', async () => {
     return createSolvimonUiMock({
         InvoiceHeader: defineComponent({
             name: 'InvoiceHeaderStub',
+            props: { showDownloadButton: Boolean },
             template: '<div data-testid="invoice-header-stub" />',
         }),
         // ErrorNotification resolves its own IntlProvider internally, which is not mounted here.
@@ -86,12 +89,14 @@ describe('InvoiceHeader entry component', () => {
         isInvoicePending = false,
         paymentsData = payments,
         configuration = defaultConfiguration,
+        plugins = [],
     }: {
         withInvoice?: boolean;
         isLoading?: boolean;
         isInvoicePending?: boolean;
         paymentsData?: Payment[];
         configuration?: SolvimonInvoiceHeaderEntryProps['configuration'];
+        plugins?: Plugin[];
     } = {}) => {
         mockUseInvoice.mockReturnValue({
             invoice: ref(withInvoice ? invoice : undefined),
@@ -114,7 +119,7 @@ describe('InvoiceHeader entry component', () => {
 
         const wrapper = mount(InvoiceHeaderEntry, {
             props: { ...defaultProps, configuration },
-            global: { stubs: { teleport: true } },
+            global: { stubs: { teleport: true }, plugins },
         });
 
         await flushPromises();
@@ -143,6 +148,19 @@ describe('InvoiceHeader entry component', () => {
         await mountComponent();
 
         expect(mockUseInvoice).toHaveBeenCalledWith({ invoiceId });
+    });
+
+    it('offers the download only when the scope grants it', async () => {
+        const isOffered = async (...plugins: Plugin[]) =>
+            (await mountComponent({ plugins }))
+                .findComponent({ name: 'InvoiceHeaderStub' })
+                .props('showDownloadButton');
+
+        expect(await isOffered()).toBe(true);
+        expect(
+            await isOffered(createPortalScopePlugin({ invoice: { view: {}, download: {} } })),
+        ).toBe(true);
+        expect(await isOffered(createPortalScopePlugin({ invoice: { view: {} } }))).toBe(false);
     });
 
     it('fetches the invoice data on mount', async () => {

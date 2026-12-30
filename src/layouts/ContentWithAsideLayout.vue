@@ -12,7 +12,10 @@
             and the content column takes all the space beyond that.
         -->
         <div class="sv-layout__body flex flex-wrap items-start gap-6">
-            <div class="sv-layout__content grid min-w-0 grow-[999] basis-80 grid-cols-1 gap-4">
+            <div
+                v-if="$slots.content"
+                class="sv-layout__content grid min-w-0 grow-[999] basis-80 grid-cols-1 gap-4"
+            >
                 <slot name="content" />
             </div>
 

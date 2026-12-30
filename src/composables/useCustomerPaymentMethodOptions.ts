@@ -2,6 +2,7 @@ import { ApiStatus, type Customer, type PricingPlanSubscription } from '@solvimo
 import { computed, watch, type Ref } from 'vue';
 import { getCustomerCountry } from '@solvimon/solvimon-ui';
 import { usePaymentMethodOptions } from './usePaymentMethodOptions';
+import { usePortalScope } from '@/composables/usePortalScope';
 
 export function useCustomerPaymentMethodOptions({
     isOpen,
@@ -16,6 +17,7 @@ export function useCustomerPaymentMethodOptions({
     onError?: (error: unknown) => void;
 }) {
     const { paymentMethodOptions, get, isPending, apiStatus } = usePaymentMethodOptions();
+    const isAllowed = usePortalScope().isGranted({ action: 'payment.view_method_options' });
 
     /**
      * Looks the options up for the current customer, once it is open and the customer has loaded:
@@ -25,7 +27,7 @@ export function useCustomerPaymentMethodOptions({
     const load = async (): Promise<void> => {
         const currentCustomer = customer.value;
 
-        if (!isOpen.value || !currentCustomer) {
+        if (!isAllowed || !isOpen.value || !currentCustomer) {
             return;
         }
 

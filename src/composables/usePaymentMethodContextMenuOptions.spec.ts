@@ -1,4 +1,4 @@
-import type { PaymentMethod } from '@solvimon/solvimon-types';
+import type { PaymentMethod, PaymentMethodEditableField } from '@solvimon/solvimon-types';
 import type { ContextMenuItemType, ContextMenuOption } from '@solvimon/solvimon-ui';
 import { usePaymentMethodContextMenuOptions } from './usePaymentMethodContextMenuOptions';
 
@@ -8,6 +8,23 @@ const menuItems = (items: ContextMenuOption[] | undefined) =>
 vi.mock('@solvimon/solvimon-ui', async () => {
     const { createSolvimonUiMock } = await import('@/test-utils/solvimonUiMock');
     return createSolvimonUiMock();
+});
+
+const ALL_FIELDS: PaymentMethodEditableField[] = ['is_default', 'status', 'billing_address'];
+
+const editableFields = vi.hoisted(() => {
+    const value: PaymentMethodEditableField[] = [];
+    return { value };
+});
+
+vi.mock('@/composables/usePortalScope', async () => {
+    const { isGranted } = await import('@/scopes');
+    return {
+        usePortalScope: () => ({
+            isGranted: (check: Parameters<typeof isGranted>[1]) =>
+                isGranted({ payment_method: { edit: { fields: editableFields.value } } }, check),
+        }),
+    };
 });
 
 const createPaymentMethod = (overrides: Partial<PaymentMethod> = {}) =>
@@ -24,6 +41,29 @@ describe('usePaymentMethodContextMenuOptions', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        editableFields.value = ALL_FIELDS;
+    });
+
+    describe("the portal_url's scope", () => {
+        it('offers only setting the default when it may not archive', () => {
+            editableFields.value = ['is_default'];
+            const { getContextMenuItems } = usePaymentMethodContextMenuOptions({
+                onSetDefault,
+                onDeleteRequest,
+            });
+
+            expect(menuItems(getContextMenuItems(createPaymentMethod()))).toHaveLength(1);
+        });
+
+        it('offers no menu when it leaves nothing to do', () => {
+            editableFields.value = ['is_default'];
+            const { getContextMenuItems } = usePaymentMethodContextMenuOptions({
+                onSetDefault,
+                onDeleteRequest,
+            });
+
+            expect(getContextMenuItems(createPaymentMethod({ is_default: true }))).toBeUndefined();
+        });
     });
 
     describe('getContextMenuItems — item count', () => {

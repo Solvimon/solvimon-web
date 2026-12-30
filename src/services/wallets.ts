@@ -19,6 +19,7 @@ export function createWalletsService(): WalletsService {
         customerId: Customer['id'],
     ): Promise<CustomerWalletBalancesResponse> {
         return request<CustomerWalletBalancesResponse>({
+            operation: 'customer.view_wallet_balances',
             url: buildUrl(
                 config.apiUrls.config,
                 'portal',

@@ -4,11 +4,14 @@ import PaymentMethodsManagement from './PaymentMethodsManagement.vue';
 import PaymentMethodsManagementEntryView from './PaymentMethodsManagement.entry.view.vue';
 import { EntryProvider } from '@/components/providers';
 import { getComponentName } from '@/utils/component';
+import { ACTION_REQUEST_SCOPE_CHECKS } from '@/scopes/portalScopeChecks';
 import LoadFailedNotice from '@/components/shared/LoadFailedNotice.vue';
 
 const componentName = getComponentName('payment-methods-management');
 
 defineProps<SolvimonPaymentMethodsManagementEntryProps>();
+
+const paymentMethodsScope = ACTION_REQUEST_SCOPE_CHECKS['view-all-payment-methods'];
 </script>
 
 <template>
@@ -16,6 +19,7 @@ defineProps<SolvimonPaymentMethodsManagementEntryProps>();
         :entry="$props"
         :component-name="componentName"
         :allowed-portal-types="['CUSTOMER']"
+        :required-scope="paymentMethodsScope"
     >
         <PaymentMethodsManagementEntryView v-bind="$props">
             <template

@@ -31,12 +31,17 @@ import OnDemandPaymentModalShell from '@/components/payments/OnDemandPaymentModa
 import { useChargeOnDemandInvoicePreview } from '@/composables/useChargeOnDemandInvoicePreview';
 import { useAddPaymentMethodStep } from '@/composables/useAddPaymentMethodStep';
 import { useCustomerPaymentMethodOptions } from '@/composables/useCustomerPaymentMethodOptions';
+import { usePortalScope } from '@/composables/usePortalScope';
+import { ACTION_REQUEST_SCOPE_CHECKS } from '@/scopes/portalScopeChecks';
 import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
 
 const props = defineProps<ChargeOnDemandModalProps>();
 const emit = defineEmits<ChargeOnDemandModalEmits>();
 
 const { $t } = useIntl();
+const mayAddPaymentMethod = usePortalScope().isGranted(
+    ACTION_REQUEST_SCOPE_CHECKS['add-payment-method'],
+);
 const logger = useLogger();
 
 const step = ref<ChargeOnDemandModalStep>('ORDER');
@@ -622,7 +627,7 @@ watch(
                 :payment-methods="payablePaymentMethods"
                 :errors="editorErrors"
                 :disabled="isCharging"
-                can-add-payment-method
+                :can-add-payment-method="mayAddPaymentMethod"
                 @add-payment-method="handleAddPaymentMethod"
             />
 

@@ -14,6 +14,8 @@ import type {
 } from './PaymentMethodSelector.types';
 import { usePaymentMethodSelectorOptions } from './usePaymentMethodSelectorOptions';
 import EmptyStatePlaceholder from '@/components/checkout/EmptyStatePlaceholder.vue';
+import { usePortalScope } from '@/composables/usePortalScope';
+import { ACTION_REQUEST_SCOPE_CHECKS } from '@/scopes/portalScopeChecks';
 
 const props = withDefaults(defineProps<PaymentMethodSelectorProps>(), {
     showAddOption: true,
@@ -33,7 +35,12 @@ const selectedValue = computed<string | boolean | undefined>({
 
 const hasPaymentMethods = computed(() => props.paymentMethods.length > 0);
 
-const canAddPaymentMethod = computed(() => props.paymentMethodOptions?.length !== 0);
+const mayAddPaymentMethod = usePortalScope().isGranted(
+    ACTION_REQUEST_SCOPE_CHECKS['add-payment-method'],
+);
+const canAddPaymentMethod = computed(
+    () => mayAddPaymentMethod && props.paymentMethodOptions?.length !== 0,
+);
 </script>
 
 <template>

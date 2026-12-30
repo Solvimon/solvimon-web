@@ -1,7 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent } from 'vue';
-import type { Customer, ShippingAddress } from '@solvimon/solvimon-types';
+import type { Customer, CustomerPortalScope, ShippingAddress } from '@solvimon/solvimon-types';
 import ShippingAddressForm from './ShippingAddressForm.vue';
+import { createPortalScopePlugin } from '@/test-utils/portalScopePlugin';
 
 const { mockSubmit, mockDispatch, mockLogError } = vi.hoisted(() => ({
     mockSubmit: vi.fn(),
@@ -43,12 +44,18 @@ const customer = { id: 'cus_1', type: 'INDIVIDUAL' } as unknown as Customer;
 const stored = { id: 'shad_old' } as ShippingAddress;
 const payload = { customer_id: 'cus_1', reference: 'ref' };
 
-const mountForm = (props: { address?: ShippingAddress; isAddressMissing?: boolean } = {}) => {
+const mountForm = (
+    props: { address?: ShippingAddress; isAddressMissing?: boolean } = {},
+    scope?: CustomerPortalScope,
+) => {
     const actions = {
         create: vi.fn().mockResolvedValue({ id: 'shad_new' }),
         replace: vi.fn().mockResolvedValue({ id: 'shad_replacement' }),
     };
-    const wrapper = mount(ShippingAddressForm, { props: { customer, actions, ...props } });
+    const wrapper = mount(ShippingAddressForm, {
+        props: { customer, actions, ...props },
+        global: { plugins: scope ? [createPortalScopePlugin(scope)] : [] },
+    });
     const save = async () => {
         await wrapper.find('form').trigger('submit');
         await flushPromises();
@@ -94,6 +101,41 @@ describe('ShippingAddressForm', () => {
 
         expect(actions.create).toHaveBeenCalledOnce();
         expect(actions.replace).toHaveBeenCalledWith({ id: 'shad_new' }, payload, {});
+    });
+
+    it('locks after adding an address the scope does not let it replace', async () => {
+        const { wrapper, actions, save } = mountForm({}, { shipping_address: { create: {} } });
+
+        expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeUndefined();
+        await save();
+
+        expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeDefined();
+        await save();
+
+        expect(actions.create).toHaveBeenCalledOnce();
+        expect(actions.replace).not.toHaveBeenCalled();
+    });
+
+    it('stays open for another try when adding an address failed', async () => {
+        const { actions, save } = mountForm({}, { shipping_address: { create: {} } });
+        actions.create.mockRejectedValueOnce(new Error('refused'));
+
+        await save();
+        await save();
+
+        expect(actions.create).toHaveBeenCalledTimes(2);
+    });
+
+    it('replaces the address it just added when the scope allows it', async () => {
+        const { actions, save } = mountForm(
+            {},
+            { shipping_address: { create: {}, deprecate: {} } },
+        );
+
+        await save();
+        await save();
+
+        expect(actions.replace).toHaveBeenCalledOnce();
     });
 
     it('stores nothing while the form has something to correct', async () => {

@@ -12,7 +12,7 @@ import LimitedList from '@/components/shared/LimitedList/LimitedList.vue';
 
 const MAX_VISIBLE_ITEMS = 2;
 
-const props = defineProps<OnDemandItemsCardProps>();
+const props = withDefaults(defineProps<OnDemandItemsCardProps>(), { showOrderButton: true });
 defineEmits<OnDemandItemsCardEmits>();
 
 const { $t } = useIntl();
@@ -38,7 +38,7 @@ const itemsWithPrices = computed(() =>
             })
         "
     >
-        <template #right>
+        <template v-if="showOrderButton" #right>
             <Button
                 class="sv-action sv-action--secondary sv-on-demand-items-card__order"
                 type="button"

@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';
-import type { PaymentAcceptor } from '@solvimon/solvimon-types';
+import type { CustomerPortalScope, PaymentAcceptor } from '@solvimon/solvimon-types';
 import PaymentAcceptorsManageModal from './PaymentAcceptorsManageModal.vue';
 import type { PaymentAcceptorsManageModalProps } from './PaymentAcceptorsManageModal.types';
 import { ApiError } from '@/services/apiError';
@@ -25,6 +25,17 @@ vi.mock('@/components/payments/PaymentAcceptorForm/PaymentAcceptorForm.vue', () 
         },
     }),
 }));
+
+const scope = vi.hoisted(() => ({ current: undefined as CustomerPortalScope | undefined }));
+
+vi.mock('@/composables/usePortalScope', async () => {
+    const { isGranted } = await import('@/scopes');
+    return {
+        usePortalScope: () => ({
+            isGranted: (check: Parameters<typeof isGranted>[1]) => isGranted(scope.current, check),
+        }),
+    };
+});
 
 vi.mock('@solvimon/solvimon-ui', async () => {
     const { createSolvimonUiMock } = await import('@/test-utils/solvimonUiMock');
@@ -320,5 +331,19 @@ describe('PaymentAcceptorsManageModal', () => {
             iban: "This value isn't accepted. Check it and try again.",
         });
         expect(wrapper.find('.error-notification-stub').exists()).toBe(false);
+    });
+});
+
+describe("PaymentAcceptorsManageModal — the portal_url's scope", () => {
+    afterEach(() => {
+        scope.current = undefined;
+    });
+
+    it('offers adding an acceptor only when it may create one', () => {
+        const hasAddButton = () => mountComponent().text().includes('Add a new payment acceptor');
+        expect(hasAddButton()).toBe(true);
+
+        scope.current = { payment_acceptor: { edit: { fields: ['status'] } } };
+        expect(hasAddButton()).toBe(false);
     });
 });

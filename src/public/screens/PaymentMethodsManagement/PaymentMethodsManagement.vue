@@ -9,12 +9,18 @@ import PaymentMethodsLoadFailedNotice from '@/components/payments/PaymentMethods
 import PaymentMethodForm from '@/public/components/PaymentMethodForm/PaymentMethodForm.vue';
 import { useAddPaymentMethodRedirectReturn } from '@/composables/useAddPaymentMethodRedirectReturn';
 import { useStoredPaymentMethodDoneLabel } from '@/composables/useStoredPaymentMethodDoneLabel';
+import { usePortalScope } from '@/composables/usePortalScope';
+import { ACTION_REQUEST_SCOPE_CHECKS } from '@/scopes/portalScopeChecks';
 
 const props = defineProps<PaymentMethodsManagementProps>();
 const emit = defineEmits<{ 'set-default': []; delete: []; added: [] }>();
 
 const { $t } = useIntl();
 const doneLabel = useStoredPaymentMethodDoneLabel();
+
+const mayAddPaymentMethod = usePortalScope().isGranted(
+    ACTION_REQUEST_SCOPE_CHECKS['add-payment-method'],
+);
 
 const showPaymentMethodForm = ref(false);
 
@@ -160,7 +166,7 @@ const closeButtonLabel = computed(() =>
             </template>
 
             <Button
-                v-if="!showPaymentMethodForm"
+                v-if="mayAddPaymentMethod && !showPaymentMethodForm"
                 intent="secondary"
                 @click="showPaymentMethodForm = true"
             >

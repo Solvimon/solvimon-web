@@ -14,6 +14,11 @@ import Skeleton from '@/components/shared/Skeleton.vue';
 import TopUpModal from '@/components/wallets/TopUpModal/TopUpModal.vue';
 import AutoTopUpModal from '@/components/wallets/AutoTopUpModal/AutoTopUpModal.vue';
 import AutoTopUpCancellationModal from '@/components/wallets/AutoTopUpCancellationModal/AutoTopUpCancellationModal.vue';
+import { usePortalScope } from '@/composables/usePortalScope';
+import {
+    CHARGE_ON_DEMAND_SCOPE_CHECK,
+    CREATE_AUTO_TOP_UP_SCOPE_CHECK,
+} from '@/scopes/portalScopeChecks';
 import { isPayablePaymentMethod } from '@/utils/paymentMethods';
 
 defineOptions({ inheritAttrs: false });
@@ -22,6 +27,25 @@ const props = defineProps<CustomerWalletBalancesProps>();
 const emit = defineEmits<CustomerWalletBalancesEmits>();
 
 const { $t } = useIntl();
+const { isGranted } = usePortalScope();
+
+const canTopUp = computed(() => props.showTopUpButton && isGranted(CHARGE_ON_DEMAND_SCOPE_CHECK));
+
+const canEnableAutoTopUp = computed(
+    () => props.showTopUpButton && isGranted(CREATE_AUTO_TOP_UP_SCOPE_CHECK),
+);
+
+const canDisableAutoTopUp = computed(
+    () => props.showTopUpButton && isGranted({ action: 'auto_top_up_config.deactivate' }),
+);
+
+/** An active auto top-up charges the customer, so it is shown even when they can not change it. */
+const canViewAutoTopUp = computed(
+    () =>
+        canEnableAutoTopUp.value ||
+        canDisableAutoTopUp.value ||
+        (props.showTopUpButton && isGranted({ action: 'auto_top_up_config.view_list' })),
+);
 
 const shownWalletBalances = computed(() =>
     getWalletBalancesForSubscriptions(props.walletBalances, props.subscriptions),
@@ -77,8 +101,10 @@ const showAutoTopUpCancellation = computed(() => !!cancellingAutoTopUpConfig.val
         v-bind="$attrs"
         class="sv-wallet-balances sv-root sv-component"
         :customer-wallet-balances="shownWalletBalances"
-        :show-auto-top-up="showTopUpButton"
-        :show-manual-top-up="showTopUpButton"
+        :show-auto-top-up="canViewAutoTopUp"
+        :show-enable-auto-top-up="canEnableAutoTopUp"
+        :show-disable-auto-top-up="canDisableAutoTopUp"
+        :show-manual-top-up="canTopUp"
         :title="
             $t(
                 {
@@ -95,7 +121,7 @@ const showAutoTopUpCancellation = computed(() => !!cancellingAutoTopUpConfig.val
     />
 
     <TopUpModal
-        v-if="showTopUpButton"
+        v-if="canTopUp"
         :show-modal="showTopUpModal"
         :selected-balance-item="selectedBalanceItem"
         :payment-methods="payablePaymentMethods"
@@ -109,7 +135,7 @@ const showAutoTopUpCancellation = computed(() => !!cancellingAutoTopUpConfig.val
     />
 
     <AutoTopUpModal
-        v-if="showTopUpButton"
+        v-if="canEnableAutoTopUp"
         :show-modal="showAutoTopUpModal"
         :wallet-balance-item="autoTopUpWallet"
         :top-up-item="selectedAutoTopUpItem"
@@ -123,7 +149,7 @@ const showAutoTopUpCancellation = computed(() => !!cancellingAutoTopUpConfig.val
     />
 
     <AutoTopUpCancellationModal
-        v-if="showTopUpButton"
+        v-if="canDisableAutoTopUp"
         :show-modal="showAutoTopUpCancellation"
         :config="cancellingAutoTopUpConfig"
         @close="cancellingAutoTopUpConfig = undefined"

@@ -1,7 +1,14 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { defineComponent } from 'vue';
-import type { Customer, FormFieldError } from '@solvimon/solvimon-types';
+import { computed, defineComponent } from 'vue';
+import type {
+    Customer,
+    CustomerEditableField,
+    CustomerScope,
+    FormFieldError,
+} from '@solvimon/solvimon-types';
 import BillingInformationForm from './BillingInformationForm.vue';
+import { PORTAL_INJECTION_KEY } from '@/components/providers/PortalProvider/PortalProvider.lib';
+import { createTestPortalObject } from '@/test-utils/portalObjectFixture';
 
 const { mockCheckTaxID, mockDispatch } = vi.hoisted(() => ({
     mockCheckTaxID: vi.fn(),
@@ -494,5 +501,77 @@ describe('BillingInformationForm autofill', () => {
         expect(autocomplete('postal_code')).toBe('billing postal-code');
         expect(autocomplete('city')).toBe('billing address-level2');
         expect(autocomplete('state')).toBe('billing address-level1');
+    });
+
+    describe("the portal_url's scope", () => {
+        const mountScoped = (
+            customer: Customer,
+            fields: CustomerEditableField[],
+            grants: CustomerScope = {},
+        ) => {
+            const portalObject = createTestPortalObject();
+            portalObject.customer.scope = {
+                customer: { view: {}, edit: { fields }, ...grants },
+            };
+            return mount(BillingInformationForm, {
+                props: { customer, isLoading: false, updateCustomer: vi.fn() },
+                global: {
+                    provide: { [PORTAL_INJECTION_KEY as symbol]: computed(() => portalObject) },
+                },
+            });
+        };
+
+        const isDisabled = (wrapper: ReturnType<typeof mountScoped>, name: string) =>
+            wrapper.get(`input[name="${name}"]`).attributes('disabled') !== undefined;
+
+        it('disables the controls for fields it may not change', () => {
+            const wrapper = mountScoped(individual, [
+                'individual.residential_address.line1',
+                'individual.residential_address.line2',
+                'individual.residential_address.postal_code',
+                'individual.residential_address.city',
+                'individual.residential_address.state',
+                'individual.residential_address.country',
+            ]);
+
+            expect(isDisabled(wrapper, 'email')).toBe(true);
+            expect(isDisabled(wrapper, 'first_name')).toBe(true);
+            expect(isDisabled(wrapper, 'last_name')).toBe(true);
+            expect(isDisabled(wrapper, 'address_line_1')).toBe(false);
+            expect(isDisabled(wrapper, 'city')).toBe(false);
+        });
+
+        it('locks each control by its own field, not with the ones beside it', () => {
+            const person = mountScoped(individual, [
+                'individual.name.first_name',
+                'individual.residential_address.city',
+            ]);
+            expect(isDisabled(person, 'first_name')).toBe(false);
+            expect(isDisabled(person, 'last_name')).toBe(true);
+            expect(isDisabled(person, 'city')).toBe(false);
+            expect(isDisabled(person, 'postal_code')).toBe(true);
+
+            const company = mountScoped(organization([]), ['organization.legal_name']);
+            expect(isDisabled(company, 'legal_name')).toBe(false);
+            expect(isDisabled(company, 'vat_number')).toBe(true);
+        });
+
+        it('offers the tax id check only when it is granted', () => {
+            const offersCheck = (grants?: CustomerScope) =>
+                mountScoped(organization([]), ['organization.tax_ids'], grants)
+                    .findAll('button')
+                    .some((button) => button.text() === 'Check');
+
+            expect(offersCheck()).toBe(false);
+            expect(offersCheck({ validate_tax_id: {} })).toBe(true);
+        });
+
+        it('does not call a locked field optional', () => {
+            const wrapper = mountScoped(individual, ['email']);
+            const input = wrapper.find('input[name="city"]');
+            const label = wrapper.find(`label[for="${input.attributes('id')}"]`);
+            expect(label.text()).toContain('City');
+            expect(label.text()).not.toContain('optional');
+        });
     });
 });

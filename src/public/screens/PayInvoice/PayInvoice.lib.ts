@@ -63,6 +63,6 @@ export function getInvoiceNotPayableReason(
 ): InvoiceNotPayableReason {
     if (isCreditInvoice(invoice)) return 'CREDIT';
     if (invoice.status === 'FINAL' || invoice.status === 'EMPTY') return 'NOTHING_OPEN';
-    // FUTURE, an invoice for a period not started yet, is a status the types do not list.
+    // FUTURE is an invoice for a period that has not started yet.
     return ['DRAFT', 'OPEN', 'FUTURE'].includes(invoice.status) ? 'NOT_ISSUED' : 'CLOSED';
 }

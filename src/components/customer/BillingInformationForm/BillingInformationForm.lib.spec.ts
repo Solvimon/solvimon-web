@@ -1,8 +1,12 @@
 import type { Customer } from '@solvimon/solvimon-types';
 import {
+    BILLING_INFORMATION_FORM_FIELDS,
     getBillingInformationFormApiErrors,
+    getCustomerField,
     hasBillingAddress,
 } from './BillingInformationForm.lib';
+import { isGranted } from '@/scopes';
+import { ACTION_REQUEST_SCOPE_CHECKS } from '@/scopes/portalScopeChecks';
 
 describe('getBillingInformationFormApiErrors', () => {
     const visibleFields = [
@@ -81,4 +85,23 @@ describe('hasBillingAddress', () => {
     ])('is %s: %s', (_, customer, expected) => {
         expect(hasBillingAddress(customer as Customer | undefined)).toBe(expected);
     });
+});
+
+describe('getCustomerField', () => {
+    it.each(['INDIVIDUAL', 'ORGANIZATION'] as const)(
+        'names only fields that let the form of an %s be opened',
+        (type) => {
+            const denied = BILLING_INFORMATION_FORM_FIELDS.map((field) =>
+                getCustomerField(field, type),
+            ).filter(
+                (field) =>
+                    !isGranted(
+                        { customer: { view: {}, edit: { fields: [field] } } },
+                        ACTION_REQUEST_SCOPE_CHECKS['edit-billing-information'],
+                    ),
+            );
+
+            expect(denied).toEqual([]);
+        },
+    );
 });

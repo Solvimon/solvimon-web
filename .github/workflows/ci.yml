@@ -18,7 +18,14 @@ jobs:
                   cache: npm
 
             - name: Authenticate GitLab npm registry
-              run: npm config set //gitlab.com/api/v4/projects/38958827/packages/npm/:_authToken ${{ secrets.GITLAB_NPM_TOKEN }}
+              env:
+                  GITLAB_NPM_TOKEN: ${{ secrets.GITLAB_NPM_TOKEN }}
+              run: |
+                  if [ -z "$GITLAB_NPM_TOKEN" ]; then
+                      echo "::error::GITLAB_NPM_TOKEN is empty, so the @solvimon packages answer 404. A run triggered by Dependabot reads the Dependabot secret store, not the Actions one - add the token under Settings > Secrets and variables > Dependabot."
+                      exit 1
+                  fi
+                  npm config set //gitlab.com/api/v4/projects/38958827/packages/npm/:_authToken "$GITLAB_NPM_TOKEN"
 
             - name: Install dependencies
               run: npm ci
@@ -119,7 +126,9 @@ jobs:
     coverage-report:
         name: Coverage Report
         needs: coverage
-        if: ${{ !cancelled() }}
+        # Without the result check it still runs when Coverage was skipped, and fails on the
+        # artifact that job never uploaded - a second red check hiding the first one's cause.
+        if: ${{ !cancelled() && needs.coverage.result == 'success' }}
         runs-on: ubuntu-latest
         permissions:
             pull-requests: write

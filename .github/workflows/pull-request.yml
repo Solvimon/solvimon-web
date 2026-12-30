@@ -6,6 +6,9 @@ on:
 
 jobs:
     add-assignee:
+        # Dependabot's token is read-only whatever this job asks for, and the bot cannot be an
+        # assignee anyway, so for its pull requests the job only ever fails.
+        if: github.actor != 'dependabot[bot]'
         runs-on: ubuntu-latest
         permissions:
             issues: write

@@ -13,7 +13,7 @@ export type SubscriptionsListConfiguration = {
     /**
      * Whether to show each subscription's details button, which sends a `view-subscription-details` action
      * request.
-     * @default true
+     * @default false
      */
     showViewDetailsButton?: boolean;
     showManageButton?: boolean;

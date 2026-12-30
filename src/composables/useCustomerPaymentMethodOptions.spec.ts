@@ -17,6 +17,8 @@ vi.mock('./usePaymentMethodOptions', async () => {
             lookup.status = createRef('DONE');
             return {
                 paymentMethodOptions: lookup.options,
+                optionsHiddenByScope: createRef([]),
+                hasOptionsHiddenByScope: createRef(false),
                 get: mockGet,
                 isPending: createRef(false),
                 apiStatus: lookup.status,

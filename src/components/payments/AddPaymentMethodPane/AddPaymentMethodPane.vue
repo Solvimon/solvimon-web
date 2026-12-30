@@ -87,6 +87,7 @@ defineExpose({
         hide-submit-button
         :customer="customer"
         :payment-method-options="paymentMethodOptions ?? []"
+        :has-options-hidden-by-scope="hasOptionsHiddenByScope"
         :is-loading="isLoading"
         :configuration="configuration"
         @success="handleSuccess"

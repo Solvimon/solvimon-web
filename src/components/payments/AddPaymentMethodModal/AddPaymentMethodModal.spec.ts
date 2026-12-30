@@ -31,6 +31,7 @@ vi.mock('@/components/payments/AddPaymentMethodPane/AddPaymentMethodPane.vue', (
             props: {
                 customer: Object,
                 paymentMethodOptions: Array,
+                hasOptionsHiddenByScope: Boolean,
                 isLoading: Boolean,
                 isActive: Boolean,
             },
@@ -141,7 +142,11 @@ describe('AddPaymentMethodModal', () => {
         onError = undefined;
         mockUseOptions.mockImplementation((args: { onError?: (error: unknown) => void }) => {
             onError = args.onError;
-            return { settledOptions: ref(options), isPending: ref(false) };
+            return {
+                settledOptions: ref(options),
+                optionsHiddenByScope: ref([]),
+                isPending: ref(false),
+            };
         });
     });
 
@@ -184,6 +189,24 @@ describe('AddPaymentMethodModal', () => {
                 subscriptionId: expect.objectContaining({ value: 'ppsu_1' }),
             }),
         );
+    });
+
+    it('blames the scope only for hidden options the subscription accepts', () => {
+        mockUseOptions.mockReturnValue({
+            settledOptions: ref([]),
+            optionsHiddenByScope: ref([option('paya_other')]),
+            isPending: ref(false),
+        });
+        const isBlamed = (acceptorId: string) =>
+            pane(
+                mountComponent({
+                    subscription: { id: 'ppsu_1', payment_acceptor_ids: [acceptorId] },
+                }),
+            ).props('hasOptionsHiddenByScope');
+
+        expect(isBlamed('paya_other')).toBe(true);
+        expect(isBlamed('paya_subscription')).toBe(false);
+        expect(pane(mountComponent()).props('hasOptionsHiddenByScope')).toBe(true);
     });
 
     it('saves through the form when the customer confirms', async () => {

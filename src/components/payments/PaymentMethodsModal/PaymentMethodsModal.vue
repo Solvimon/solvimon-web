@@ -31,6 +31,7 @@ const openedAt = ref<PaymentMethodsModalStep>('LIST');
 
 const {
     settledOptions,
+    hasOptionsHiddenByScope: hasLookedUpOptionsHiddenByScope,
     isPending: isPaymentMethodOptionsPending,
     hasNoOptions,
 } = useCustomerPaymentMethodOptions({
@@ -39,6 +40,11 @@ const {
 });
 
 const paymentMethodOptions = computed(() => props.paymentMethodOptions ?? settledOptions.value);
+const hasOptionsHiddenByScope = computed(() =>
+    props.paymentMethodOptions
+        ? props.hasOptionsHiddenByScope
+        : hasLookedUpOptionsHiddenByScope.value,
+);
 const isOptionsPending = computed(
     () => !props.paymentMethodOptions && isPaymentMethodOptionsPending.value,
 );
@@ -171,6 +177,7 @@ const cancelButtonText = computed(() =>
         :no-bottom-spacing="!isAddingPaymentMethod"
         :customer="customer"
         :payment-method-options="paymentMethodOptions"
+        :has-options-hidden-by-scope="hasOptionsHiddenByScope"
         :is-payment-method-options-pending="isOptionsPending"
         @confirm="handleConfirm"
         @cancel="handleCancel"

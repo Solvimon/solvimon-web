@@ -26,6 +26,7 @@ vi.mock('@/public/components/PaymentMethodForm/PaymentMethodForm.vue', async () 
             props: {
                 customer: { type: Object, default: undefined },
                 paymentMethodOptions: { type: Array, default: undefined },
+                hasOptionsHiddenByScope: { type: Boolean, default: false },
                 isLoading: { type: Boolean, default: false },
                 configuration: { type: Object, default: undefined },
                 hideSubmitButton: { type: Boolean, default: false },
@@ -117,6 +118,12 @@ describe('AddPaymentMethodPane', () => {
 
         expect(formStub(wrapper).props('configuration')).toEqual({ mode: 'setup' });
         expect(formStub(wrapper).props('hideSubmitButton')).toBe(true);
+    });
+
+    it('tells the form that the scope hides options', async () => {
+        const wrapper = await mountPane({ isActive: true, hasOptionsHiddenByScope: true });
+
+        expect(formStub(wrapper).props('hasOptionsHiddenByScope')).toBe(true);
     });
 
     it('submits the form for a host whose own chrome owns the button', async () => {

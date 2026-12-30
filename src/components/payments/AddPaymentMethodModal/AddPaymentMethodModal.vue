@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { PaymentMethodOptionsResponse } from '@solvimon/solvimon-types';
 import { computed, ref } from 'vue';
 import { Button, ErrorNotification, Modal, useIntl } from '@solvimon/solvimon-ui';
 import type {
@@ -33,7 +34,7 @@ const cancelLabel = computed(() =>
 
 const hasOptionsLoadFailed = ref(false);
 
-const { settledOptions, isPending } = useCustomerPaymentMethodOptions({
+const { settledOptions, optionsHiddenByScope, isPending } = useCustomerPaymentMethodOptions({
     isOpen: computed(() => props.showModal),
     customer: computed(() => props.customer),
     subscriptionId: computed(() => props.subscription?.id),
@@ -43,15 +44,20 @@ const { settledOptions, isPending } = useCustomerPaymentMethodOptions({
 });
 
 /** Only the ways the subscription can be paid; without one, whatever the customer can store. */
-const paymentMethodOptions = computed(() => {
+const forSubscription = (options: PaymentMethodOptionsResponse) => {
     const acceptorIds = props.subscription?.payment_acceptor_ids;
 
     return acceptorIds
-        ? settledOptions.value?.filter(({ payment_acceptor }) =>
-              acceptorIds.includes(payment_acceptor.id),
-          )
-        : settledOptions.value;
-});
+        ? options.filter(({ payment_acceptor }) => acceptorIds.includes(payment_acceptor.id))
+        : options;
+};
+
+const paymentMethodOptions = computed(
+    () => settledOptions.value && forSubscription(settledOptions.value),
+);
+const hasOptionsHiddenByScope = computed(
+    () => forSubscription(optionsHiddenByScope.value).length > 0,
+);
 
 /** The gateway owns a save once it is out, so the customer cannot leave it half done. */
 const handleClose = () => {
@@ -121,6 +127,7 @@ const handleClose = () => {
                     ref="paneRef"
                     :customer="customer"
                     :payment-method-options="paymentMethodOptions"
+                    :has-options-hidden-by-scope="hasOptionsHiddenByScope"
                     :is-loading="isPending"
                     :is-active="showModal"
                     @success="emit('stored')"

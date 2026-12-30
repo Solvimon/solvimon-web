@@ -18,18 +18,24 @@ const { mockPreview, mockCharge, mockLoadPaymentMethodOptions, gateway } = vi.ho
     mockPreview: vi.fn(),
     mockCharge: vi.fn(),
     mockLoadPaymentMethodOptions: vi.fn(),
-    gateway: {} as { options: { value: unknown[] }; isPending: { value: boolean } },
+    gateway: {} as {
+        options: { value: unknown[] };
+        hiddenOptions: { value: unknown[] };
+        isPending: { value: boolean };
+    },
 }));
 
 vi.mock('@/composables/usePaymentMethodOptions', async () => {
     const { ref } = await import('vue');
 
     gateway.options = ref<unknown[]>([]);
+    gateway.hiddenOptions = ref<unknown[]>([]);
     gateway.isPending = ref(false);
 
     return {
         usePaymentMethodOptions: () => ({
             paymentMethodOptions: gateway.options,
+            optionsHiddenByScope: gateway.hiddenOptions,
             get: mockLoadPaymentMethodOptions,
             isPending: gateway.isPending,
         }),
@@ -209,6 +215,7 @@ describe('ChargeOnDemandModal', () => {
         mockPreview.mockResolvedValue(preview);
         mockLoadPaymentMethodOptions.mockResolvedValue([]);
         gateway.isPending.value = false;
+        gateway.hiddenOptions.value = [];
         gateway.options.value = [
             { payment_acceptor: { id: 'pacc_stripe' }, integration: { id: 'int_stripe' } },
             { payment_acceptor: { id: 'pacc_platform' }, integration: { id: 'int_platform' } },
@@ -777,6 +784,20 @@ describe('ChargeOnDemandModal', () => {
             expect(
                 wrapper.find('[data-testid="charge-on-demand-save-payment-method"]').exists(),
             ).toBe(true);
+        });
+
+        it('blames the scope only for hidden options the subscription accepts', async () => {
+            const wrapper = mountModal();
+            const isBlamed = () =>
+                wrapper.findComponent(OnDemandPaymentModalShell).props('hasOptionsHiddenByScope');
+
+            gateway.hiddenOptions.value = [{ payment_acceptor: { id: 'pacc_platform' } }];
+            await nextTick();
+            expect(isBlamed()).toBe(false);
+
+            gateway.hiddenOptions.value = [{ payment_acceptor: { id: 'pacc_stripe' } }];
+            await nextTick();
+            expect(isBlamed()).toBe(true);
         });
 
         const isOnAddPaymentMethod = (wrapper: ReturnType<typeof mountModal>) =>

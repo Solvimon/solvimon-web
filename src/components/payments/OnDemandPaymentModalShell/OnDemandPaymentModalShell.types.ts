@@ -14,6 +14,8 @@ export interface OnDemandPaymentModalShellProps {
     addPaymentMethodPane: string;
     customer?: Customer;
     paymentMethodOptions?: PaymentMethodOptionsResponse;
+    /** The scope left out options the API offered, so an empty list is not the gateway's doing. */
+    hasOptionsHiddenByScope?: boolean;
     isPaymentMethodOptionsPending?: boolean;
     /** Leaves out the space below the panes, for content that ends in a link rather than a card. */
     noBottomSpacing?: boolean;

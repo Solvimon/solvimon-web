@@ -29,6 +29,8 @@ export interface PaymentMethodsModalProps {
     isPaymentMethodsPending?: boolean;
     /** Options the host already looked up; without them the modal looks them up when it opens. */
     paymentMethodOptions?: PaymentMethodOptionsResponse;
+    /** The scope left out options the API offered, so an empty list is not the gateway's doing. */
+    hasOptionsHiddenByScope?: boolean;
 }
 
 export interface PaymentMethodsModalEmits {

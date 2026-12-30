@@ -54,6 +54,7 @@ vi.mock('@/composables/usePaymentMethodOptions', async () => {
     return {
         usePaymentMethodOptions: () => ({
             paymentMethodOptions: gateway.options,
+            hasOptionsHiddenByScope: ref(true),
             get: mockLoadPaymentMethodOptions,
             isPending: gateway.isPending,
         }),
@@ -284,6 +285,14 @@ describe('TopUpModal', () => {
 
     afterEach(() => {
         vi.useRealTimers();
+    });
+
+    it('passes on that the scope hides options', () => {
+        expect(
+            mountModal()
+                .findComponent({ name: 'OnDemandPaymentModalShell' })
+                .props('hasOptionsHiddenByScope'),
+        ).toBe(true);
     });
 
     it('slides the track over to the add-a-method pane', async () => {

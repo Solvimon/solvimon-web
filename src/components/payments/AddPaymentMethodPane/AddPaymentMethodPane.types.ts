@@ -5,6 +5,8 @@ export interface AddPaymentMethodPaneProps {
     customer?: Customer;
     /** The ways this customer could pay, as the gateway offers them. */
     paymentMethodOptions?: PaymentMethodOptionsResponse;
+    /** The scope left out options the API offered, so an empty list is not the gateway's doing. */
+    hasOptionsHiddenByScope?: boolean;
     /** Set while the options are still being fetched, so the form waits rather than offering none. */
     isLoading?: boolean;
     /**

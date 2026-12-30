@@ -20,7 +20,11 @@ const {
 } = useInvoice({ invoiceId: props.configuration.invoiceId });
 const canDownload = usePortalScope().isGranted({ action: 'invoice.download' });
 const { payments, get: getPayments } = usePayments();
-const { paymentMethodOptions, get: getPaymentMethodOptions } = usePaymentMethodOptions();
+const {
+    paymentMethodOptions,
+    hasOptionsHiddenByScope,
+    get: getPaymentMethodOptions,
+} = usePaymentMethodOptions();
 const {
     items: paymentMethods,
     error: paymentMethodsError,
@@ -65,6 +69,7 @@ const countryCode = computed(() =>
         :amount="invoice?.open_invoice_amount"
         :country-code="countryCode"
         :payment-method-options="paymentMethodOptions"
+        :has-options-hidden-by-scope="hasOptionsHiddenByScope"
         :payment-methods="paymentMethods"
         :has-payment-methods-error="Boolean(paymentMethodsError)"
         :payment-attempts="payments"

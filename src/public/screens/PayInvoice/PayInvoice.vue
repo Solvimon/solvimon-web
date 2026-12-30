@@ -52,6 +52,7 @@ const isPayable = computed(() => !!props.invoice && isInvoicePayable(props.invoi
 
 const { availability } = usePaymentMethodAvailability({
     paymentMethodOptions: () => props.paymentMethodOptions,
+    hasOptionsHiddenByScope: () => props.hasOptionsHiddenByScope,
     // No options are fetched for an invoice that takes no payment, so none are reported missing.
     isLoading: () => props.isLoading || !isPayable.value,
     context: () => ({ invoiceId: props.invoice?.id }),

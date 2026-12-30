@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - the billing information form disables each field the scope does not let it change, holds only the others to their rules, and sends only those. It needs at least one of its fields granted, and offers the tax id check only with `customer.validate_tax_id`;
     - what cannot be finished without another grant needs that one too: paying an invoice needs `payment.view_method_options`; managing a subscription, topping up a wallet, setting up an auto top-up and ordering on-demand items need `payment_method.view_list`, as each is charged to a stored method; adding and managing payment methods, and the payment acceptors component, need `customer.view`; and the payment history needs `invoice.view`;
     - the payment method form in `payment` mode needs the grant to pay an invoice rather than the one to store a method;
-    - Adyen payment methods are offered only with `payment.verify_details`, which completes a 3DS challenge or a redirect.
+    - Adyen payment methods are offered only with `payment.verify_details`, which completes a 3DS challenge or a redirect. When that leaves no payment method on the pay invoice screen, the payment method form or the payment methods management screen, `onLog` gets `PORTAL_SCOPE_DENIED` rather than the error `NO_PAYMENT_METHODS_AVAILABLE`.
 
     A portal object without a scope, and every portal type but `CUSTOMER`, keeps working as before: the API alone decides.
 

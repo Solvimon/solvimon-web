@@ -46,6 +46,8 @@ export type PaymentMethodFormConfiguration =
 export interface PaymentMethodFormProps {
     customer: Customer;
     paymentMethodOptions: PaymentMethodOptionsResponse;
+    /** The scope left out options the API offered, so an empty list is not the gateway's doing. */
+    hasOptionsHiddenByScope?: boolean;
     configuration?: PaymentMethodFormConfiguration;
     isLoading?: boolean;
     title?: string;

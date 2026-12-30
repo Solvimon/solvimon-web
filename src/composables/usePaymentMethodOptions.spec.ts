@@ -78,6 +78,25 @@ describe('usePaymentMethodOptions', () => {
         expect(await usePaymentMethodOptions().get(NL)).toEqual([adyen, stripe]);
     });
 
+    it('tells options the scope hides from options the API never offered', async () => {
+        const adyen = createPaymentMethodOptionEntry({ integrationId: 'int_adyen' });
+        scope.current = { payment: { view_method_options: {} } };
+        const options = usePaymentMethodOptions();
+
+        mockGetPaymentMethodOptions.mockResolvedValueOnce([adyen]);
+        await options.get(NL);
+        expect(options.paymentMethodOptions.value).toEqual([]);
+        expect(options.hasOptionsHiddenByScope.value).toBe(true);
+
+        mockGetPaymentMethodOptions.mockResolvedValueOnce([]);
+        await options.get(US);
+        expect(options.hasOptionsHiddenByScope.value).toBe(false);
+
+        // Answered from what is held.
+        expect(await options.get(US)).toEqual([]);
+        expect(mockGetPaymentMethodOptions).toHaveBeenCalledTimes(2);
+    });
+
     it('fetches payment method options and updates state', async () => {
         const subscriptionId = 'sub_123' as PricingPlanSubscription['id'];
         const response = [{ id: 'pm_1' }] as unknown as PaymentMethodOptionsResponse;

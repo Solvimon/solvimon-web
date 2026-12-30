@@ -3,6 +3,7 @@ import { computed, toValue, watch, type MaybeRefOrGetter } from 'vue';
 import { hasRenderablePaymentIntegration } from '@/components/payments/PaymentIntegrationForm/PaymentIntegrationForm.lib';
 import { useExperimentalFeature } from '@/components/providers/ExperimentalFeatureProvider/composables/useExperimentalFeature';
 import { useLogger } from '@/components/providers';
+import { usePortalScope } from '@/composables/usePortalScope';
 
 /**
  * Options start out as an empty array and stay that way when a gateway has nothing to offer, so a
@@ -17,15 +18,19 @@ export interface PaymentMethodAvailabilityContext {
 
 export function usePaymentMethodAvailability({
     paymentMethodOptions,
+    hasOptionsHiddenByScope,
     isLoading,
     context,
 }: {
     paymentMethodOptions: MaybeRefOrGetter<PaymentMethodOptionsResponse | undefined>;
+    /** The API offered options that the scope keeps from the customer. */
+    hasOptionsHiddenByScope?: MaybeRefOrGetter<boolean | undefined>;
     isLoading: MaybeRefOrGetter<boolean | undefined>;
     context?: MaybeRefOrGetter<PaymentMethodAvailabilityContext>;
 }) {
     const logger = useLogger();
     const experimentalFeatures = useExperimentalFeature();
+    const canViewOptions = usePortalScope().isGranted({ action: 'payment.view_method_options' });
 
     const options = computed<PaymentMethodOptionsResponse>(
         () => toValue(paymentMethodOptions) ?? [],
@@ -43,6 +48,11 @@ export function usePaymentMethodAvailability({
             : 'UNAVAILABLE';
     });
 
+    /** Options that are there but cannot be rendered are the merchant's to fix, whatever the scope. */
+    const isEmptiedByScope = computed(
+        () => options.value.length === 0 && (!canViewOptions || !!toValue(hasOptionsHiddenByScope)),
+    );
+
     /**
      * By acceptor rather than by code alone, so a misconfigured merchant is one issue whose event
      * count is the number of customers who could not pay, not one issue per invoice.
@@ -59,18 +69,35 @@ export function usePaymentMethodAvailability({
     });
 
     watch(
-        () => [availability.value, fingerprint.value.join('|')] as const,
-        ([currentAvailability, currentFingerprint], previous) => {
+        () => [availability.value, fingerprint.value.join('|'), isEmptiedByScope.value] as const,
+        ([currentAvailability, currentFingerprint, currentIsEmptiedByScope], previous) => {
             if (currentAvailability !== 'UNAVAILABLE') {
                 return;
             }
 
-            // Already reported, unless a different merchant is now the broken one.
-            if (previous?.[0] === 'UNAVAILABLE' && previous[1] === currentFingerprint) {
+            // Already reported, unless a different merchant is now the broken one, or the cause is.
+            if (
+                previous?.[0] === 'UNAVAILABLE' &&
+                previous[1] === currentFingerprint &&
+                previous[2] === currentIsEmptiedByScope
+            ) {
                 return;
             }
 
             const { invoiceId, subscriptionId } = toValue(context) ?? {};
+            const contextIds = {
+                ...(invoiceId ? { invoiceId } : {}),
+                ...(subscriptionId ? { subscriptionId } : {}),
+            };
+
+            if (currentIsEmptiedByScope) {
+                logger.warn(
+                    'PORTAL_SCOPE_DENIED',
+                    'The portal_url scope leaves no payment method to offer',
+                    contextIds,
+                );
+                return;
+            }
 
             logger.error(
                 'NO_PAYMENT_METHODS_AVAILABLE',
@@ -81,8 +108,7 @@ export function usePaymentMethodAvailability({
                         ({ payment_acceptor }) => payment_acceptor?.id,
                     ),
                     integrationIds: options.value.map(({ integration }) => integration?.id),
-                    ...(invoiceId ? { invoiceId } : {}),
-                    ...(subscriptionId ? { subscriptionId } : {}),
+                    ...contextIds,
                 },
             );
         },

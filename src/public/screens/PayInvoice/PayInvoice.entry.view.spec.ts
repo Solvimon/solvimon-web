@@ -69,6 +69,7 @@ const mountEntryView = async (loadedInvoice: Invoice = invoice, plugins: Plugin[
     });
     mockUsePaymentMethodOptions.mockReturnValue({
         paymentMethodOptions: ref(options),
+        hasOptionsHiddenByScope: ref(true),
         get: mockGetOptions.mockResolvedValue(options),
     });
     mockUsePaymentMethods.mockReturnValue({
@@ -115,6 +116,12 @@ describe('PayInvoice.entry.view', () => {
             invoiceId: 'invo_1',
             amount: { currency: 'EUR', quantity: '99.00' },
         });
+    });
+
+    it('passes on that the scope hides options', async () => {
+        const { latestSlotProps } = await mountEntryView();
+
+        expect(latestSlotProps()).toMatchObject({ hasOptionsHiddenByScope: true });
     });
 
     it('asks for no options for an invoice the API takes no payment on', async () => {

@@ -81,6 +81,7 @@ describe('PaymentMethodForm entry component', () => {
 
         mockUsePaymentMethodOptions.mockReturnValue({
             paymentMethodOptions: ref(paymentMethodOptions),
+            hasOptionsHiddenByScope: ref(false),
             get: mockPaymentMethodOptionsGet,
             isPending: ref(false),
         });

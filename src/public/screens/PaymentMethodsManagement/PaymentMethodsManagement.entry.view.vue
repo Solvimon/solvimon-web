@@ -17,7 +17,11 @@ const {
     fetchInitial: loadPaymentMethods,
 } = usePaymentMethods({ customerId });
 
-const { paymentMethodOptions, get: fetchPaymentMethodOptions } = usePaymentMethodOptions();
+const {
+    paymentMethodOptions,
+    hasOptionsHiddenByScope,
+    get: fetchPaymentMethodOptions,
+} = usePaymentMethodOptions();
 
 const { isLoading } = useLoadInitialData(
     'payment-methods-management',
@@ -34,6 +38,7 @@ const { isLoading } = useLoadInitialData(
         :payment-methods="paymentMethods"
         :has-payment-methods-error="Boolean(paymentMethodsError)"
         :payment-method-options="paymentMethodOptions"
+        :has-options-hidden-by-scope="hasOptionsHiddenByScope"
         :is-loading="isLoading"
         :refresh-payment-methods="loadPaymentMethods"
     />

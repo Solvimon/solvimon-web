@@ -1,0 +1,43 @@
+# Security alerts report; nothing opened the bump PRs. This does.
+version: 2
+
+# @solvimon packages are not on npm, so the npm job cannot resolve the lockfile without this.
+# The token is a *Dependabot* secret - the Actions one of the same name is not visible here.
+registries:
+    gitlab-solvimon:
+        type: npm-registry
+        url: https://gitlab.com/api/v4/projects/38958827/packages/npm/
+        token: ${{secrets.GITLAB_NPM_TOKEN}}
+
+updates:
+    - package-ecosystem: npm
+      directory: /
+      registries:
+          - gitlab-solvimon
+      schedule:
+          interval: weekly
+      # Bumped by hand against the GitLab registry.
+      ignore:
+          - dependency-name: '@solvimon/*'
+      groups:
+          # Bundled into what a merchant's customers run: their own PR, read before merging.
+          payment-sdks:
+              patterns:
+                  - '@adyen/*'
+                  - '@stripe/*'
+          build-and-test:
+              exclude-patterns:
+                  - '@adyen/*'
+                  - '@stripe/*'
+              update-types:
+                  - minor
+                  - patch
+
+    - package-ecosystem: github-actions
+      directory: /
+      schedule:
+          interval: weekly
+      groups:
+          actions:
+              patterns:
+                  - '*'

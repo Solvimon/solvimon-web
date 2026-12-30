@@ -10,9 +10,9 @@ jobs:
         outputs:
             playwright: ${{ steps.playwright.outputs.version }}
         steps:
-            - uses: actions/checkout@v6
+            - uses: actions/checkout@v7
 
-            - uses: actions/setup-node@v6
+            - uses: actions/setup-node@v7
               with:
                   node-version-file: .nvmrc
                   cache: npm
@@ -36,7 +36,7 @@ jobs:
               id: playwright
               run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
 
-            - uses: actions/cache/save@v5
+            - uses: actions/cache/save@v6
               with:
                   path: node_modules
                   key: ${{ runner.os }}-node-modules-${{ hashFiles('package-lock.json', '.nvmrc') }}
@@ -46,11 +46,11 @@ jobs:
         needs: install
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v6
-            - uses: actions/setup-node@v6
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
               with:
                   node-version-file: .nvmrc
-            - uses: actions/cache/restore@v5
+            - uses: actions/cache/restore@v6
               with:
                   path: node_modules
                   key: ${{ runner.os }}-node-modules-${{ hashFiles('package-lock.json', '.nvmrc') }}
@@ -69,11 +69,11 @@ jobs:
         container:
             image: mcr.microsoft.com/playwright:v${{ needs.install.outputs.playwright }}-noble
         steps:
-            - uses: actions/checkout@v6
-            - uses: actions/setup-node@v6
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
               with:
                   node-version-file: .nvmrc
-            - uses: actions/cache/restore@v5
+            - uses: actions/cache/restore@v6
               with:
                   path: node_modules
                   key: ${{ runner.os }}-node-modules-${{ hashFiles('package-lock.json', '.nvmrc') }}
@@ -94,7 +94,7 @@ jobs:
             # Kept for a pass too: with retries on, a test that failed and then succeeded is only
             # visible in the report.
             - if: ${{ !cancelled() }}
-              uses: actions/upload-artifact@v6
+              uses: actions/upload-artifact@v7
               with:
                   name: playwright-report-${{ matrix.browser }}
                   path: |
@@ -107,18 +107,18 @@ jobs:
         needs: install
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v6
-            - uses: actions/setup-node@v6
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
               with:
                   node-version-file: .nvmrc
-            - uses: actions/cache/restore@v5
+            - uses: actions/cache/restore@v6
               with:
                   path: node_modules
                   key: ${{ runner.os }}-node-modules-${{ hashFiles('package-lock.json', '.nvmrc') }}
             - run: npm run test:coverage
             # Also after a coverage drop fails the step, so the report can show where it dropped.
             - if: ${{ !cancelled() }}
-              uses: actions/upload-artifact@v6
+              uses: actions/upload-artifact@v7
               with:
                   name: coverage-summary
                   path: coverage/coverage-summary.json
@@ -133,16 +133,16 @@ jobs:
         permissions:
             pull-requests: write
         steps:
-            - uses: actions/checkout@v6
-            - uses: actions/setup-node@v6
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
               with:
                   node-version-file: .nvmrc
-            - uses: actions/cache/restore@v5
+            - uses: actions/cache/restore@v6
               with:
                   path: node_modules
                   key: ${{ runner.os }}-node-modules-${{ hashFiles('package-lock.json', '.nvmrc') }}
             - name: Download PR coverage
-              uses: actions/download-artifact@v7
+              uses: actions/download-artifact@v8
               with:
                   name: coverage-summary
                   path: /tmp/pr
@@ -153,7 +153,7 @@ jobs:
             - name: Authenticate GitLab npm registry
               run: npm config set //gitlab.com/api/v4/projects/38958827/packages/npm/:_authToken ${{ secrets.GITLAB_NPM_TOKEN }}
             - name: Checkout base branch
-              uses: actions/checkout@v6
+              uses: actions/checkout@v7
               with:
                   ref: ${{ github.base_ref }}
                   clean: false
@@ -202,11 +202,11 @@ jobs:
         needs: install
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v6
-            - uses: actions/setup-node@v6
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
               with:
                   node-version-file: .nvmrc
-            - uses: actions/cache/restore@v5
+            - uses: actions/cache/restore@v6
               with:
                   path: node_modules
                   key: ${{ runner.os }}-node-modules-${{ hashFiles('package-lock.json', '.nvmrc') }}
@@ -217,11 +217,11 @@ jobs:
         needs: install
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v6
-            - uses: actions/setup-node@v6
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
               with:
                   node-version-file: .nvmrc
-            - uses: actions/cache/restore@v5
+            - uses: actions/cache/restore@v6
               with:
                   path: node_modules
                   key: ${{ runner.os }}-node-modules-${{ hashFiles('package-lock.json', '.nvmrc') }}
@@ -234,11 +234,11 @@ jobs:
         needs: install
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v6
-            - uses: actions/setup-node@v6
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
               with:
                   node-version-file: .nvmrc
-            - uses: actions/cache/restore@v5
+            - uses: actions/cache/restore@v6
               with:
                   path: node_modules
                   key: ${{ runner.os }}-node-modules-${{ hashFiles('package-lock.json', '.nvmrc') }}
@@ -249,11 +249,11 @@ jobs:
         needs: install
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v6
-            - uses: actions/setup-node@v6
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
               with:
                   node-version-file: .nvmrc
-            - uses: actions/cache/restore@v5
+            - uses: actions/cache/restore@v6
               with:
                   path: node_modules
                   key: ${{ runner.os }}-node-modules-${{ hashFiles('package-lock.json', '.nvmrc') }}
@@ -264,7 +264,7 @@ jobs:
             # and so cannot share this job's version. After the contents check, never before:
             # this repository is public, so its artifacts are too, and a dist that names internal
             # infrastructure must not leave the runner.
-            - uses: actions/upload-artifact@v6
+            - uses: actions/upload-artifact@v7
               with:
                   name: dist
                   path: dist
@@ -280,7 +280,7 @@ jobs:
             - name: Measure bundle
               run: node scripts/ci/measure-bundle.mjs > bundle-sizes.json
             # Uploaded before the budget check, so the size report still explains a failed check.
-            - uses: actions/upload-artifact@v6
+            - uses: actions/upload-artifact@v7
               with:
                   name: bundle-sizes
                   path: bundle-sizes.json
@@ -300,22 +300,22 @@ jobs:
         needs: build
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v6
+            - uses: actions/checkout@v7
             - name: Read the Node floor from engines
               id: floor
               run: |
                   floor=$(node -p "require('./package.json').engines.node.replace(/^[^0-9]*/, '')")
                   echo "version=$floor" >> "$GITHUB_OUTPUT"
-            - uses: actions/setup-node@v6
+            - uses: actions/setup-node@v7
               with:
                   node-version: ${{ steps.floor.outputs.version }}
             # Only `vue` has to resolve, and the cache holds it as plain JavaScript, so the
             # key may name a Node this job does not run.
-            - uses: actions/cache/restore@v5
+            - uses: actions/cache/restore@v6
               with:
                   path: node_modules
                   key: ${{ runner.os }}-node-modules-${{ hashFiles('package-lock.json', '.nvmrc') }}
-            - uses: actions/download-artifact@v6
+            - uses: actions/download-artifact@v8
               with:
                   name: dist
                   path: dist
@@ -329,11 +329,11 @@ jobs:
         permissions:
             pull-requests: write
         steps:
-            - uses: actions/checkout@v6
-            - uses: actions/setup-node@v6
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
               with:
                   node-version-file: .nvmrc
-            - uses: actions/cache/restore@v5
+            - uses: actions/cache/restore@v6
               with:
                   path: node_modules
                   key: ${{ runner.os }}-node-modules-${{ hashFiles('package-lock.json', '.nvmrc') }}
@@ -386,19 +386,19 @@ jobs:
         permissions:
             pull-requests: write
         steps:
-            - uses: actions/checkout@v6
+            - uses: actions/checkout@v7
 
-            - uses: actions/setup-node@v6
+            - uses: actions/setup-node@v7
               with:
                   node-version-file: .nvmrc
 
-            - uses: actions/cache/restore@v5
+            - uses: actions/cache/restore@v6
               with:
                   path: node_modules
                   key: ${{ runner.os }}-node-modules-${{ hashFiles('package-lock.json', '.nvmrc') }}
 
             - name: Download PR bundle sizes
-              uses: actions/download-artifact@v7
+              uses: actions/download-artifact@v8
               with:
                   name: bundle-sizes
                   path: /tmp/pr
@@ -409,7 +409,7 @@ jobs:
               run: cp -r scripts /tmp/ci-scripts
 
             - name: Checkout base branch
-              uses: actions/checkout@v6
+              uses: actions/checkout@v7
               with:
                   ref: ${{ github.base_ref }}
                   clean: false

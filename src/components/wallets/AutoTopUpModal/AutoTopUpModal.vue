@@ -79,6 +79,7 @@ const { sortedPaymentMethods } = useDefaultPaymentMethod({
 
 const {
     paymentMethodOptions,
+    hasOptionsHiddenByScope,
     settledOptions,
     isPending: isPaymentMethodOptionsPending,
 } = useCustomerPaymentMethodOptions({
@@ -283,6 +284,7 @@ watch(
         add-payment-method-pane="ADD_PAYMENT_METHOD"
         :customer="customer"
         :payment-method-options="paymentMethodOptions"
+        :has-options-hidden-by-scope="hasOptionsHiddenByScope"
         :is-payment-method-options-pending="isPaymentMethodOptionsPending"
         @confirm="handleConfirm"
         @cancel="handleCancel"

@@ -28,6 +28,7 @@ vi.mock('@/composables/useCustomerPaymentMethodOptions', async () => {
             optionsState.isOpen = isOpen;
             return {
                 settledOptions: ref(optionsState.options),
+                hasOptionsHiddenByScope: ref(true),
                 isPending: ref(false),
                 hasNoOptions: ref(optionsState.options.length === 0),
             };
@@ -54,6 +55,7 @@ vi.mock('@/components/payments/OnDemandPaymentModalShell/OnDemandPaymentModalShe
             confirmButtonText: String,
             noBottomSpacing: Boolean,
             paymentMethodOptions: Array,
+            hasOptionsHiddenByScope: Boolean,
         },
         emits: ['confirm', 'cancel', 'payment-success', 'payment-failed'],
         setup: (_, { expose }) => expose({ submit: mockSubmit, isSaving: false }),
@@ -102,6 +104,17 @@ describe('PaymentMethodsModal', () => {
         await wrapper.find('.sv-payment-methods-modal__close').trigger('click');
 
         expect(wrapper.emitted('close')).toHaveLength(1);
+    });
+
+    it('takes whether the scope hides options from whoever looked them up', async () => {
+        const wrapper = mountModal();
+        expect(shell(wrapper).props('hasOptionsHiddenByScope')).toBe(true);
+
+        await wrapper.setProps({ paymentMethodOptions: [], hasOptionsHiddenByScope: false });
+        expect(shell(wrapper).props('hasOptionsHiddenByScope')).toBe(false);
+
+        await wrapper.setProps({ hasOptionsHiddenByScope: true });
+        expect(shell(wrapper).props('hasOptionsHiddenByScope')).toBe(true);
     });
 
     it('ends the list on its add link, keeping the space below the add pane', async () => {

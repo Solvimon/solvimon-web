@@ -28,6 +28,7 @@ vi.mock('@/composables/usePaymentMethodOptions', async () => {
     return {
         usePaymentMethodOptions: () => ({
             paymentMethodOptions: ref([{ id: 'pmo_card' }]),
+            hasOptionsHiddenByScope: ref(true),
             get: vi.fn(),
             isPending: ref(false),
         }),
@@ -229,6 +230,14 @@ describe('AutoTopUpModal', () => {
             threshold: THRESHOLD,
             topup_amount: TOP_UP_AMOUNT,
         });
+    });
+
+    it('passes on that the scope hides options', () => {
+        expect(
+            mountModal()
+                .findComponent({ name: 'OnDemandPaymentModalShell' })
+                .props('hasOptionsHiddenByScope'),
+        ).toBe(true);
     });
 
     it('asks for the rule in what the wallet is topped up in', () => {

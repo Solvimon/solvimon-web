@@ -133,9 +133,18 @@ export function usePaymentMethodOptions() {
     const paymentMethodOptions = computed(() => withUsableGateways(data.value));
 
     /** The API offered options that are left out here because of the scope. */
-    const hasOptionsHiddenByScope = computed(
-        () => paymentMethodOptions.value.length < data.value.length,
+    const optionsHiddenByScope = computed(() =>
+        data.value.filter((option) => !paymentMethodOptions.value.includes(option)),
     );
+    const hasOptionsHiddenByScope = computed(() => optionsHiddenByScope.value.length > 0);
 
-    return { paymentMethodOptions, hasOptionsHiddenByScope, get, apiStatus, error, isPending };
+    return {
+        paymentMethodOptions,
+        optionsHiddenByScope,
+        hasOptionsHiddenByScope,
+        get,
+        apiStatus,
+        error,
+        isPending,
+    };
 }

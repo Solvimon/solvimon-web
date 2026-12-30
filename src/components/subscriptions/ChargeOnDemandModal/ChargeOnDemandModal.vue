@@ -9,7 +9,7 @@ import {
     useValidation,
 } from '@solvimon/solvimon-ui';
 import type { ChargeOnDemandSelectionItem } from '@solvimon/solvimon-ui';
-import type { PaymentMethod } from '@solvimon/solvimon-types';
+import type { PaymentMethod, PaymentMethodOptionsResponse } from '@solvimon/solvimon-types';
 import { helpers } from '@vuelidate/validators';
 import { computed, reactive, ref, watch } from 'vue';
 import type {
@@ -117,6 +117,7 @@ const handlePaymentMethodOptionsError = (error: unknown) => {
 
 const {
     settledOptions,
+    optionsHiddenByScope,
     isPending: isPaymentMethodOptionsPending,
     load: loadPaymentMethodOptions,
 } = useCustomerPaymentMethodOptions({
@@ -126,10 +127,16 @@ const {
     onError: handlePaymentMethodOptionsError,
 });
 
-const paymentMethodOptions = computed(() =>
-    settledOptions.value?.filter(({ payment_acceptor }) =>
+const forSubscription = (options: PaymentMethodOptionsResponse) =>
+    options.filter(({ payment_acceptor }) =>
         (props.subscription.payment_acceptor_ids ?? []).includes(payment_acceptor.id),
-    ),
+    );
+
+const paymentMethodOptions = computed(
+    () => settledOptions.value && forSubscription(settledOptions.value),
+);
+const hasOptionsHiddenByScope = computed(
+    () => forSubscription(optionsHiddenByScope.value).length > 0,
 );
 
 const handleAddPaymentMethod = () => {
@@ -608,6 +615,7 @@ watch(
         add-payment-method-pane="ADD_PAYMENT_METHOD"
         :customer="customer"
         :payment-method-options="paymentMethodOptions"
+        :has-options-hidden-by-scope="hasOptionsHiddenByScope"
         :is-payment-method-options-pending="isPaymentMethodOptionsPending"
         @confirm="handleConfirm"
         @cancel="handleCancel"

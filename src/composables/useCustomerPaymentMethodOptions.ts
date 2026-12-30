@@ -16,7 +16,14 @@ export function useCustomerPaymentMethodOptions({
     subscriptionId?: Ref<PricingPlanSubscription['id'] | undefined>;
     onError?: (error: unknown) => void;
 }) {
-    const { paymentMethodOptions, get, isPending, apiStatus } = usePaymentMethodOptions();
+    const {
+        paymentMethodOptions,
+        optionsHiddenByScope,
+        hasOptionsHiddenByScope,
+        get,
+        isPending,
+        apiStatus,
+    } = usePaymentMethodOptions();
     const isAllowed = usePortalScope().isGranted({ action: 'payment.view_method_options' });
 
     /**
@@ -64,5 +71,14 @@ export function useCustomerPaymentMethodOptions({
         () => apiStatus.value === ApiStatus.Done && paymentMethodOptions.value.length === 0,
     );
 
-    return { paymentMethodOptions, settledOptions, isPending, apiStatus, hasNoOptions, load };
+    return {
+        paymentMethodOptions,
+        optionsHiddenByScope,
+        hasOptionsHiddenByScope,
+        settledOptions,
+        isPending,
+        apiStatus,
+        hasNoOptions,
+        load,
+    };
 }

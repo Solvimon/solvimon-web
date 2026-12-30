@@ -86,6 +86,7 @@ describe('usePaymentMethodOptions', () => {
         mockGetPaymentMethodOptions.mockResolvedValueOnce([adyen]);
         await options.get(NL);
         expect(options.paymentMethodOptions.value).toEqual([]);
+        expect(options.optionsHiddenByScope.value).toEqual([adyen]);
         expect(options.hasOptionsHiddenByScope.value).toBe(true);
 
         mockGetPaymentMethodOptions.mockResolvedValueOnce([]);

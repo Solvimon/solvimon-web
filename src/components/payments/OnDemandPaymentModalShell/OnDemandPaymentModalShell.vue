@@ -72,6 +72,7 @@ defineExpose({
                             ref="paneRef"
                             :customer="customer"
                             :payment-method-options="paymentMethodOptions"
+                            :has-options-hidden-by-scope="hasOptionsHiddenByScope"
                             :is-loading="isPaymentMethodOptionsPending"
                             :is-active="step === addPaymentMethodPane"
                             @success="$emit('payment-success')"

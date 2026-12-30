@@ -129,6 +129,7 @@ const paymentMethodOptions = useCustomerPaymentMethodOptions({
     customer: customer.customer,
 });
 const hasNoPaymentMethodOptions = paymentMethodOptions.hasNoOptions;
+const hasOptionsHiddenByScope = paymentMethodOptions.hasOptionsHiddenByScope;
 
 const hasOpenedPaymentMethodsModal = ref(false);
 const isPaymentMethodsModalShown = ref(false);
@@ -296,6 +297,7 @@ useActiveScheduleWarning(subscriptions.items);
                 :customer="customer.customer.value"
                 :payment-methods="orderedPaymentMethods"
                 :payment-method-options="loadedPaymentMethodOptions"
+                :has-options-hidden-by-scope="hasOptionsHiddenByScope"
                 @changed="handlePaymentMethodStored"
                 @stored="settlePaymentRedirect"
                 @payment-failed="handlePaymentNotConfirmed"

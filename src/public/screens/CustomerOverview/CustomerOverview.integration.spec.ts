@@ -54,6 +54,7 @@ vi.mock('@/components/payments/PaymentMethodsModal/PaymentMethodsModal.vue', () 
             'start',
             'closeOnSuccess',
             'paymentMethodOptions',
+            'hasOptionsHiddenByScope',
             'paymentMethods',
             'customer',
         ],
@@ -67,6 +68,7 @@ vi.mock('@/composables/useCustomerPaymentMethodOptions', async () => {
     return {
         useCustomerPaymentMethodOptions: () => ({
             paymentMethodOptions: createRef(optionsState.options),
+            hasOptionsHiddenByScope: createRef(true),
             apiStatus: createRef(optionsState.status),
             hasNoOptions: createRef(optionsState.status === 'DONE' && !optionsState.options.length),
             load: () => Promise.resolve(),
@@ -486,6 +488,7 @@ describe('CustomerOverview — payment methods', () => {
                 showModal: true,
                 start: 'ADD_PAYMENT_METHOD',
                 closeOnSuccess: false,
+                hasOptionsHiddenByScope: true,
             });
         });
 

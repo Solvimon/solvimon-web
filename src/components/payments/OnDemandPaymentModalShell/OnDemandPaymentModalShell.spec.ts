@@ -16,7 +16,12 @@ vi.mock('@/components/payments/AddPaymentMethodPane/AddPaymentMethodPane.vue', (
     return {
         default: defineComponent({
             name: 'AddPaymentMethodPane',
-            props: { customer: Object, paymentMethodOptions: Object, isActive: Boolean },
+            props: {
+                customer: Object,
+                paymentMethodOptions: Object,
+                hasOptionsHiddenByScope: Boolean,
+                isActive: Boolean,
+            },
             setup(_, { expose }) {
                 expose({ submit: vi.fn(), ...paneState });
 
@@ -101,6 +106,17 @@ describe('OnDemandPaymentModalShell', () => {
         vi.clearAllMocks();
         paneState.isSaving.value = false;
         paneState.isAwaitingCustomer.value = false;
+    });
+
+    it('tells the pane that the scope hides options', async () => {
+        const wrapper = mountShell();
+        await wrapper.setProps({ hasOptionsHiddenByScope: true });
+
+        expect(
+            wrapper
+                .findComponent({ name: 'AddPaymentMethodPane' })
+                .props('hasOptionsHiddenByScope'),
+        ).toBe(true);
     });
 
     it('covers the dialog while the gateway is working on the save', async () => {

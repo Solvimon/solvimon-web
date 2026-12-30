@@ -102,8 +102,6 @@ export interface Auth {
     /** Exchanges the handle again after the API could not verify the link. */
     retry: () => void;
 }
-/** Reads the `email` claim unverified: only for telling sessions apart, never for access. */
-export declare function readTokenUserName(accessToken: string): string | undefined;
 export declare const getAuth: (token: string, authentication?: PortalAuthentication, portalToken?: PortalToken) => Auth;
 
 // types/components/providers/AuthProvider/AuthProvider.types.d.ts

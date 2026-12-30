@@ -144,7 +144,7 @@ function expireSession(state: SharedTokenState, err: unknown) {
 }
 
 /** Reads the `email` claim unverified: only for telling sessions apart, never for access. */
-export function readTokenUserName(accessToken: string): string | undefined {
+function readTokenUserName(accessToken: string): string | undefined {
     try {
         const payload = accessToken.split('.')[1];
         if (!payload) return undefined;

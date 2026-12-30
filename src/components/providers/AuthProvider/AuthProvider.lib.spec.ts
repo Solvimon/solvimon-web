@@ -1,7 +1,7 @@
 import type { Token } from '@solvimon/solvimon-types';
 import { defineComponent } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
-import { getAuth, readTokenUserName } from './AuthProvider.lib';
+import { getAuth } from './AuthProvider.lib';
 import { CONFIG_INJECTION_KEY } from '@/components/providers/ConfigProvider/ConfigProvider.lib';
 import type { Logger } from '@/components/providers/LoggerProvider/LoggerProvider.types';
 import { useLogger } from '@/components/providers/LoggerProvider/composables/useLogger';
@@ -606,11 +606,6 @@ describe('a refresh answered for another portal_url', () => {
         vi.useRealTimers();
     });
 
-    it('reads the token user an identity token was issued to', () => {
-        expect(readTokenUserName(jwtFor('own-user'))).toBe('own-user');
-        expect(readTokenUserName('not-a-jwt')).toBeUndefined();
-    });
-
     it('signs in again as its own token user instead of using the other one', async () => {
         mockGetAccessToken
             .mockResolvedValueOnce({ access_token: jwtFor('own-user'), expires_in: 1 })
@@ -627,7 +622,7 @@ describe('a refresh answered for another portal_url', () => {
 
         expect(mockRefreshAccessToken).toHaveBeenCalledTimes(1);
         expect(mockGetAccessToken).toHaveBeenLastCalledWith('own-user');
-        expect(readTokenUserName(renewed ?? '')).toBe('own-user');
+        expect(renewed).toBe(jwtFor('own-user'));
         wrapper.unmount();
     });
 

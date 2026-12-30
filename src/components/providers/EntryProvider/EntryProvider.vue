@@ -35,6 +35,7 @@ const missingProperties = computed(() =>
         :experimental-features="entry.experimentalFeatures"
         :log-level="entry.logLevel"
         :on-log="entry.onLog"
+        :telemetry="entry.telemetry"
         :css-overrides="entry.cssOverrides"
         :missing-properties="missingProperties"
     >

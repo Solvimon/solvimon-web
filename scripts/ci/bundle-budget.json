@@ -9,7 +9,7 @@
     "components/InvoicesList": 57200,
     "components/PaymentHistory": 61600,
     "components/PaymentMethodForm": 54500,
-    "components/ShippingAddressForm": 91400,
+    "components/ShippingAddressForm": 96200,
     "components/SubscriptionPaymentAcceptors": 63300,
     "components/SubscriptionSchedules": 109500,
     "components/SubscriptionsList": 64200,
@@ -18,7 +18,7 @@
     "screens/CheckoutSession": 152000,
     "screens/CustomerOverview": 130800,
     "screens/PayInvoice": 87800,
-    "screens/PaymentMethodsManagement": 72500,
+    "screens/PaymentMethodsManagement": 76200,
     "screens/SubscriptionDetails": 126300,
     "screens/SubscriptionManagement": 105700
 }

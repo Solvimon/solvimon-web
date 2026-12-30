@@ -482,7 +482,49 @@ acceptor if both can be used at once.
 ### Hosts it contacts
 
 Only Solvimon's own services (see [Routing SDK traffic yourself](#routing-sdk-traffic-yourself))
-and the payment gateway's SDK for the methods you accept. Nobody else.
+and the payment gateway's SDK for the methods you accept. Nobody else. The SDK also reports its own
+failures to Solvimon, on the same API host — see
+[What the SDK reports to Solvimon](#what-the-sdk-reports-to-solvimon).
+
+### What the SDK reports to Solvimon
+
+When an element hits an error or a warning, it sends Solvimon a short report about it, so a failure
+in your page is visible to us and not only in your own logs. It is on by default, and
+`telemetry: false` switches it off completely:
+
+```ts
+createSolvimonCore({ environment: 'LIVE', telemetry: false });
+```
+
+```html
+<solvimon-checkout telemetry="false"></solvimon-checkout>
+```
+
+The SDK does **not** load an error-tracking SDK of its own: nothing is added to `window`, nothing
+hooks your error handlers, and there is no second reporter competing with yours. A report is a
+`POST` to `/v1/portal/telemetry/solvimon-web` on the Solvimon API host for the element's
+`environment` — the one already in your `connect-src` — sent with `fetch` and `keepalive`, without
+credentials and without your customer's session. Reports are batched for a second, sent again when
+the page is hidden, and dropped silently if the call fails. An element reports each code once per
+level, and at most twenty times per page.
+
+**What a report carries**
+
+|                |                                                                                                                                                         |
+| :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| the failure    | its code and message, the element it came from, the SDK version and the environment                                                                     |
+| where to look  | the session reference the error card shows your customer, and the `X-Request-Id` of the failed API call                                                 |
+| what led to it | the last thirty entries the SDK logged before it, at any level — API calls with their method, path and status, and the warnings and steps along the way |
+| the browser    | the user agent string                                                                                                                                   |
+
+**What it does not carry.** No field values your customer typed, no tokens, no portal handles and
+no URLs with a query string. Email addresses, tokens and long identifiers are stripped from every
+message, stack and context value before it is sent, and again when it arrives. Nothing is stored on your customer's device
+for it: the trail lives in memory and the session reference is the one the SDK already keeps.
+
+Reporting always goes to Solvimon's own host for the environment, which is the one place that can
+forward it — [routing SDK traffic yourself](#routing-sdk-traffic-yourself) does not move it, and
+`telemetry: false` is how you stop it.
 
 ### The origin a payment form runs on
 

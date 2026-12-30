@@ -18,6 +18,7 @@ export type EntryBaseProps<PortalObjectType extends PortalObject> = Pick<
     | 'experimentalFeatures'
     | 'logLevel'
     | 'onLog'
+    | 'telemetry'
     | 'cssOverrides'
 > & {
     /**

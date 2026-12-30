@@ -71,6 +71,20 @@ export function defineCustomElement(
 }
 
 /**
+ * Reporting to Solvimon is on unless a host sets `telemetry="false"`, and Vue resolves a Boolean
+ * prop nobody set to `false` — which every element would otherwise read as "switched off". The
+ * default is applied here, at the one point every element is defined, so each entry goes on
+ * declaring its properties from its own types and no new one can forget it.
+ */
+function defaultTelemetryOn(component: CustomElementComponent): void {
+    const props: unknown = Reflect.get(component, 'props');
+    const telemetry: unknown =
+        props && typeof props === 'object' ? Reflect.get(props, 'telemetry') : undefined;
+
+    if (telemetry && typeof telemetry === 'object') Reflect.set(telemetry, 'default', true);
+}
+
+/**
  * The one thing every SDK entry exports: an idempotent define for its custom element.
  *
  * `tagName` is the escape hatch for a page that already has an element by the canonical name, and
@@ -83,6 +97,8 @@ export function defineCustomElement(
  * and reporting it as their own is how they came to mount each other's components.
  */
 export function createSolvimonElement(component: CustomElementComponent, id: string) {
+    defaultTelemetryOn(component);
+
     const element = defineCustomElement(component);
     const defaultTagName = getComponentName(id);
     let registeredTagName: string | undefined;

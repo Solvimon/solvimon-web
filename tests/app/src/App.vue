@@ -27,6 +27,8 @@ interface TestConfig {
     apiUrls?: Record<string, string>;
     /** What the element may do to the page it is on, as a host sets it. */
     returnUrl?: string;
+    /** Whether the SDK reports its own errors and warnings to Solvimon. */
+    telemetry?: boolean;
 }
 
 /** What the tests read back, so the host side of the contract can be asserted on too. */
@@ -109,6 +111,7 @@ const solvimon = createSolvimonCore({
     ...(testConfig?.apiUrls ? { apiUrls: testConfig.apiUrls } : {}),
     ...(testConfig?.returnUrl ? { returnUrl: testConfig.returnUrl } : {}),
     locale: testConfig?.locale ?? 'en-US',
+    ...(testConfig?.telemetry === undefined ? {} : { telemetry: testConfig.telemetry }),
     logLevel: 'info',
     onLog: handleLog,
 });

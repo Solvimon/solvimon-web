@@ -9,6 +9,7 @@ import {
     LOGGER_PROVIDER_INJECTION_KEY,
 } from './LoggerProvider.lib';
 import type { LoggerProviderProps } from './LoggerProvider.types';
+import { createTelemetryLogSink, isTelemetryEnabled } from './telemetry';
 import { useHostElementProvider } from '@/components/providers/HostElementProvider/composables/useHostElementProvider';
 
 // Takes the environment as given rather than from ConfigProvider, which sits below it so that a
@@ -29,7 +30,15 @@ const sink = combineLogSinks(
     },
 );
 
+// Reporting to Solvimon, which reads its switch and its environment per entry for the same
+// reason: a plain HTML integration sets both on the element after it has mounted.
+const telemetrySink = createTelemetryLogSink(() => ({
+    enabled: isTelemetryEnabled(props.telemetry),
+    environment: props.environment,
+}));
+
 const logger = createLogger(sink, {
+    telemetrySink,
     get logLevel() {
         return props.logLevel;
     },

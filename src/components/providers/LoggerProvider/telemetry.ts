@@ -15,7 +15,7 @@ import type { LogEntry, LogSink } from './LoggerProvider.types';
 
 /** Entries kept as the trail attached to the next report. The endpoint refuses more than 30. */
 const BREADCRUMB_LIMIT = 30;
-/** Reports one page may send in all. A broken page would otherwise report on every render. */
+/** Reports one page may send in all, which is also the most the endpoint takes in one request. */
 const REPORT_LIMIT = 20;
 
 export interface TelemetryContext {
@@ -31,7 +31,7 @@ export interface PendingReport {
 }
 
 const trail: LogEntry[] = [];
-const reportedCodes = new Set<string>();
+const reported = new Set<string>();
 let reports = 0;
 let reporter: Promise<typeof import('./telemetryReporter')> | undefined;
 
@@ -45,9 +45,12 @@ export function isTelemetryEnabled(telemetry: unknown): boolean {
 }
 
 function send(report: PendingReport): void {
-    if (reports >= REPORT_LIMIT || reportedCodes.has(report.entry.code)) return;
+    // By level as well as code: `REQUEST_FAILED` is a warning for a failure a screen answered
+    // itself and an error for one it could not, and the first must not silence the second.
+    const key = `${report.entry.level}:${report.entry.code}`;
+    if (reports >= REPORT_LIMIT || reported.has(key)) return;
 
-    reportedCodes.add(report.entry.code);
+    reported.add(key);
     reports += 1;
 
     // Fire and forget, in both directions: a chunk that never loaded and a reporter that threw are
@@ -85,7 +88,7 @@ export function createTelemetryLogSink(context: () => TelemetryContext): LogSink
 /** Drops the trail and the limits. Exists for tests, which need a fresh page. */
 export function resetTelemetry(): void {
     trail.length = 0;
-    reportedCodes.clear();
+    reported.clear();
     reports = 0;
     reporter = undefined;
 }

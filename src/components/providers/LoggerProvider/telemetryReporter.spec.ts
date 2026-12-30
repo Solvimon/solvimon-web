@@ -5,7 +5,6 @@ import type { PendingReport } from './telemetry';
 
 const ENDPOINT = 'https://test.api.solvimon.com/v1/portal/telemetry/solvimon-web';
 
-const beacon = vi.fn<(url: string, body: string) => boolean>();
 const fetchMock = vi.fn<typeof fetch>();
 
 /** A fresh module per test: the batch it is holding and its listeners are per page. */
@@ -30,17 +29,24 @@ function aReport(entry: LogEntry, breadcrumbs: LogEntry[] = []): PendingReport {
     return { entry, environment: 'TEST', breadcrumbs };
 }
 
-/** What was sent, parsed back out of the beacon's body. */
+/** What was sent, as it went on the wire. */
+function sentPayload(call = 0): string {
+    const body = fetchMock.mock.calls[call]?.[1]?.body;
+    return typeof body === 'string' ? body : '';
+}
+
 function sentBody(call = 0): Record<string, any> {
-    return JSON.parse(beacon.mock.calls[call]?.[1] ?? '{}');
+    return JSON.parse(sentPayload(call) || '{}');
+}
+
+function sentUrls(): unknown[] {
+    return fetchMock.mock.calls.map(([url]) => url);
 }
 
 describe('telemetry reporter', () => {
     beforeEach(() => {
         vi.useFakeTimers();
-        beacon.mockReset().mockReturnValue(true);
         fetchMock.mockReset().mockResolvedValue(new Response(null, { status: 204 }));
-        Object.defineProperty(navigator, 'sendBeacon', { value: beacon, configurable: true });
         vi.stubGlobal('fetch', fetchMock);
     });
 
@@ -54,10 +60,10 @@ describe('telemetry reporter', () => {
         enqueue(aReport(anEntry('error', 'REQUEST_FAILED')));
         enqueue(aReport(anEntry('warn', 'PROMOTION_CODE_REJECTED')));
 
-        expect(beacon).not.toHaveBeenCalled();
+        expect(fetchMock).not.toHaveBeenCalled();
         vi.runAllTimers();
 
-        expect(beacon).toHaveBeenCalledTimes(1);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
         const body = sentBody();
         expect(body.sdk_version).toBe(version);
         expect(body.environment).toBe('TEST');
@@ -73,7 +79,7 @@ describe('telemetry reporter', () => {
         enqueue(aReport(anEntry('error', 'REQUEST_FAILED')));
         vi.runAllTimers();
 
-        expect(beacon.mock.calls[0]?.[0]).toBe(ENDPOINT);
+        expect(sentUrls()).toEqual([ENDPOINT]);
     });
 
     it('sends a batch per environment when two elements name different ones', async () => {
@@ -82,21 +88,20 @@ describe('telemetry reporter', () => {
         enqueue({ ...aReport(anEntry('error', 'INVOICE_PREVIEW_FAILED')), environment: 'LIVE' });
         vi.runAllTimers();
 
-        expect(beacon.mock.calls.map(([url]) => url)).toEqual([
+        expect(sentUrls()).toEqual([
             ENDPOINT,
             'https://api.solvimon.com/v1/portal/telemetry/solvimon-web',
         ]);
     });
 
-    it('sends nothing for an environment it has no API host for', async () => {
+    it('sends nothing for an environment the endpoint does not take', async () => {
         const { enqueue } = await loadReporter();
-        enqueue({
-            ...aReport(anEntry('error', 'REQUEST_FAILED')),
-            environment: 'STAGING' as never,
-        });
+        // The endpoint accepts `TEST` and `LIVE` only, and an element on one of ours that is not
+        // published would have its whole batch refused.
+        enqueue({ ...aReport(anEntry('error', 'REQUEST_FAILED')), environment: 'BETA' });
         vi.runAllTimers();
 
-        expect(beacon).not.toHaveBeenCalled();
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it('lifts the component and the request id out of the context, where they become tags', async () => {
@@ -180,20 +185,78 @@ describe('telemetry reporter', () => {
         });
     });
 
+    it('scrubs the stack too, where an error message turns up again', async () => {
+        const { enqueue } = await loadReporter();
+        enqueue(
+            aReport(
+                anEntry('error', 'REQUEST_FAILED', {
+                    errorSerialized: {
+                        name: 'ApiError',
+                        message: 'no account for buyer@acme.com',
+                        stack: 'ApiError: no account for buyer@acme.com\n    at request (sdk.mjs:1)',
+                    },
+                }),
+            ),
+        );
+        vi.runAllTimers();
+
+        const [report] = sentBody().reports;
+        expect(report.error.stack).toBe(
+            'ApiError: no account for [redacted]\n    at request (sdk.mjs:1)',
+        );
+    });
+
+    it("carries the entry's own grouping key, which the report has no field for", async () => {
+        const { enqueue } = await loadReporter();
+        enqueue(
+            aReport(
+                anEntry('error', 'REQUEST_FAILED', {
+                    fingerprint: ['REQUEST_FAILED', 'GET', '/v1/portal/invoices/:id', '500'],
+                    context: { statusCode: 500 },
+                }),
+            ),
+        );
+        vi.runAllTimers();
+
+        const [report] = sentBody().reports;
+        expect(report.context).toEqual({
+            statusCode: 500,
+            fingerprint: ['REQUEST_FAILED', 'GET', '/v1/portal/invoices/:id', '500'],
+        });
+    });
+
+    it('measures the body in bytes, not in characters', async () => {
+        const { enqueue } = await loadReporter();
+        // Three bytes per character: a batch that fits as a string and would not on the wire.
+        const wide = '→'.repeat(400);
+        for (let index = 0; index < 20; index += 1) {
+            enqueue(
+                aReport(
+                    anEntry('error', `CODE_${index}`, { message: wide }),
+                    Array.from({ length: 30 }, (_, step) =>
+                        anEntry('info', `STEP_${step}`, { message: wide }),
+                    ),
+                ),
+            );
+        }
+        vi.runAllTimers();
+
+        expect(new TextEncoder().encode(sentPayload()).length).toBeLessThanOrEqual(64 * 1024);
+    });
+
     it('sends what is waiting when the customer leaves the page', async () => {
         const { enqueue } = await loadReporter();
         enqueue(aReport(anEntry('error', 'REQUEST_FAILED')));
 
         window.dispatchEvent(new Event('pagehide'));
 
-        expect(beacon).toHaveBeenCalledTimes(1);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
         // The timer that was already running must not send the same batch again.
         vi.runAllTimers();
-        expect(beacon).toHaveBeenCalledTimes(1);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
-    it('falls back to fetch when the browser refuses the beacon', async () => {
-        beacon.mockReturnValue(false);
+    it("sends without the customer's credentials, and outlives the page", async () => {
         const { enqueue } = await loadReporter();
         enqueue(aReport(anEntry('error', 'REQUEST_FAILED')));
         vi.runAllTimers();
@@ -210,7 +273,7 @@ describe('telemetry reporter', () => {
     });
 
     it('swallows a send that fails, so reporting never becomes the failure', async () => {
-        beacon.mockImplementation(() => {
+        fetchMock.mockImplementation(() => {
             throw new Error('blocked');
         });
         const { enqueue } = await loadReporter();
@@ -231,7 +294,7 @@ describe('telemetry reporter', () => {
         vi.runAllTimers();
 
         const body = sentBody();
-        expect(JSON.stringify(body).length).toBeLessThanOrEqual(64 * 1024);
+        expect(new TextEncoder().encode(sentPayload()).length).toBeLessThanOrEqual(64 * 1024);
         expect(body.reports).toHaveLength(20);
         expect(body.reports[0].breadcrumbs).toBeUndefined();
     });

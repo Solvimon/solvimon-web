@@ -59,6 +59,16 @@ describe('telemetry log sink', () => {
         ]);
     });
 
+    it('reports a code again when it comes back at another level', async () => {
+        // `REQUEST_FAILED` is a warning for a failure a screen answered itself and an error for
+        // one it could not. The handled one must not silence the real one.
+        sink(anEntry('warn', 'REQUEST_FAILED'));
+        sink(anEntry('error', 'REQUEST_FAILED'));
+
+        const sent = await reports();
+        expect(sent.map(({ entry }) => entry.level)).toEqual(['warn', 'error']);
+    });
+
     it('stops at twenty reports from one page', async () => {
         for (let index = 0; index < 25; index += 1) {
             sink(anEntry('error', `CODE_${index}`));

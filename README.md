@@ -503,10 +503,10 @@ createSolvimonCore({ environment: 'LIVE', telemetry: false });
 The SDK does **not** load an error-tracking SDK of its own: nothing is added to `window`, nothing
 hooks your error handlers, and there is no second reporter competing with yours. A report is a
 `POST` to `/v1/portal/telemetry/solvimon-web` on the Solvimon API host for the element's
-`environment` — the one already in your `connect-src` — sent with `navigator.sendBeacon`, without
+`environment` — the one already in your `connect-src` — sent with `fetch` and `keepalive`, without
 credentials and without your customer's session. Reports are batched for a second, sent again when
-the page is hidden, and dropped silently if the call fails. An element reports each code once and
-at most twenty times per page.
+the page is hidden, and dropped silently if the call fails. An element reports each code once per
+level, and at most twenty times per page.
 
 **What a report carries**
 
@@ -519,7 +519,7 @@ at most twenty times per page.
 
 **What it does not carry.** No field values your customer typed, no tokens, no portal handles and
 no URLs with a query string. Email addresses, tokens and long identifiers are stripped from every
-message before it is sent, and again when it arrives. Nothing is stored on your customer's device
+message, stack and context value before it is sent, and again when it arrives. Nothing is stored on your customer's device
 for it: the trail lives in memory and the session reference is the one the SDK already keeps.
 
 Reporting always goes to Solvimon's own host for the environment, which is the one place that can

@@ -9,8 +9,8 @@ import { getConfig } from '@/config/lib';
  * whose elements never fail downloads none of it.
  *
  * Not built on `createRequestService`: this is the one call the SDK makes with no session and no
- * bearer token — failures before and during sign-in are exactly what it exists to report — and it
- * leaves on `sendBeacon`, which carries neither headers nor a promise to wait on.
+ * bearer token — failures before and during sign-in are exactly what it exists to report — and
+ * nothing waits on its answer.
  */
 
 /** Long enough to gather the burst a failing screen produces, short enough to arrive. */
@@ -28,8 +28,9 @@ const REDACTED = '[redacted]';
  * is the layer that keeps a value out of the request rather than the last line of defence: an API
  * error message can echo what a customer typed, which is why there are two.
  *
- * Stack traces are left alone — they name our own modules, and what a bundler made of them is what
- * makes a report readable at all.
+ * The stack is scrubbed with everything else: a stack's first line is `name: message`, so an API
+ * message that echoed a customer's input would leave in the trace after being taken out of
+ * `message`. What it costs is a mangled frame wherever a bundler emitted a 32-character name.
  */
 const EMAIL = /[^\s@<>()[\]]+@[^\s@<>()[\],]+\.[A-Za-z]{2,}/g;
 const JWT = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g;
@@ -132,7 +133,11 @@ function toReport({ entry, breadcrumbs }: PendingReport): Report {
     // Lifted out of the context: the endpoint turns these into Sentry tags of their own, and a tag
     // is what support searches by. It leaves them unscrubbed, which a long id in a message is not.
     const { componentName, requestId, ...context } = entry.context ?? {};
-    const scrubbedContext = scrubContext(context);
+    // The endpoint groups by `code` and `component_name` and has no field for this, so the SDK's
+    // own grouping key travels as context: it is what tells one failing endpoint from another.
+    const scrubbedContext = scrubContext(
+        entry.fingerprint ? { ...context, fingerprint: entry.fingerprint } : context,
+    );
 
     return {
         level: entry.level,
@@ -151,7 +156,7 @@ function toReport({ entry, breadcrumbs }: PendingReport): Report {
                           ? { message: cut(scrubText(entry.errorSerialized.message)) }
                           : {}),
                       ...(entry.errorSerialized.stack
-                          ? { stack: entry.errorSerialized.stack }
+                          ? { stack: scrubText(entry.errorSerialized.stack) }
                           : {}),
                   },
               }
@@ -160,13 +165,24 @@ function toReport({ entry, breadcrumbs }: PendingReport): Report {
     };
 }
 
-/** `https://api.solvimon.com/v1` and its siblings; an environment we do not know sends nothing. */
+/**
+ * `https://api.solvimon.com/v1/portal/telemetry/solvimon-web` and its TEST sibling. The endpoint
+ * takes `TEST` and `LIVE` and refuses anything else, so an element on an environment of ours that
+ * is not published reports nothing rather than posting a batch to be rejected.
+ */
 function endpointFor(environment: Environment): string | undefined {
+    if (environment !== 'TEST' && environment !== 'LIVE') return undefined;
+
     try {
         return `${getConfig(environment).apiUrls.transaction}/portal/telemetry/solvimon-web`;
     } catch {
         return undefined;
     }
+}
+
+/** What the endpoint measures: bytes on the wire, which a string's length is not once it has a `→`. */
+function byteLength(payload: string): number {
+    return new TextEncoder().encode(payload).length;
 }
 
 function bodyFor(environment: Environment, reports: Report[]): string {
@@ -185,7 +201,7 @@ function bodyFor(environment: Environment, reports: Report[]): string {
  */
 function fit(environment: Environment, reports: Report[]): Report[] {
     let batch = reports;
-    const over = () => bodyFor(environment, batch).length > BODY_LIMIT_BYTES;
+    const over = () => byteLength(bodyFor(environment, batch)) > BODY_LIMIT_BYTES;
 
     if (over()) batch = batch.map(({ breadcrumbs: _b, ...report }) => report);
     if (over()) batch = batch.map(({ context: _c, ...report }) => report);
@@ -202,11 +218,14 @@ function send(environment: Environment, reports: Report[]): void {
     const payload = bodyFor(environment, batch);
 
     try {
-        // `text/plain` on both paths: it is what keeps the call a simple request, so a beacon can
-        // send it at all and the `fetch` fallback needs no preflight. The endpoint requires a
-        // content type, and a beacon sent a string declares `text/plain` of its own accord.
-        if (navigator.sendBeacon?.(url, payload)) return;
-
+        // `navigator.sendBeacon` would be the obvious transport, but a beacon is sent with the
+        // credentials mode set to `include` and no caller can change that, while every request
+        // this SDK makes but the identity token pair omits them. `keepalive` buys the same
+        // outlives-the-page behaviour; where a browser does not have it the flush on
+        // `visibilitychange` has usually already sent the batch.
+        //
+        // `text/plain` keeps the call a simple request, so there is no preflight, and the endpoint
+        // answers 415 to a request with no content type at all.
         void fetch(url, {
             method: 'POST',
             body: payload,

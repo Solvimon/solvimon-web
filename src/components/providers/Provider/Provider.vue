@@ -49,6 +49,7 @@ defineSlots<ProviderSlots>();
                         :environment="environment"
                         :log-level="props.logLevel"
                         :on-log="props.onLog"
+                        :telemetry="props.telemetry"
                     >
                         <ErrorBoundary>
                             <RequiredPropertiesGuard :missing="missingProperties ?? []">

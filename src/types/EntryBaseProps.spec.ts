@@ -29,6 +29,7 @@ const BASE_PROPS = [
     'experimentalFeatures',
     'logLevel',
     'onLog',
+    'telemetry',
     'cssOverrides',
 ];
 

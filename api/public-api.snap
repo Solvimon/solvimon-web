@@ -287,6 +287,14 @@ export interface LoggerProviderProps {
      * The function to call when a log is emitted.
      */
     onLog?: LogSink;
+    /**
+     * Whether the SDK reports its own errors and warnings to Solvimon, which forwards them to our
+     * error tracking so that a failure in your page is visible to us too. On unless you set it to
+     * `false`, which is always honoured and sends nothing at all.
+     *
+     * What is sent, and what is not, is in the README under "What the SDK reports to Solvimon".
+     */
+    telemetry?: boolean;
 }
 export type WarnCode =
 /** Also an `ErrorCode`: the level separates a failure the SDK absorbed from one it did not. */
@@ -1153,6 +1161,14 @@ export interface SolvimonMountConfig {
     experimentalFeatures?: ExperimentalFeature[];
     logLevel?: LogLevel;
     onLog?: LogSink;
+    /**
+     * Whether the SDK reports its own errors and warnings to Solvimon, which forwards them to our
+     * error tracking so that a failure in your page is visible to us too. On unless you set it to
+     * `false`, which is always honoured and sends nothing at all.
+     *
+     * What is sent, and what is not, is in the README under "What the SDK reports to Solvimon".
+     */
+    telemetry?: boolean;
     branding?: SolvimonBranding;
     cssOverrides?: string | string[];
 }
@@ -1525,7 +1541,7 @@ import { ProviderProps } from '../components/providers/Provider/Provider.types';
  * The properties every element takes: those `EntryProvider` reads from it. Picked rather than
  * omitted, so a prop added to the provider stack does not become element surface by accident.
  */
-export type EntryBaseProps<PortalObjectType extends PortalObject> = Pick<ProviderProps, 'environment' | 'apiUrls' | 'returnUrl' | 'locale' | 'dateLocale' | 'messages' | 'portalToken' | 'experimentalFeatures' | 'logLevel' | 'onLog' | 'cssOverrides'> & {
+export type EntryBaseProps<PortalObjectType extends PortalObject> = Pick<ProviderProps, 'environment' | 'apiUrls' | 'returnUrl' | 'locale' | 'dateLocale' | 'messages' | 'portalToken' | 'experimentalFeatures' | 'logLevel' | 'onLog' | 'telemetry' | 'cssOverrides'> & {
     /**
      * The colours every element is drawn in, and the emblem screens show as their avatar.
      */

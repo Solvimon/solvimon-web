@@ -62,6 +62,49 @@ describe('createSolvimonElement', () => {
     });
 });
 
+describe('createSolvimonElement and reporting to Solvimon', () => {
+    /** Stands in for an entry, whose `telemetry` property is declared the same way. */
+    const entry = () => {
+        const seen: unknown[] = [];
+        const component = defineComponent({
+            props: { telemetry: { type: Boolean } },
+            setup: (props) => {
+                seen.push(props.telemetry);
+                return () => null;
+            },
+        });
+
+        return { component, seen };
+    };
+
+    const mount = (tag: string, attributes: Record<string, string> = {}) => {
+        const element = document.createElement(tag);
+        Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, value));
+        document.body.append(element);
+
+        return element;
+    };
+
+    it('leaves it on for an element whose host never set it', () => {
+        const { component, seen } = entry();
+        createSolvimonElement(component, 'telemetry-unset').define();
+
+        mount('solvimon-telemetry-unset');
+
+        expect(seen.at(-1)).toBe(true);
+    });
+
+    it('switches it off for an element the host set it to false on', () => {
+        const { component, seen } = entry();
+        createSolvimonElement(component, 'telemetry-off').define();
+
+        mount('solvimon-telemetry-off', { telemetry: 'false' });
+
+        // The attribute keeps the spelling the host wrote; the logger is what reads it as off.
+        expect(seen.at(-1)).toBe('false');
+    });
+});
+
 describe('createSolvimonElement when another script took the name', () => {
     it('refuses a name the host asked for that another script holds', () => {
         customElements.define('acme-taken', class extends HTMLElement {});

@@ -87,6 +87,14 @@ export interface LoggerProviderProps {
      * The function to call when a log is emitted.
      */
     onLog?: LogSink;
+    /**
+     * Whether the SDK reports its own errors and warnings to Solvimon, which forwards them to our
+     * error tracking so that a failure in your page is visible to us too. On unless you set it to
+     * `false`, which is always honoured and sends nothing at all.
+     *
+     * What is sent, and what is not, is in the README under "What the SDK reports to Solvimon".
+     */
+    telemetry?: boolean;
 }
 
 export type WarnCode =

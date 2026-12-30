@@ -109,6 +109,12 @@ export function createLogger(
         environment?: Environment;
         /** Overridable so a test can assert against a known value; otherwise the session's own. */
         reference?: string;
+        /**
+         * Reporting to Solvimon, which has a level filter of its own and needs the entries under
+         * `logLevel` as the breadcrumbs behind a report. `logLevel` is what the host asked to see,
+         * not what the SDK reports, so this sink is fed before it is applied.
+         */
+        telemetrySink?: LogSink;
     },
 ): Logger {
     const order: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };
@@ -121,9 +127,6 @@ export function createLogger(
         context?: Record<string, unknown>,
         err?: unknown,
     ) => {
-        // Read per entry, like `environment` below: a host may set either after the element mounted.
-        if (order[level] < order[opts?.logLevel ?? 'warn']) return;
-
         const { fingerprint, context: entryContext } = extractFingerprint(context);
 
         const entry: LogEntry = {
@@ -138,6 +141,12 @@ export function createLogger(
             error: err,
             errorSerialized: serializeError(err),
         };
+
+        opts?.telemetrySink?.(entry);
+
+        // Read per entry, like `environment` below: a host may set either after the element mounted.
+        if (order[level] < order[opts?.logLevel ?? 'warn']) return;
+
         sink(entry);
     };
 

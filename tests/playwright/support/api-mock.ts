@@ -95,6 +95,11 @@ export const ENDPOINTS = {
     payments: { method: 'GET', path: '/v1/portal/payments' },
     authorizePayment: { method: 'POST', path: '/v1/portal/payments/authorize' },
     verifyPaymentDetails: { method: 'POST', path: '/v1/portal/payments/verify-details' },
+    /**
+     * Where the SDK reports its own errors and warnings. Answered `204` by default for every test,
+     * since an element that fails reports on its own and nothing in a test asks it to.
+     */
+    telemetry: { method: 'POST', path: '/v1/portal/telemetry/solvimon-web' },
     /** Third party: stubbed in place of the real Stripe.js. See `stripe-stub.ts`. */
     stripeScript: { method: 'GET', host: 'js.stripe.com' },
 } as const satisfies Record<string, EndpointMatcher>;
@@ -222,6 +227,8 @@ export async function installApiMock(
     defaults: Partial<Record<EndpointName, Responder>> = {},
 ): Promise<ApiMock> {
     const responders = new Map<EndpointName, Responder>();
+    // Reporting is on unless a test switches it off, so it is answered unless a test says otherwise.
+    responders.set('telemetry', { status: 204 });
     endpointNames().forEach((name) => {
         const responder = defaults[name];
         if (responder) responders.set(name, responder);

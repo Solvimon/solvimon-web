@@ -32,6 +32,8 @@ export interface ScreenOptions {
     apiUrls?: Record<string, string>;
     /** Where a gateway returns to, in place of the page the element is on. */
     returnUrl?: string;
+    /** Reporting to Solvimon, which is on unless a test is about switching it off. */
+    telemetry?: boolean;
 }
 
 /** Answered for every screen: each one exchanges the portal token before it does anything else. */
@@ -71,6 +73,7 @@ export async function mountScreen(
             ...(options.cancelEvents ? { cancelEvents: options.cancelEvents } : {}),
             ...(options.apiUrls ? { apiUrls: options.apiUrls } : {}),
             ...(options.returnUrl ? { returnUrl: options.returnUrl } : {}),
+            ...(options.telemetry === undefined ? {} : { telemetry: options.telemetry }),
         },
     );
 

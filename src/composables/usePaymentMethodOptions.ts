@@ -1,4 +1,5 @@
 import type { PaymentMethodOptionsResponse } from '@solvimon/solvimon-types';
+import { computed } from 'vue';
 import { isEqual } from '@solvimon/solvimon-ui';
 import { useService } from './useService';
 import { usePortalScope } from '@/composables/usePortalScope';
@@ -51,7 +52,7 @@ export function usePaymentMethodOptions() {
                     country: payload.country,
                 });
 
-    /** The options on screen and what they answer. Only successes are held, so a failure is asked again. */
+    /** The options as the API gave them and what they answer. Only successes are held, so a failure is asked again. */
     let held:
         | { payload: GetPaymentMethodOptionsPayload; options: PaymentMethodOptionsResponse }
         | undefined;
@@ -82,7 +83,7 @@ export function usePaymentMethodOptions() {
             return inFlight.options;
         }
 
-        const options = lookUp(payload).then(withUsableGateways);
+        const options = lookUp(payload);
         const clear = () => {
             if (inFlight?.options === options) {
                 inFlight = undefined;
@@ -118,7 +119,7 @@ export function usePaymentMethodOptions() {
 
         if (!fresh && held && isEqual(payload, held.payload)) {
             settle(held.options);
-            return held.options;
+            return withUsableGateways(held.options);
         }
 
         const options = await execute({ payload, fresh });
@@ -126,8 +127,15 @@ export function usePaymentMethodOptions() {
         if (latestPayload === payload) {
             held = { payload, options };
         }
-        return options;
+        return withUsableGateways(options);
     };
 
-    return { paymentMethodOptions: data, get, apiStatus, error, isPending };
+    const paymentMethodOptions = computed(() => withUsableGateways(data.value));
+
+    /** The API offered options that are left out here because of the scope. */
+    const hasOptionsHiddenByScope = computed(
+        () => paymentMethodOptions.value.length < data.value.length,
+    );
+
+    return { paymentMethodOptions, hasOptionsHiddenByScope, get, apiStatus, error, isPending };
 }

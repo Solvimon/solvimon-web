@@ -44,6 +44,9 @@ const requiredScope = computed<PortalScopeCheck>(() =>
                     v-if="customer"
                     :customer="customer"
                     :payment-method-options="paymentMethodOptions.paymentMethodOptions.value"
+                    :has-options-hidden-by-scope="
+                        paymentMethodOptions.hasOptionsHiddenByScope.value
+                    "
                     :configuration="configuration"
                     :is-loading="isLoading"
                 />

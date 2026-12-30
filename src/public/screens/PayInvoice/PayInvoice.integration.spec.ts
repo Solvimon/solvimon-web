@@ -471,6 +471,18 @@ describe('PayInvoice', () => {
         });
     });
 
+    it('warns of the scope, and reports no error, when it hides every option', async () => {
+        mountComponent({ paymentMethodOptions: [], hasOptionsHiddenByScope: true });
+        await flushPromises();
+
+        expect(mockLogger.error).not.toHaveBeenCalled();
+        expect(mockLogger.warn).toHaveBeenCalledExactlyOnceWith(
+            'PORTAL_SCOPE_DENIED',
+            expect.any(String),
+            { invoiceId: 'inv_123' },
+        );
+    });
+
     it('reports no missing payment methods for an invoice the API takes no payment on', async () => {
         mountComponent({
             invoice: { ...mockInvoice, type: 'CREDIT' } as unknown as Invoice,

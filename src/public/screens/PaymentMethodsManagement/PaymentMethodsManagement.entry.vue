@@ -28,6 +28,7 @@ const paymentMethodsScope = ACTION_REQUEST_SCOPE_CHECKS['view-all-payment-method
                     paymentMethods,
                     hasPaymentMethodsError,
                     paymentMethodOptions,
+                    hasOptionsHiddenByScope,
                     isLoading,
                     refreshPaymentMethods,
                 }"
@@ -43,6 +44,7 @@ const paymentMethodsScope = ACTION_REQUEST_SCOPE_CHECKS['view-all-payment-method
                     :payment-methods="paymentMethods"
                     :has-payment-methods-error="hasPaymentMethodsError"
                     :payment-method-options="paymentMethodOptions"
+                    :has-options-hidden-by-scope="hasOptionsHiddenByScope"
                     :customer="customer"
                     @set-default="refreshPaymentMethods"
                     @delete="refreshPaymentMethods"

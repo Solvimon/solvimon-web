@@ -17,6 +17,8 @@ export interface PayInvoiceConfiguration {
 export interface PayInvoiceProps extends BaseScreenProps {
     invoice?: Invoice;
     paymentMethodOptions?: PaymentMethodOptionsResponse;
+    /** The scope left out options the API offered, so an empty list is not the gateway's doing. */
+    hasOptionsHiddenByScope?: boolean;
     /** The customer's stored methods; those this invoice can be charged to are offered first. */
     paymentMethods?: PaymentMethod[];
     /**

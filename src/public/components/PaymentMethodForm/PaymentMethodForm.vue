@@ -39,6 +39,7 @@ const { $t } = useIntl();
 
 const { availability } = usePaymentMethodAvailability({
     paymentMethodOptions: () => props.paymentMethodOptions,
+    hasOptionsHiddenByScope: () => props.hasOptionsHiddenByScope,
     isLoading: () => props.isLoading,
     context: () => ({ invoiceId: props.configuration?.invoiceId }),
 });

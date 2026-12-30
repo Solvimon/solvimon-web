@@ -29,6 +29,7 @@ const payInvoiceScope = ACTION_REQUEST_SCOPE_CHECKS['pay-invoice'];
                     amount,
                     countryCode,
                     paymentMethodOptions,
+                    hasOptionsHiddenByScope,
                     paymentMethods,
                     hasPaymentMethodsError,
                     paymentAttempts,
@@ -43,6 +44,7 @@ const payInvoiceScope = ACTION_REQUEST_SCOPE_CHECKS['pay-invoice'];
                     :amount="amount"
                     :country-code="countryCode"
                     :payment-method-options="paymentMethodOptions"
+                    :has-options-hidden-by-scope="hasOptionsHiddenByScope"
                     :payment-methods="paymentMethods"
                     :has-payment-methods-error="hasPaymentMethodsError"
                     :configuration="configuration"

@@ -77,6 +77,7 @@ function closePaymentMethodForm() {
 const formBindings = computed(() => ({
     customer: props.customer,
     paymentMethodOptions: props.paymentMethodOptions,
+    hasOptionsHiddenByScope: props.hasOptionsHiddenByScope,
     onSuccess: handleAdded,
     onFailure: handleNotConfirmed,
 }));

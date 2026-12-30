@@ -14,4 +14,6 @@ export interface PaymentMethodsManagementProps extends BaseScreenProps {
      */
     hasPaymentMethodsError?: boolean;
     paymentMethodOptions: PaymentMethodOptionsResponse;
+    /** The scope left out options the API offered, so an empty list is not the gateway's doing. */
+    hasOptionsHiddenByScope?: boolean;
 }

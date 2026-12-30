@@ -1,3 +1,4 @@
+import type { CustomerPortalScope } from '@solvimon/solvimon-types';
 import { nextTick, ref } from 'vue';
 import { usePaymentMethodAvailability } from './usePaymentMethodAvailability';
 import {
@@ -23,9 +24,21 @@ vi.mock(
     },
 );
 
+const scope = vi.hoisted(() => ({ current: undefined as CustomerPortalScope | undefined }));
+
+vi.mock('@/composables/usePortalScope', async () => {
+    const { isGranted } = await import('@/scopes');
+    return {
+        usePortalScope: () => ({
+            isGranted: (check: Parameters<typeof isGranted>[1]) => isGranted(scope.current, check),
+        }),
+    };
+});
+
 describe('usePaymentMethodAvailability', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        scope.current = undefined;
     });
 
     it('is LOADING while the options are still out, whatever it is holding', () => {
@@ -96,6 +109,56 @@ describe('usePaymentMethodAvailability', () => {
                 fingerprint: ['NO_PAYMENT_METHODS_AVAILABLE', 'no_payment_acceptor'],
             }),
         );
+    });
+
+    it('warns of the scope when it hides every option the API offered', () => {
+        const { availability } = usePaymentMethodAvailability({
+            paymentMethodOptions: [],
+            hasOptionsHiddenByScope: true,
+            isLoading: false,
+            context: { invoiceId: 'invo_1' },
+        });
+
+        expect(availability.value).toBe('UNAVAILABLE');
+        expect(mockLogger.error).not.toHaveBeenCalled();
+        expect(mockLogger.warn).toHaveBeenCalledExactlyOnceWith(
+            'PORTAL_SCOPE_DENIED',
+            expect.any(String),
+            { invoiceId: 'invo_1' },
+        );
+    });
+
+    it('warns of the scope when it does not let the options be looked up', () => {
+        scope.current = { payment: {} };
+
+        usePaymentMethodAvailability({ paymentMethodOptions: [], isLoading: false });
+
+        expect(mockLogger.error).not.toHaveBeenCalled();
+        expect(mockLogger.warn).toHaveBeenCalledOnce();
+    });
+
+    it('still reports a scoped portal_url whose gateway offers nothing', () => {
+        scope.current = { payment: { view_method_options: {} } };
+
+        usePaymentMethodAvailability({
+            paymentMethodOptions: [],
+            hasOptionsHiddenByScope: false,
+            isLoading: false,
+        });
+
+        expect(mockLogger.error).toHaveBeenCalledOnce();
+        expect(mockLogger.warn).not.toHaveBeenCalled();
+    });
+
+    it('still reports options left over that cannot be rendered', () => {
+        usePaymentMethodAvailability({
+            paymentMethodOptions: createPaymentMethodOptionsResponseWithoutOptions(),
+            hasOptionsHiddenByScope: true,
+            isLoading: false,
+        });
+
+        expect(mockLogger.error).toHaveBeenCalledOnce();
+        expect(mockLogger.warn).not.toHaveBeenCalled();
     });
 
     it('reports once as the fetch settles into unavailable, not once per re-render', async () => {

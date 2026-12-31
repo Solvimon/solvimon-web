@@ -23,6 +23,7 @@ export type {
     PortalScopeField,
     PortalScopeCheck,
 } from '@/scopes';
+export type { InvoicePortalUrl } from '@/types/portalObject';
 export type {
     CustomerPortalScope,
     InvoicePortalScope,

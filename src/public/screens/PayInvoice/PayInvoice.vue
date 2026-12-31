@@ -31,6 +31,7 @@ import PaymentMethodsUnavailableCard from '@/components/payments/PaymentMethodsU
 import PaymentMethodsLoadFailedNotice from '@/components/payments/PaymentMethodsLoadFailedNotice.vue';
 import { usePaymentMethodAvailability } from '@/composables/usePaymentMethodAvailability';
 import { usePaymentFormHold } from '@/composables/usePaymentFormHold';
+import { usePortalScope } from '@/composables/usePortalScope';
 import { useStoredPaymentMethodPayment } from '@/composables/useStoredPaymentMethodPayment';
 import PaymentMethodSelector from '@/components/payments/PaymentMethodSelector/PaymentMethodSelector.vue';
 import InvoiceOrderSummary from '@/components/invoices/InvoiceOrderSummary/InvoiceOrderSummary.vue';
@@ -59,7 +60,10 @@ const { availability } = usePaymentMethodAvailability({
 });
 
 const selectedPaymentMethod = ref<SelectedPaymentMethod>();
-const storePaymentMethod = ref(true);
+// Read as the host's intent that this portal_url leaves no stored payment method behind. The API does
+// not refuse to store one while paying without this grant: it checks `payment.authorize` only.
+const mayStorePaymentMethod = usePortalScope().isGranted({ action: 'payment_method.tokenize' });
+const storePaymentMethod = ref(mayStorePaymentMethod);
 const paymentIntegrationFormRef = ref<InstanceType<typeof PaymentIntegrationForm>>();
 const isPaymentPending = ref(false);
 /** Known from the payment itself, before a refetched invoice can say so. */
@@ -470,7 +474,7 @@ const handlePaymentFailed = (error?: { code?: string }) => {
                                 @action-required="handleActionRequired"
                                 @select="handleFormSelect"
                             />
-                            <div class="mt-4">
+                            <div v-if="mayStorePaymentMethod" class="mt-4">
                                 <Checkbox
                                     id="pay-invoice-store-payment-method"
                                     v-model="storePaymentMethod"

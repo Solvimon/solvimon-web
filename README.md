@@ -44,17 +44,19 @@ which matters on a host served over plain `http`.
 
 Every component requires at minimum:
 
-| Property       | Type                 | Description                                                                     |
-| -------------- | -------------------- | ------------------------------------------------------------------------------- |
-| `portalObject` | `PortalUrl`          | The portal URL your server creates through the Solvimon API, passed on as it is |
-| `environment`  | `"TEST"` \| `"LIVE"` | Target environment                                                              |
+| Property       | Type                 | Description                                                                                                                                                      |
+| -------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `portalObject` | `PortalUrl`          | The portal URL your server creates through the Solvimon API, passed on as it is. The pay-invoice screen also takes a `PayInvoicePortalUrl` or `InvoicePortalUrl` |
+| `environment`  | `"TEST"` \| `"LIVE"` | Target environment                                                                                                                                               |
 
 `portalObject` is an object, so set it as a JavaScript property rather than an HTML attribute. It
 carries the portal token the element signs in with; there is no separate `token` property.
 
 An element renders only for a published portal of the type it accepts: `checkout` takes an
 `INIT_PRICING_PLAN_SUBSCRIPTION` portal, `checkout-session` a `CHECKOUT_SESSION` one (also once it
-is `CLOSED`, to show how the session ended), every other element a `CUSTOMER` one. Any other type logs
+is `CLOSED`, to show how the session ended), `pay-invoice` a `CUSTOMER`, `PAY_INVOICE` or `INVOICE`
+one, every other element a `CUSTOMER` one. `pay-invoice` pays the invoice a `PAY_INVOICE` or `INVOICE`
+portal is for; with a `CUSTOMER` one it needs `configuration.invoiceId`. Any other type logs
 `PORTAL_TYPE_NOT_ALLOWED`, dispatches a `solvimon-error` event and renders nothing. A revoked portal logs `RESOURCE_REVOKED`; the
 checkout shows its "Checkout not available" notice, and the other elements say that they are no longer
 available (`sv-portal-unavailable`).

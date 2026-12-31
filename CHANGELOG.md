@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The pay-invoice screen takes a `PAY_INVOICE` or `INVOICE` portal_url as well as a `CUSTOMER` one. For those two it pays the portal_url's own invoice (`invoice.id`), so it needs no `configuration.invoiceId`, and one named there is ignored; a `CUSTOMER` portal_url still pays the invoice `configuration.invoiceId` names, which it still requires. It keeps to the portal_url's `invoice.scope` as the other screens keep to `customer.scope`, and leaves out the payment history when that scope withholds it. The type of `configuration` follows the portal_url: `createScreen('pay-invoice', …)` still requires it for a `CustomerPortalUrl` and leaves it optional for a `PayInvoicePortalUrl` or the new `InvoicePortalUrl`. `ScreenConfigurationById['pay-invoice']` covers all three, so on its own it no longer requires `invoiceId`; annotate with `ScreenMountConfiguration<'pay-invoice'>` to keep that check. `PortalObject` includes both.
+
+### Fixed
+
+- The pay-invoice screen offers to save the payment method only when the portal_url's scope grants `payment_method.tokenize`. Without it the invoice can still be paid, and the method is not stored. The default scopes grant it.
+
 ## [0.1.0-alpha.41] - 2026-12-30
 
 ### Added

@@ -1,4 +1,4 @@
-import type { PortalObject } from '@/types/checkoutSession';
+import type { PortalObject } from '@/types/portalObject';
 import type { PortalAuthentication } from '@/types/portalAuthentication';
 
 const TOKEN_DELIMITER = '.';

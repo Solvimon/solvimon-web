@@ -169,14 +169,6 @@ type ConfigurationProp<TConfiguration> = [TConfiguration] extends [undefined]
       ? { configuration?: Exclude<TConfiguration, undefined> }
       : { configuration: TConfiguration };
 
-/**
- * `portalObject` is spelled out here rather than derived through a conditional type, because every
- * entry requires it and a conditional would take the whole mount configuration down with it when
- * the portal type cannot be resolved. Consumers hit exactly that: the portal types come from
- * `@solvimon/solvimon-types`, which lives in a registry they cannot install from, and a conditional
- * over the resulting `any` collapses to `any` — which would take `configuration` unchecked with it.
- * As a property type it only makes `portalObject` itself unchecked.
- */
 export type ComponentMountConfiguration<TId extends RegisteredComponentId> = {
     container: Element | string;
     portalObject: InferPortalObject<RegisteredComponentEntryPropsById[TId]>;
@@ -186,7 +178,14 @@ export type ComponentMountConfiguration<TId extends RegisteredComponentId> = {
     on?: SolvimonEventListeners;
 } & ConfigurationProp<ComponentConfigurationById[TId]>;
 
-/** Distributes over a union of entry props, so each portal type keeps the configuration it needs. */
+/**
+ * Distributes over a union of entry props, so each portal type keeps the configuration it needs.
+ *
+ * It tells the members apart by `portalObject`, so it relies on consumers resolving the portal
+ * types, which the published declarations carry a copy of. If those resolved to `any`, a mount
+ * without `configuration` would match the member that leaves it optional, and `pay-invoice` would no
+ * longer require it for a `CUSTOMER` portal_url. `tests/consumer-types/consumer.ts` checks that.
+ */
 type PortalObjectWithConfiguration<TProps> = TProps extends unknown
     ? { portalObject: InferPortalObject<TProps> } & ConfigurationProp<InferConfiguration<TProps>>
     : never;

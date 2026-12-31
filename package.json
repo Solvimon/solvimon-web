@@ -207,7 +207,7 @@
         "@solvimon/solvimon-types": "^3.11.0",
         "@solvimon/solvimon-ui": "^5.6.0",
         "@solvimon/tailwind-config": "^1.0.1",
-        "@stripe/stripe-js": "^9.8.0",
+        "@stripe/stripe-js": "^10.5.1",
         "@types/node": "^22.10.2",
         "@typescript-eslint/parser": "^8.74.0",
         "@vitejs/plugin-vue": "^5.2.3",

@@ -79,6 +79,10 @@ describe('getInvoiceNotPayableReason', () => {
     it.each([
         [{ status: 'FINAL', type: 'CREDIT' }, 'CREDIT'],
         [{ status: 'FINAL', type: 'ONE_OFF_CREDIT' }, 'CREDIT'],
+        [{ status: 'FINAL', type: 'EXTERNAL_CREDIT' }, 'CREDIT'],
+        [{ status: 'FINAL', type: 'EXTERNAL' }, 'EXTERNAL'],
+        [{ status: 'FINAL', type: 'EXTERNAL', payment_status: 'PARTIALLY_PAID' }, 'EXTERNAL'],
+        [{ status: 'VOID', type: 'EXTERNAL' }, 'CLOSED'],
         [{ status: 'DRAFT', type: 'STANDARD' }, 'NOT_ISSUED'],
         [{ status: 'OPEN', type: 'STANDARD' }, 'NOT_ISSUED'],
         [{ status: 'FUTURE', type: 'STANDARD' }, 'NOT_ISSUED'],

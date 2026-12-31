@@ -58,12 +58,14 @@ describe('InvoiceDetails entry component', () => {
     const mountComponent = ({
         withInvoice = true,
         isPending = false,
+        overrides = {},
     }: {
         withInvoice?: boolean;
         isPending?: boolean;
+        overrides?: Partial<Invoice>;
     } = {}) => {
         mockUseInvoiceData.mockReturnValue({
-            data: ref(withInvoice ? { invoice } : undefined),
+            data: ref(withInvoice ? { invoice: { ...invoice, ...overrides } } : undefined),
             isPending: ref(isPending),
         });
 
@@ -165,6 +167,36 @@ describe('InvoiceDetails entry component', () => {
         expect(wrapper.text()).toContain('Due date');
         expect(wrapper.text()).toContain('15/02/2024');
     });
+
+    it('shows what is paid and what is still due on a partly paid invoice', () => {
+        const wrapper = mountComponent({
+            overrides: {
+                payment_status: 'PARTIALLY_PAID',
+                paid_invoice_amount: { quantity: '2E+2', currency: 'EUR' },
+                open_invoice_amount: { quantity: '284.00', currency: 'EUR' },
+            },
+        });
+
+        expect(wrapper.get('.sv-invoice-details__paid').text()).toMatch(
+            /^Already paid\s*€200\.00$/u,
+        );
+        expect(wrapper.get('.sv-invoice-details__due').text()).toMatch(/^Amount due\s*€284\.00$/u);
+    });
+
+    it.each(['UNPAID', 'PAID', 'OVERPAID', null] as const)(
+        'leaves the paid and due amounts out when the payment status is %s',
+        (payment_status) => {
+            const wrapper = mountComponent({
+                overrides: {
+                    payment_status,
+                    open_invoice_amount: { quantity: '284.00', currency: 'EUR' },
+                },
+            });
+
+            expect(wrapper.text()).not.toContain('Already paid');
+            expect(wrapper.text()).not.toContain('Amount due');
+        },
+    );
 
     it('loads the invoice a host switches to after mount', async () => {
         const wrapper = mountComponent();

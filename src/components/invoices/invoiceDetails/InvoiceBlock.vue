@@ -4,7 +4,7 @@ import type { Invoice } from '@solvimon/solvimon-types';
 import { computed } from 'vue';
 import InvoiceCreditsBreakdown from './InvoiceCreditsBreakdown.vue';
 import { useViewport } from '@/composables/useViewport';
-import { withInvoiceTimezone } from '@/utils/invoiceState';
+import { isInvoiceDownloadable, withInvoiceTimezone } from '@/utils/invoiceState';
 
 const props = defineProps<{
     invoice: Invoice;
@@ -30,7 +30,7 @@ const { isMobileViewport: isSmallScreen } = useViewport();
     >
         <div class="sv-invoice__summary-body" :class="{ 'p-6 pt-2': !isSmallScreen }">
             <InfoBlock
-                v-if="isSmallScreen"
+                v-if="isSmallScreen && isInvoiceDownloadable(invoice)"
                 variant="info"
                 has-icon
                 class="sv-invoice__download-hint justify-center border-gray-100 bg-gray-50 font-semibold text-gray-800"

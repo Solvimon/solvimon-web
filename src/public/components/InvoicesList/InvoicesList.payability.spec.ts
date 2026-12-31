@@ -79,6 +79,16 @@ describe('InvoicesList, which invoices offer Pay', () => {
     it.each([
         ['a credit note', { type: 'CREDIT' }],
         ['a one-off credit note', { type: 'ONE_OFF_CREDIT' }],
+        ['an external invoice', { type: 'EXTERNAL' }],
+        [
+            'a partly paid external invoice',
+            {
+                type: 'EXTERNAL',
+                payment_status: 'PARTIALLY_PAID',
+                open_invoice_amount: { currency: 'EUR', quantity: '40.00' },
+            },
+        ],
+        ['an external credit note', { type: 'EXTERNAL_CREDIT' }],
         ['a voided invoice', { status: 'VOID' }],
         ['a draft', { status: 'DRAFT' }],
         ['a draft on hold', { status: 'DRAFT', on_hold: true }],

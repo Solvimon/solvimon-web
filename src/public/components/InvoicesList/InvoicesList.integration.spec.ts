@@ -45,7 +45,7 @@ describe('InvoicesList component', () => {
         invoiceDate?: string;
         paid?: boolean;
         status?: Invoice['status'];
-        type?: Invoice['type'];
+        type?: string;
         openAmount?: string;
         timezone?: string;
     } = {}) =>
@@ -159,6 +159,8 @@ describe('InvoicesList component', () => {
     it.each([
         ['a credit note', { type: 'CREDIT' }, 'Credit note'],
         ['a one-off credit note', { type: 'ONE_OFF_CREDIT' }, 'Credit note'],
+        ['an external credit note', { type: 'EXTERNAL_CREDIT' }, 'Credit note'],
+        ['an external invoice', { type: 'EXTERNAL' }, ''],
         ['a voided invoice', { status: 'VOID' }, 'Void'],
         ['a draft invoice', { status: 'DRAFT' }, undefined],
         ['an empty invoice', { status: 'EMPTY' }, undefined],
@@ -167,7 +169,7 @@ describe('InvoicesList component', () => {
         const wrapper = mountComponent({ invoices: [createInvoice(overrides)] });
 
         expect(wrapper.findAll('button').some((button) => button.text() === 'Pay')).toBe(false);
-        if (chip) {
+        if (chip !== undefined) {
             expect(
                 wrapper.get('.sv-invoices-list__row .sv-invoices-list__cell--status').text(),
             ).toBe(chip);

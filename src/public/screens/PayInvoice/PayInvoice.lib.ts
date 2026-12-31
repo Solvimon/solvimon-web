@@ -7,7 +7,7 @@ import type {
 import { formatEnum } from '@solvimon/solvimon-ui';
 import { getPaymentMethodName } from '@/components/payments/PaymentMethodSelector/usePaymentMethodSelectorOptions';
 import { isPayablePaymentMethod } from '@/utils/paymentMethods';
-import { isCreditInvoice } from '@/utils/invoiceState';
+import { isCreditInvoice, isExternalInvoice } from '@/utils/invoiceState';
 
 export interface ChargeableStoredPaymentMethod {
     paymentMethod: PaymentMethod;
@@ -55,13 +55,19 @@ export function getStoredPaymentMethodLabel(paymentMethod: PaymentMethod): strin
     return getPaymentMethodName(paymentMethod);
 }
 
-export type InvoiceNotPayableReason = 'CREDIT' | 'NOT_ISSUED' | 'NOTHING_OPEN' | 'CLOSED';
+export type InvoiceNotPayableReason =
+    | 'CREDIT'
+    | 'EXTERNAL'
+    | 'NOT_ISSUED'
+    | 'NOTHING_OPEN'
+    | 'CLOSED';
 
 /** Why the API would refuse a payment on an invoice that is neither paid nor payable. */
 export function getInvoiceNotPayableReason(
     invoice: Pick<Invoice, 'status' | 'type'>,
 ): InvoiceNotPayableReason {
     if (isCreditInvoice(invoice)) return 'CREDIT';
+    if (invoice.status === 'FINAL' && isExternalInvoice(invoice)) return 'EXTERNAL';
     if (invoice.status === 'FINAL' || invoice.status === 'EMPTY') return 'NOTHING_OPEN';
     // FUTURE is an invoice for a period that has not started yet.
     return ['DRAFT', 'OPEN', 'FUTURE'].includes(invoice.status) ? 'NOT_ISSUED' : 'CLOSED';

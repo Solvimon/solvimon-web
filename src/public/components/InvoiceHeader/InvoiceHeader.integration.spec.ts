@@ -85,6 +85,7 @@ describe('InvoiceHeader entry component', () => {
 
     const mountComponent = async ({
         withInvoice = true,
+        invoiceOverrides = {},
         isLoading = false,
         isInvoicePending = false,
         paymentsData = payments,
@@ -92,6 +93,7 @@ describe('InvoiceHeader entry component', () => {
         plugins = [],
     }: {
         withInvoice?: boolean;
+        invoiceOverrides?: Record<string, unknown>;
         isLoading?: boolean;
         isInvoicePending?: boolean;
         paymentsData?: Payment[];
@@ -99,7 +101,7 @@ describe('InvoiceHeader entry component', () => {
         plugins?: Plugin[];
     } = {}) => {
         mockUseInvoice.mockReturnValue({
-            invoice: ref(withInvoice ? invoice : undefined),
+            invoice: ref(withInvoice ? { ...invoice, ...invoiceOverrides } : undefined),
             downloadInvoicePdf: mockDownloadInvoicePdf,
             get: mockInvoiceGet,
             isPending: ref(isInvoicePending),
@@ -212,5 +214,33 @@ describe('InvoiceHeader entry component', () => {
         const wrapper = await mountComponent();
 
         expect(wrapper.find('[data-testid="invoice-header-stub"]').exists()).toBe(true);
+    });
+
+    it.each([
+        ['an invoice the API makes the PDF of', { type: 'STANDARD' }, true],
+        [
+            'an external invoice with its original file',
+            { type: 'EXTERNAL', external: { document_id: 'docu_1' } },
+            true,
+        ],
+        ['an external invoice without a file', { type: 'EXTERNAL', external: {} }, false],
+        ['an external credit note without a file', { type: 'EXTERNAL_CREDIT' }, false],
+    ])('offers the download of %s: %s', async (_, invoiceOverrides, isOffered) => {
+        const wrapper = await mountComponent({ invoiceOverrides });
+
+        expect(
+            wrapper.getComponent({ name: 'InvoiceHeaderStub' }).props('showDownloadButton'),
+        ).toBe(isOffered);
+    });
+
+    it('offers no download when the host turned the button off, file or not', async () => {
+        const wrapper = await mountComponent({
+            invoiceOverrides: { type: 'EXTERNAL', external: { document_id: 'docu_1' } },
+            configuration: { ...defaultConfiguration, showDownloadButton: false },
+        });
+
+        expect(
+            wrapper.getComponent({ name: 'InvoiceHeaderStub' }).props('showDownloadButton'),
+        ).toBe(false);
     });
 });

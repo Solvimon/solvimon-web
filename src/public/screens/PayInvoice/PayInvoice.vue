@@ -38,7 +38,7 @@ import SecurePaymentsKPI from '@/components/payments/SecurePaymentsKPI/SecurePay
 import PaymentErrorCard from '@/components/payments/PaymentErrorCard/PaymentErrorCard.vue';
 import { createPaymentFailureError } from '@/utils/paymentFailure';
 import type { SdkError } from '@/types/errors';
-import { isInvoicePaid, isInvoicePayable } from '@/utils/invoiceState';
+import { isInvoiceDownloadable, isInvoicePaid, isInvoicePayable } from '@/utils/invoiceState';
 
 const { $t } = useIntl();
 
@@ -47,7 +47,7 @@ const props = withDefaults(defineProps<PayInvoiceProps>(), {
     paymentMethods: () => [],
 });
 
-/** The API refuses a payment on a draft, a credit invoice, or one with nothing left open. */
+/** The API refuses a payment on a draft, a credit or external invoice, or one with nothing left open. */
 const isPayable = computed(() => !!props.invoice && isInvoicePayable(props.invoice));
 
 const { availability } = usePaymentMethodAvailability({
@@ -90,6 +90,21 @@ const notPayableMessage = computed(() => {
                     id: 'pay_invoice.not_payable.credit.description',
                     defaultMessage: 'A credit note has nothing to pay.',
                     description: 'Body text shown on the pay invoice screen for a credit note',
+                }),
+            };
+        case 'EXTERNAL':
+            return {
+                title: $t({
+                    id: 'pay_invoice.not_payable.external.title',
+                    defaultMessage: 'This invoice cannot be paid here',
+                    description:
+                        'Title shown on the pay invoice screen for an invoice that was sent from the seller’s previous billing system',
+                }),
+                description: $t({
+                    id: 'pay_invoice.not_payable.external.description',
+                    defaultMessage: 'It was sent from another billing system.',
+                    description:
+                        'Body text shown on the pay invoice screen for an invoice that was sent from the seller’s previous billing system',
                 }),
             };
         case 'NOT_ISSUED':
@@ -291,7 +306,9 @@ const handlePaymentFailed = (error?: { code?: string }) => {
                     :invoice="invoice"
                     :payment-attempts="paymentAttempts"
                     :download-service="async () => downloadService?.(invoice!)"
-                    :show-download-button="Boolean(downloadService)"
+                    :show-download-button="
+                        Boolean(downloadService) && isInvoiceDownloadable(invoice)
+                    "
                 />
             </Skeleton>
         </template>
@@ -353,7 +370,7 @@ const handlePaymentFailed = (error?: { code?: string }) => {
                         {{ notPayableMessage.description }}
                     </Typography>
                     <PayInvoiceDownloadButton
-                        v-if="downloadService"
+                        v-if="downloadService && invoice && isInvoiceDownloadable(invoice)"
                         @click="() => downloadService?.(invoice!)"
                     />
                 </div>

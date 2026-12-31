@@ -57,7 +57,8 @@ describe('PaymentHistory entry component', () => {
         id = 'pay_123',
         result = 'AUTHORIZED' as Payment['result'],
         createdAt = '2026-01-15T10:00:00.000Z',
-    }: {
+        ...overrides
+    }: Partial<Payment> & {
         id?: string;
         result?: Payment['result'];
         createdAt?: string;
@@ -66,7 +67,10 @@ describe('PaymentHistory entry component', () => {
             id,
             result,
             created_at: createdAt,
+            timestamp: createdAt,
+            amount: { quantity: '250.00', currency: 'EUR' },
             payment_method_details: { type: 'CARD' },
+            ...overrides,
         }) as unknown as Payment;
 
     const createData = (payments: Payment[] = [createPayment()]) => ({
@@ -181,6 +185,30 @@ describe('PaymentHistory entry component', () => {
             const chip = wrapper.findComponent(Chip);
             expect(chip.text()).toBe(label);
             expect(chip.props('intent')).toBe(intent);
+        },
+    );
+
+    it('shows what was paid, once, with the date of the payment', () => {
+        const text = mountComponent().text();
+
+        expect(text).toContain('€250.00');
+        expect(text.match(/15\/01\/2026/gu)).toHaveLength(1);
+    });
+
+    it.each([{ type: 'UNKNOWN' }, undefined])(
+        'dates a payment that was registered by hand on the day it was made: %j',
+        (details) => {
+            const payment = createPayment({
+                timestamp: '2026-01-10T10:00:00.000Z',
+                payment_method_details: details as Payment['payment_method_details'],
+                // The API writes round amounts like this.
+                amount: { quantity: '2E+2', currency: 'EUR' },
+            });
+
+            const history = mountComponent({ data: createData([payment]) });
+
+            expect(history.get('.sv-payment-history__item-amount').text()).toContain('€200.00');
+            expect(history.get('.sv-payment-history__item-date').text()).toContain('10/01/2026');
         },
     );
 

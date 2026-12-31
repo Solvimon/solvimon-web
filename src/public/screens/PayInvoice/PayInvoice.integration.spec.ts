@@ -306,6 +306,28 @@ describe('PayInvoice', () => {
             'This invoice has no amount left open.',
         ],
         ['a voided invoice', { status: 'VOID' }, 'It is no longer open for payment.'],
+        [
+            'an external invoice',
+            { type: 'EXTERNAL', payment_status: 'UNPAID' },
+            'It was sent from another billing system.',
+        ],
+        [
+            'a partly paid external invoice',
+            {
+                type: 'EXTERNAL',
+                payment_status: 'PARTIALLY_PAID',
+                open_invoice_amount: { currency: 'EUR', quantity: '40.00' },
+            },
+            'It was sent from another billing system.',
+        ],
+        [
+            'an external credit note',
+            {
+                type: 'EXTERNAL_CREDIT',
+                open_invoice_amount: { currency: 'EUR', quantity: '-60.50' },
+            },
+            'A credit note has nothing to pay.',
+        ],
     ])('says why %s cannot be paid instead of offering a payment', async (_, change, reason) => {
         const wrapper = mountComponent({
             invoice: { ...mockInvoice, ...change } as unknown as Invoice,
@@ -315,6 +337,35 @@ describe('PayInvoice', () => {
         expect(wrapper.get('[data-testid="invoice-not-payable"]').text()).toContain(reason);
         expect(wrapper.findComponent({ name: 'PaymentIntegrationForm' }).exists()).toBe(false);
         expect(wrapper.findComponent({ name: 'PayButton' }).exists()).toBe(false);
+    });
+
+    it.each([
+        ['a voided invoice', { status: 'VOID' }, true],
+        [
+            'an external invoice with its original file',
+            { type: 'EXTERNAL', external: { document_id: 'docu_1' } },
+            true,
+        ],
+        ['an external invoice without a file', { type: 'EXTERNAL', external: {} }, false],
+        [
+            'an external credit note with its original file',
+            { type: 'EXTERNAL_CREDIT', external: { document_id: 'docu_1' } },
+            true,
+        ],
+        ['an external credit note without a file', { type: 'EXTERNAL_CREDIT' }, false],
+    ])('offers the download of %s: %s', async (_, change, isOffered) => {
+        const wrapper = mountComponent({
+            invoice: { ...mockInvoice, ...change } as unknown as Invoice,
+            downloadService: vi.fn(),
+        });
+        await flushPromises();
+
+        expect(
+            wrapper.get('[data-testid="invoice-not-payable"]').text().includes('Download invoice'),
+        ).toBe(isOffered);
+        expect(wrapper.getComponent({ name: 'InvoiceHeader' }).props('showDownloadButton')).toBe(
+            isOffered,
+        );
     });
 
     it('shows an error card when the invoice fails to load', () => {

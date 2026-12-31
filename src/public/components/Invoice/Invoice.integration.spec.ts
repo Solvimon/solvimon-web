@@ -77,6 +77,7 @@ describe('Invoice entry component', () => {
             id: 'pay_123',
             result: 'AUTHORIZED',
             created_at: '2024-01-15T10:00:00Z',
+            amount: { quantity: '250.00', currency: 'EUR' },
             payment_method_details: { type: 'CARD' },
         },
     ] as unknown as Payment[];

@@ -200,7 +200,7 @@
         "@commitlint/cli": "^20.5.3",
         "@commitlint/config-conventional": "^20.5.3",
         "@formatjs/cli": "^6.6.1",
-        "@formatjs/icu-messageformat-parser": "^2.11.4",
+        "@formatjs/icu-messageformat-parser": "^3.5.23",
         "@formatjs/intl": "^3.1.8",
         "@playwright/test": "^1.64.1",
         "@solvimon/design-tokens": "^0.2.0",

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Invoices of the API's new types `EXTERNAL` and `EXTERNAL_CREDIT`, which the customer's previous billing system sent, no longer offer what the API refuses. The invoices list shows no pay button on an external invoice, partly paid or not, and marks an external credit note with the _Credit note_ chip. The pay-invoice screen says _This invoice cannot be paid here_ and _It was sent from another billing system_, in every language the SDK ships. The PDF of these invoices is the original file, so where none was uploaded (`external.document_id`) the pay-invoice screen, **Invoice** and **InvoiceHeader** offer no download, whatever `showDownloadButton` says, and a narrow **Invoice** does not point to the PDF. Nothing changes for other invoices or in the public types.
+
+- A partly paid invoice now says how much is paid and how much is still due. **InvoiceDetails**, and **Invoice** with it, shows _Already paid_ and _Amount due_ under the due date when `payment_status` is `PARTIALLY_PAID`, and nothing extra for any other status. **PaymentHistory** shows the amount of every payment, and dates a payment that was registered by hand, which has no payment method to show the date with. The new rows can be styled through `sv-invoice-details__paid`, `sv-invoice-details__due`, `sv-payment-history__item-amount` and `sv-payment-history__item-date`.
+
 ## [0.1.0-alpha.41] - 2026-12-30
 
 ### Added

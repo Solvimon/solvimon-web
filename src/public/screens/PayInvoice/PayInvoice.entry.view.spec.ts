@@ -124,12 +124,15 @@ describe('PayInvoice.entry.view', () => {
         expect(latestSlotProps()).toMatchObject({ hasOptionsHiddenByScope: true });
     });
 
-    it('asks for no options for an invoice the API takes no payment on', async () => {
-        await mountEntryView({ ...invoice, type: 'CREDIT' } as Invoice);
+    it.each(['CREDIT', 'EXTERNAL'])(
+        'asks for no options for an invoice of type %s',
+        async (type) => {
+            await mountEntryView({ ...invoice, type } as Invoice);
 
-        expect(mockGetInvoice).toHaveBeenCalled();
-        expect(mockGetOptions).not.toHaveBeenCalled();
-    });
+            expect(mockGetInvoice).toHaveBeenCalled();
+            expect(mockGetOptions).not.toHaveBeenCalled();
+        },
+    );
 
     it('offers the download only when the scope grants it', async () => {
         const granted = await mountEntryView(invoice, [

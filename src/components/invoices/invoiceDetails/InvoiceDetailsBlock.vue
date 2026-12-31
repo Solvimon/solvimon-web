@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Section, Typography, useIntl } from '@solvimon/solvimon-ui';
+import { Amount as AmountDisplay, Section, Typography, useIntl } from '@solvimon/solvimon-ui';
 import type { Invoice } from '@solvimon/solvimon-types';
 import { getInvoiceTimezone } from '@/utils/invoiceState';
 
@@ -72,6 +72,44 @@ const { $t, formatDate } = useIntl();
                     }}</Typography
                 >
             </div>
+            <template v-if="invoice.payment_status === 'PARTIALLY_PAID'">
+                <div
+                    v-if="invoice.paid_invoice_amount"
+                    class="sv-invoice-details__row sv-invoice-details__paid"
+                >
+                    <Typography variant="caps-heading" class="sv-invoice-details__label">
+                        {{
+                            $t({
+                                defaultMessage: 'Already paid',
+                                description:
+                                    'Title for what has been paid so far on a partly paid invoice in the invoice details block on the invoice overview page',
+                                id: 'sdk.invoice_details.invoice_details_block.already_paid',
+                            })
+                        }}
+                    </Typography>
+                    <Typography variant="body-xs" class="sv-invoice-details__value">
+                        <AmountDisplay :value="invoice.paid_invoice_amount" />
+                    </Typography>
+                </div>
+                <div
+                    v-if="invoice.open_invoice_amount"
+                    class="sv-invoice-details__row sv-invoice-details__due"
+                >
+                    <Typography variant="caps-heading" class="sv-invoice-details__label">
+                        {{
+                            $t({
+                                defaultMessage: 'Amount due',
+                                description:
+                                    'Title for what is still to be paid on a partly paid invoice in the invoice details block on the invoice overview page',
+                                id: 'sdk.invoice_details.invoice_details_block.amount_due',
+                            })
+                        }}
+                    </Typography>
+                    <Typography variant="body-xs" class="sv-invoice-details__value">
+                        <AmountDisplay :value="invoice.open_invoice_amount" />
+                    </Typography>
+                </div>
+            </template>
         </div>
     </Section>
 </template>

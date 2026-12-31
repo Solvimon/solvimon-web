@@ -1207,6 +1207,14 @@
     "defaultMessage": "This is a credit note",
     "description": "Title shown on the pay invoice screen for a credit note"
   },
+  "pay_invoice.not_payable.external.description": {
+    "defaultMessage": "It was sent from another billing system.",
+    "description": "Body text shown on the pay invoice screen for an invoice that was sent from the seller’s previous billing system"
+  },
+  "pay_invoice.not_payable.external.title": {
+    "defaultMessage": "This invoice cannot be paid here",
+    "description": "Title shown on the pay invoice screen for an invoice that was sent from the seller’s previous billing system"
+  },
   "pay_invoice.not_payable.not_issued.description": {
     "defaultMessage": "It can be paid once it has been issued.",
     "description": "Body text shown on the pay invoice screen for an invoice that has not been issued yet"
@@ -1722,6 +1730,14 @@
   "sdk.invoice_details.invoice.title": {
     "defaultMessage": "Invoice",
     "description": "Title for the invoice block on the invoice details page"
+  },
+  "sdk.invoice_details.invoice_details_block.already_paid": {
+    "defaultMessage": "Already paid",
+    "description": "Title for what has been paid so far on a partly paid invoice in the invoice details block on the invoice overview page"
+  },
+  "sdk.invoice_details.invoice_details_block.amount_due": {
+    "defaultMessage": "Amount due",
+    "description": "Title for what is still to be paid on a partly paid invoice in the invoice details block on the invoice overview page"
   },
   "sdk.invoice_details.invoice_details_block.due_date": {
     "defaultMessage": "Due date",

@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, nextTick, ref } from 'vue';
+import type { Plugin } from 'vue';
 import type { Invoice, PaymentMethodOptionsResponse } from '@solvimon/solvimon-types';
 import PayInvoice from './PayInvoice.vue';
 import { ApiError } from '@/services/apiError';
@@ -8,6 +9,7 @@ import {
     createPaymentMethodOptionEntry,
     createPaymentMethodOptionsResponseWithoutOptions,
 } from '@/test-utils/paymentMethodOptionsFixture';
+import { createPortalScopePlugin } from '@/test-utils/portalScopePlugin';
 
 // ─── Adyen SDK mocks ──────────────────────────────────────────────────────────
 
@@ -199,7 +201,7 @@ async function submitThroughDropIn() {
 /** Hears the `solvimon-payment-succeeded` of every mounted screen. */
 const paymentSucceeded = vi.fn();
 
-const mountComponent = (props: Record<string, unknown> = {}) => {
+const mountComponent = (props: Record<string, unknown> = {}, plugins: Plugin[] = []) => {
     const host = document.createElement('div');
     host.addEventListener('solvimon-payment-succeeded', (event) => paymentSucceeded(event.detail));
 
@@ -215,6 +217,7 @@ const mountComponent = (props: Record<string, unknown> = {}) => {
             ...props,
         },
         global: {
+            plugins,
             stubs: { teleport: true },
             provide: {
                 [HOST_ELEMENT_PROVIDER_INJECTION_KEY as symbol]: {
@@ -549,6 +552,39 @@ describe('PayInvoice', () => {
                     adyen: expect.objectContaining({ store_payment_method: false }),
                 }),
             );
+        });
+
+        it('neither offers nor asks to store it without the grant to', async () => {
+            const wrapper = mountComponent({}, [
+                createPortalScopePlugin({
+                    invoice: { view: {} },
+                    payment: {
+                        view_method_options: {},
+                        authorize: { context_types: ['PAY_INVOICE'] },
+                        verify_details: {},
+                    },
+                }),
+            ]);
+            await waitForAdyenMount();
+
+            expect(wrapper.find(STORE_CHECKBOX).exists()).toBe(false);
+
+            await submitThroughDropIn();
+
+            expect(mockAuthorizePayment).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    adyen: expect.objectContaining({ store_payment_method: false }),
+                }),
+            );
+        });
+
+        it('offers it with the grant to', async () => {
+            const wrapper = mountComponent({}, [
+                createPortalScopePlugin({ payment_method: { tokenize: {} } }),
+            ]);
+            await waitForAdyenMount();
+
+            expect((wrapper.get(STORE_CHECKBOX).element as HTMLInputElement).checked).toBe(true);
         });
     });
 

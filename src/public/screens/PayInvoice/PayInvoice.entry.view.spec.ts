@@ -83,8 +83,7 @@ const mountEntryView = async (loadedInvoice: Invoice = invoice, plugins: Plugin[
     mount(PayInvoiceEntryView, {
         props: {
             portalObject: createTestPortalObject(),
-            environment: 'TEST',
-            configuration: { invoiceId: 'invo_1' },
+            invoiceId: 'invo_1',
         },
         global: { plugins },
         slots: {

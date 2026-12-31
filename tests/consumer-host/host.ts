@@ -4,7 +4,7 @@
  * points — never a path into `dist`, and never anything the workspace has that a consumer lacks.
  */
 import { createSolvimonCore, SolvimonTagConflictError } from '@solvimon/solvimon-web/core';
-import type { SolvimonMountResult } from '@solvimon/solvimon-web/core';
+import type { RegisteredScreenId, SolvimonMountResult } from '@solvimon/solvimon-web/core';
 
 interface Scenario {
     name: string;
@@ -106,7 +106,8 @@ async function run() {
             // Deliberately not one of the ids: a caller's mistake, which has to surface here
             // rather than as a blank element.
             // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-            solvimon.createScreen('no-such-screen' as never, { container: first, portalObject });
+            const id = 'no-such-screen' as string as RegisteredScreenId;
+            solvimon.createScreen(id, { container: first, portalObject });
         } catch (error) {
             host.results.push({ id: 'first', status: 'threw', error: messageOf(error) });
         }

@@ -1,4 +1,4 @@
-import type { PortalObject } from '@/types/checkoutSession';
+import type { PortalObject } from '@/types/portalObject';
 import type { SolvimonBranding } from '@/types/branding';
 import type { ProviderProps } from '@/components/providers/Provider/Provider.types';
 

@@ -186,14 +186,18 @@ export type ComponentMountConfiguration<TId extends RegisteredComponentId> = {
     on?: SolvimonEventListeners;
 } & ConfigurationProp<ComponentConfigurationById[TId]>;
 
+/** Distributes over a union of entry props, so each portal type keeps the configuration it needs. */
+type PortalObjectWithConfiguration<TProps> = TProps extends unknown
+    ? { portalObject: InferPortalObject<TProps> } & ConfigurationProp<InferConfiguration<TProps>>
+    : never;
+
 export type ScreenMountConfiguration<TId extends RegisteredScreenId> = {
     container: Element | string;
-    portalObject: InferPortalObject<RegisteredScreenEntryPropsById[TId]>;
     /** See `portalToken` on the element: the response of an exchange of the handle, as it is. */
     portalToken?: PortalToken;
     /** Listeners for the element's events, added before it is in the page. */
     on?: SolvimonEventListeners;
-} & ConfigurationProp<ScreenConfigurationById[TId]>;
+} & PortalObjectWithConfiguration<RegisteredScreenEntryPropsById[TId]>;
 
 export interface CoreConfiguration<TConfig extends SolvimonMountConfig = SolvimonMountConfig> {
     config: TConfig;

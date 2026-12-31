@@ -14,7 +14,7 @@ import {
 } from './portalScope';
 import { ACTION_REQUEST_SCOPE_CHECKS } from './portalScopeChecks';
 import { createTestPortalObject } from '@/test-utils/portalObjectFixture';
-import type { PortalObject } from '@/types/checkoutSession';
+import type { PortalObject } from '@/types/portalObject';
 
 const readOnlyDrafts: CustomerPortalScope = {
     portal_url: { view: {} },
@@ -27,6 +27,24 @@ describe('getPortalObjectScope', () => {
         const portalObject = createTestPortalObject();
         portalObject.customer.scope = readOnlyDrafts;
         expect(getPortalObjectScope(portalObject)).toBe(readOnlyDrafts);
+    });
+
+    it('reads invoice.scope of a PAY_INVOICE portal_url', () => {
+        const scope: InvoicePortalScope = { invoice: { view: {} } };
+        expect(
+            getPortalObjectScope({
+                object_type: 'PORTAL_URL',
+                id: 'purl_pay',
+                type: 'PAY_INVOICE',
+                status: 'PUBLISHED',
+                created_at: '2026-12-01T00:00:00Z',
+                embedded: false,
+                token: 'token',
+                url: 'https://portal.example/pay',
+                customer_id: 'cust_1',
+                invoice: { id: 'invo_1', scope },
+            }),
+        ).toBe(scope);
     });
 
     it('keeps an empty scope, which grants nothing', () => {
@@ -129,6 +147,18 @@ describe('isGranted', () => {
         expect(isGranted({ invoice, payment: { authorize, view_method_options: {} } }, pay)).toBe(
             true,
         );
+    });
+
+    it('holds paying the own invoice of a PAY_INVOICE portal_url to the same check', () => {
+        const pay = ACTION_REQUEST_SCOPE_CHECKS['pay-invoice'];
+        const scopeOf = (payment: InvoicePortalScope['payment']) =>
+            getPortalObjectScope({
+                type: 'PAY_INVOICE',
+                invoice: { id: 'invo_1', scope: { invoice: { view: {} }, payment } },
+            } as unknown as PortalObject);
+        const authorize = { context_types: ['PAY_INVOICE' as const] };
+        expect(isGranted(scopeOf({ authorize }), pay)).toBe(false);
+        expect(isGranted(scopeOf({ authorize, view_method_options: {} }), pay)).toBe(true);
     });
 
     it('lets a subscription be managed only with the stored methods that pay for a change', () => {

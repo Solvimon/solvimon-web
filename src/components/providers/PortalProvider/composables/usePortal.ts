@@ -1,11 +1,11 @@
 import { computed, type Ref } from 'vue';
-import type { PortalUrl } from '@solvimon/solvimon-types';
+import type { PayInvoicePortalUrl, PortalUrl } from '@solvimon/solvimon-types';
 import { PORTAL_INJECTION_KEY } from '@/components/providers/PortalProvider/PortalProvider.lib';
 import { injectOrThrow } from '@/utils/component';
 import { CodedError } from '@/utils/error';
 
 /** The portal of an element that does not take a checkout session link, which PortalProvider refuses. */
-export function usePortal(): Readonly<Ref<PortalUrl>> {
+export function usePortal(): Readonly<Ref<PortalUrl | PayInvoicePortalUrl>> {
     const portal = injectOrThrow(PORTAL_INJECTION_KEY, 'PortalProvider');
 
     return computed(() => {

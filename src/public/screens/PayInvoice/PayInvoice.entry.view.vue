@@ -2,23 +2,26 @@
 import { getCustomerCountry } from '@solvimon/solvimon-ui';
 import { computed } from 'vue';
 import type { SolvimonPayInvoiceEntryProps } from './PayInvoice.entry.types';
+import { usePortalScope } from '@/composables/usePortalScope';
 import { useLoadInitialData } from '@/composables/useLoadInitialData';
 import { useInvoice } from '@/composables/useInvoice';
 import { usePayments } from '@/composables/usePayments';
 import { usePaymentMethodOptions } from '@/composables/usePaymentMethodOptions';
 import { DEFAULT_PAYMENT_METHOD_FIRST, usePaymentMethods } from '@/composables/usePaymentMethods';
-import { usePortalScope } from '@/composables/usePortalScope';
 import { isInvoicePayable } from '@/utils/invoiceState';
 
-const props = defineProps<SolvimonPayInvoiceEntryProps>();
+const props = defineProps<
+    Pick<SolvimonPayInvoiceEntryProps, 'portalObject'> & { invoiceId: string }
+>();
+
+const mayDownload = usePortalScope().isGranted({ action: 'invoice.download' });
 
 const {
     invoice,
     get: getInvoice,
     downloadInvoicePdf,
     error,
-} = useInvoice({ invoiceId: props.configuration.invoiceId });
-const canDownload = usePortalScope().isGranted({ action: 'invoice.download' });
+} = useInvoice({ invoiceId: props.invoiceId });
 const { payments, get: getPayments } = usePayments();
 const {
     paymentMethodOptions,
@@ -49,12 +52,11 @@ const getInvoiceAndPaymentMethodOptions = async () => {
 const { isLoading } = useLoadInitialData(
     'pay-invoice',
     getInvoiceAndPaymentMethodOptions(),
-    getPayments(props.configuration.invoiceId),
+    getPayments(props.invoiceId),
     getPaymentMethods(),
 );
 
-const refresh = () =>
-    Promise.allSettled([getInvoice(), getPayments(props.configuration.invoiceId)]);
+const refresh = () => Promise.allSettled([getInvoice(), getPayments(props.invoiceId)]);
 
 const countryCode = computed(() =>
     invoice.value?.customer ? getCustomerCountry(invoice.value.customer) : undefined,
@@ -73,7 +75,7 @@ const countryCode = computed(() =>
         :payment-methods="paymentMethods"
         :has-payment-methods-error="Boolean(paymentMethodsError)"
         :payment-attempts="payments"
-        :download-service="canDownload ? downloadInvoicePdf : undefined"
+        :download-service="mayDownload ? downloadInvoicePdf : undefined"
         :refresh="refresh"
         :error="error"
     />

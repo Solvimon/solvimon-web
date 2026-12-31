@@ -9,6 +9,7 @@ import type {
     Environment,
     IntlMessages,
     LogEntry,
+    InvoicePortalUrl,
     PayInvoicePortalUrl,
     PaymentAcceptorAssignment,
     PlatformBranding,
@@ -26,6 +27,7 @@ import { defineSolvimonPaymentMethodsManagement } from '@solvimon/solvimon-web/s
 
 declare const portalObject: CustomerPortalUrl;
 declare const payInvoicePortalUrl: PayInvoicePortalUrl;
+declare const invoicePortalUrl: InvoicePortalUrl;
 
 /* The types a host writes against resolve to something real, not `any`. */
 export const environment: Environment = 'TEST';
@@ -144,8 +146,9 @@ export const { unmount } = core.createScreen('customer-overview', {
 // @ts-expect-error A mount returns an instance, not a function to call.
 overviewInstance();
 
-/* A PAY_INVOICE portal_url names its own invoice; a CUSTOMER one needs to be told which to pay. */
+/* A PAY_INVOICE or INVOICE portal_url names its own invoice; a CUSTOMER one needs to be told which to pay. */
 core.createScreen('pay-invoice', { container: '#pay', portalObject: payInvoicePortalUrl });
+core.createScreen('pay-invoice', { container: '#pay', portalObject: invoicePortalUrl });
 core.createScreen('pay-invoice', {
     container: '#pay',
     portalObject,

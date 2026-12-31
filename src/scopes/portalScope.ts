@@ -23,6 +23,7 @@ export function getPortalObjectScope(
         case 'CUSTOMER':
             // Optional, whatever its type says: a host can pass a trimmed portal object.
             return portalObject.customer?.scope ?? undefined;
+        case 'INVOICE':
         case 'PAY_INVOICE':
             return portalObject.invoice?.scope ?? undefined;
         case 'INIT_PRICING_PLAN_SUBSCRIPTION':

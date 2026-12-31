@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';
 import type { PayInvoicePortalUrl } from '@solvimon/solvimon-types';
 import PayInvoiceEntry from './PayInvoice.entry.vue';
+import type { InvoicePortalUrl } from '@/types/portalObject';
 import { createTestPortalObject } from '@/test-utils/portalObjectFixture';
 
 vi.mock('./PayInvoice.entry.view.vue', () => ({
@@ -12,10 +13,12 @@ vi.mock('./PayInvoice.entry.view.vue', () => ({
     }),
 }));
 
-const payInvoicePortalUrl = (): PayInvoicePortalUrl => ({
+const invoicePortalUrl = (
+    type: 'PAY_INVOICE' | 'INVOICE',
+): PayInvoicePortalUrl | InvoicePortalUrl => ({
     object_type: 'PORTAL_URL',
     id: 'purl_pay',
-    type: 'PAY_INVOICE',
+    type,
     status: 'PUBLISHED',
     created_at: '2026-12-01T00:00:00Z',
     embedded: false,
@@ -29,24 +32,26 @@ const invoiceIdOf = (wrapper: ReturnType<typeof mount>) =>
     wrapper.findComponent({ name: 'PayInvoiceEntryViewStub' }).props('invoiceId');
 
 describe('PayInvoice entry', () => {
-    it('pays the invoice a PAY_INVOICE portal_url is for, without configuration', () => {
-        const wrapper = mount(PayInvoiceEntry, {
-            props: { environment: 'TEST', portalObject: payInvoicePortalUrl() },
+    describe.each(['PAY_INVOICE', 'INVOICE'] as const)('with an %s portal_url', (type) => {
+        it('pays the invoice the portal_url is for, without configuration', () => {
+            const wrapper = mount(PayInvoiceEntry, {
+                props: { environment: 'TEST', portalObject: invoicePortalUrl(type) },
+            });
+
+            expect(invoiceIdOf(wrapper)).toBe('invo_own');
         });
 
-        expect(invoiceIdOf(wrapper)).toBe('invo_own');
-    });
+        it('pays its own invoice whatever the configuration names', () => {
+            const wrapper = mount(PayInvoiceEntry, {
+                props: {
+                    environment: 'TEST',
+                    portalObject: invoicePortalUrl(type),
+                    configuration: { invoiceId: 'invo_other' },
+                },
+            });
 
-    it('pays its own invoice whatever the configuration names', () => {
-        const wrapper = mount(PayInvoiceEntry, {
-            props: {
-                environment: 'TEST',
-                portalObject: payInvoicePortalUrl(),
-                configuration: { invoiceId: 'invo_other' },
-            },
+            expect(invoiceIdOf(wrapper)).toBe('invo_own');
         });
-
-        expect(invoiceIdOf(wrapper)).toBe('invo_own');
     });
 
     it('pays the configured invoice for a CUSTOMER portal_url', () => {

@@ -12,7 +12,7 @@ const componentName = getComponentName('pay-invoice');
 const props = defineProps<SolvimonPayInvoiceEntryProps>();
 
 const invoiceId = computed(() =>
-    props.portalObject?.type === 'PAY_INVOICE'
+    props.portalObject?.type === 'PAY_INVOICE' || props.portalObject?.type === 'INVOICE'
         ? props.portalObject.invoice.id
         : props.configuration?.invoiceId,
 );
@@ -24,7 +24,7 @@ const payInvoiceScope = ACTION_REQUEST_SCOPE_CHECKS['pay-invoice'];
     <EntryProvider
         :entry="$props"
         :component-name="componentName"
-        :allowed-portal-types="['CUSTOMER', 'PAY_INVOICE']"
+        :allowed-portal-types="['CUSTOMER', 'INVOICE', 'PAY_INVOICE']"
         :required-scope="payInvoiceScope"
         :required-configuration="{ invoiceId }"
     >

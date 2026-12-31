@@ -14,6 +14,7 @@ export {
 export type {
     CustomerPortalScope,
     InvoicePortalScope,
+    InvoicePortalUrl,
     PayInvoicePortalUrl,
     PortalScope,
     PortalScopeAction,

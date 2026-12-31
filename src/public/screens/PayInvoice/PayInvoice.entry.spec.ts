@@ -52,6 +52,16 @@ describe('PayInvoice entry', () => {
 
             expect(invoiceIdOf(wrapper)).toBe('invo_own');
         });
+
+        it('renders no invoice instead of throwing for a portal object without one', () => {
+            const { invoice: _invoice, ...trimmed } = invoicePortalUrl(type);
+
+            const wrapper = mount(PayInvoiceEntry, {
+                props: { environment: 'TEST', portalObject: trimmed as PayInvoicePortalUrl },
+            });
+
+            expect(wrapper.findComponent({ name: 'PayInvoiceEntryViewStub' }).exists()).toBe(false);
+        });
     });
 
     it('pays the configured invoice for a CUSTOMER portal_url', () => {

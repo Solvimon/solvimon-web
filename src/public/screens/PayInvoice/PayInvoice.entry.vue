@@ -13,7 +13,7 @@ const props = defineProps<SolvimonPayInvoiceEntryProps>();
 
 const invoiceId = computed(() =>
     props.portalObject?.type === 'PAY_INVOICE' || props.portalObject?.type === 'INVOICE'
-        ? props.portalObject.invoice.id
+        ? props.portalObject.invoice?.id
         : props.configuration?.invoiceId,
 );
 

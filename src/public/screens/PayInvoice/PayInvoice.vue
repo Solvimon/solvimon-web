@@ -60,6 +60,8 @@ const { availability } = usePaymentMethodAvailability({
 });
 
 const selectedPaymentMethod = ref<SelectedPaymentMethod>();
+// Read as the host's intent that this portal_url leaves no stored payment method behind. The API does
+// not refuse to store one while paying without this grant: it checks `payment.authorize` only.
 const mayStorePaymentMethod = usePortalScope().isGranted({ action: 'payment_method.tokenize' });
 const storePaymentMethod = ref(mayStorePaymentMethod);
 const paymentIntegrationFormRef = ref<InstanceType<typeof PaymentIntegrationForm>>();

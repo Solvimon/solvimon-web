@@ -73,10 +73,10 @@ const getQueryParam = (name: string) =>
 
 const DEFAULT_PORTAL_OBJECT = {
     object_type: 'PORTAL_URL',
-    id: 'purl_PwDmbS0v5xMRnNCvrp14',
+    id: 'purl_example',
     type: 'INIT_PRICING_PLAN_SUBSCRIPTION',
     pricing_plan_id: 'ppl_example',
-    token: 'WkM0ZHh1czVrTnBUWEhDbW9BQ3hJSmVMTHJONFFaNHEucHVybF9Qd0RtYlMwdjV4TVJuTkN2cnAxNA==',
+    token: btoa('token-user.purl_example'),
     status: 'PUBLISHED',
 };
 
